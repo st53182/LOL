@@ -34,7 +34,7 @@ for t, (base, vars_) in enumerate(TERRAIN):
         add(f'tile-{t}-{v}', '1:1', TILE + f'Terrain: {base}, with {extra}.' + TILE_END, 512, world=TILE_WORLD)
 add('tile-start', '1:1', TILE + 'The expedition base camp on a grassy lakeshore: several canvas tents, a tall radio antenna mast, two boxy off-road trucks, crates, a campfire, and a seaplane at a short jetty.' + TILE_END.replace(' no vehicles unless named', ''), 512)
 add('tile-camp', '1:1', TILE + 'An abandoned wooden weather station hut in a small grassy clearing: a wind vane, a rain gauge, a stacked firewood pile and a glowing campfire, warm light from the window.' + TILE_END, 512)
-add('tile-gate', '1:1', TILE + 'A colossal ancient stone gate set into a cliff face seen from above, part of a giant sleeping stone figure whose head and folded hands are carved into the mountain, three empty round sockets above the gate, mist around.' + TILE_END, 512)
+add('tile-gate', '1:1', TILE + 'A colossal ancient stone gate set into a cliff face seen from above, part of a giant sleeping stone figure whose head and folded hands are carved into the mountain, three empty round sockets above the gate, mist around.' + TILE_END, 512, world=TILE_WORLD)
 
 SCENES = {
  'dlg': [
