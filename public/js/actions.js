@@ -28,7 +28,7 @@ const A={
  next(){if(!myTurn()||!G.enc)return;const h=act(),plot=G.enc.e&&G.enc.e.plot;G.enc=null;checkDown(h);if(['win','escape','lull','watch'].includes(G.over)){endGame(G.over);return}if(plot){commit();render();return}actDone()},
  vote(d){castVote(d.k)},
  pgseen(d){pgSeen(+d.k)},
- compdis(d){compDismiss(d.k)},nightok(){nightSeen()},agshow(d){UI.agOpen=UI.agOpen===d.id?null:d.id},
+ compdis(d){compDismiss(d.k)},speak(){speak()},snd(){sndToggle()},nightok(){nightSeen()},agshow(d){UI.agOpen=UI.agOpen===d.id?null:d.id},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  give(d){if(myTurn()&&UI.sheet)UI.sheet.give=+d.k},giveto(d){if(!myTurn()||!UI.sheet)return;giveItem(UI.sheet.give,d.h);UI.sheet.give=null},givex(){if(UI.sheet)UI.sheet.give=null},

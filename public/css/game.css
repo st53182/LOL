@@ -496,3 +496,5 @@ details.pg summary{cursor:pointer;font-weight:600}
 .agbox p{margin:6px 0}
 .end .agend{max-width:640px;margin:10px auto;text-align:left;background:var(--panel2);border-radius:12px;padding:8px 14px}
 .okc{color:#8fe3a8}.badc{color:#ff9e7a}
+.rdbar{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.btn.sm.rd{font-size:13px;padding:5px 10px;opacity:.85}
