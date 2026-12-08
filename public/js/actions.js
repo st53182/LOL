@@ -11,6 +11,7 @@ const A={
  len(d){if(LENS[d.v]){UI.len=d.v;LS.set('tk.len',d.v)}},
  mail(){UI.sheet={kind:'mail'}},base(){UI.sheet={kind:'base'}},build(d){build(d.k,d.id)},sortie(){sortieStart()},postcard(){postcardShare()},
  joint(d){const k=encKey();UI.jt=UI.jt&&UI.jt.k===k&&UI.jt.id===d.id?null:{k,id:d.id}},role(){roleAct()},duogo(){duoGo()},duokey(){UI.duoKey=!UI.duoKey},duoleave(){duoLeave()},rescue(d){rescueGo(d.k)},note(){noteSend()},noteok(d){noteSeen(d.id)},
+ talk(d){UI.sheet={kind:'talk',k:d.k}},talksend(d){talkSend(d.k)},mic(){micToggle()},
  tal(d){talPick(d.id,d.t)},atlas(){UI.sheet={kind:'atlas'}},boon(d){UI.boon=d.v;LS.set('tk.boon',d.v)},comp0(d){UI.comp0=d.v;LS.set('tk.comp0',d.v)},
  diff(d){if(DIFFS[d.v]){UI.diff=d.v;LS.set('tk.diff',d.v)}},
  bond(d){bondAnswer(d.h,d.k)},cover(d){cover(d.h)},
@@ -102,7 +103,7 @@ function gearDo(fn){const S=UI.sheet;if(!S)return;
 
 /* ---------- запуск ---------- */
 {const q=new URLSearchParams(location.search).get('room');if(q)UI.codeDraft=q.replace(/\D/g,'').slice(0,4)}
-if(NET_OK)fetch('/api/story/status').then(r=>r.json()).then(j=>{NET.storyOn=!!j.on;NET.storyModel=String(j.model||'');NET.portraitOn=!!j.portraits;NET.tts=!!j.tts;if(UI.sheet&&UI.sheet.kind==='hero')render()}).catch(()=>{});
+if(NET_OK)fetch('/api/story/status').then(r=>r.json()).then(j=>{NET.storyOn=!!j.on;NET.storyModel=String(j.model||'');NET.portraitOn=!!j.portraits;NET.tts=!!j.tts;NET.talk=!!j.talk;if(UI.sheet&&UI.sheet.kind==='hero')render()}).catch(()=>{});
 // Портреты: уменьшаем до 384×512 JPEG, храним у себя и кладём на сервер, чтобы их видели товарищи по комнате.
 async function shrink(src){const img=new Image();img.src=src;await img.decode();const W2=384,H2=512,c=document.createElement('canvas');c.width=W2;c.height=H2;
  const x=c.getContext('2d'),k=Math.max(W2/img.width,H2/img.height),w=img.width*k,hh=img.height*k;x.drawImage(img,(W2-w)/2,(H2-hh)/2,w,hh);return c.toDataURL('image/jpeg',.82)}

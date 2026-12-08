@@ -36,6 +36,8 @@ const MAIN_SCHEMA = obj({
   }) },
 });
 const EPI_SCHEMA = obj({ title: S, text: S });
+const MID_OPT = obj({ label: S, stat: { type: 'string', enum: ['str', 'agi', 'mind', 'cha', 'none'] }, win: S, fail: S, reward: { type: 'string', enum: ['xp', 'gold', 'sanity', 'reveal', 'oil', 'settlers', 'consortium', 'voices'] }, cost: { type: 'string', enum: ['none', 'hp', 'sanity', 'gold', 'settlers', 'consortium', 'voices'] } });
+const MID_SCHEMA = obj({ title: S, text: S, options: { type: 'array', items: MID_OPT } });
 const EPS_SCHEMA = obj({
   eps: { type: 'array', items: obj({
     i: { type: 'integer' }, title: S,
@@ -51,6 +53,7 @@ const CELLS_SCHEMA = obj({
 });
 
 const ASK = {
+  mid: 'Часть «mid». Экспедиция в разгаре. Напиши одну новую сцену, которая выросла именно из решений этого отряда (decisions, facts, factions): например, кто-то, кому отряд помог или навредил, возвращается со своей просьбой или счётом. Сцена — тяжёлый выбор без правильного ответа, 3–4 предложения, обращение на «вы». title — 2–5 слов. options — ровно 3 варианта: подпись 2–5 слов; stat — характеристика проверки (none — без проверки, тогда fail повторяет смысл win); win/fail — 1–2 предложения последствий; reward — что отряд получает при успехе; cost — чем платит (при неудаче, а у варианта без проверки — всегда). Земля сцены — land. Данные экспедиции:',
   epi: 'Часть «epi». Экспедиция окончена. Напиши эпилог: title — 2–5 слов; text — 5–8 предложений, обращение к отряду на «вы», в прошедшем времени. Опирайся на исход (ending и ending_text), отношения фракций, главные решения (decisions) и факты (facts): покажи, к чему привели решения отряда, через судьбы конкретных людей — без оценок «правильно» или «неправильно». Если кто-то остался часовым (stays_as_watchman), упомяни его по призванию, без имени. Упомяни спутников (companions) и раскрой тайные цели (secret_goals): у кого-то из отряда, без имён, была своя тайная задача. Если есть bonds (что связывало героев друг с другом, их собственные слова) и trust (доверие в отряде к концу), покажи одной-двумя фразами, чем отряд стал друг для друга, без имён. moments — ключевые моменты пути, можно опереться на один-два. Если season не пуст — это конец сезона из нескольких экспедиций: заверши историю всего сезона по его history и ending. Последняя фраза — тихая и тревожная. Данные экспедиции:',
   main: 'Часть «main». Напиши: title — название экспедиции; intro — вступление из 3–5 предложений с обращением к отряду; twist — 2–3 предложения: местная тайна этой экспедиции, которая раскроется в третьем акте вместе с правдой о часовом (например, кто из персонажей заданий связан с Консорциумом или с экспедицией 1931 года), без имён героев; regions — имя для каждой области карты с учётом местности; quests — три задания. Для задания: name; giver — имя и кто это, до 7 слов; hook — завязка из 3–4 предложений, можно с прямой речью заказчика; steps — для каждого шага place, scene, options (подписи вариантов в том же порядке), win, fail; resolution — развязка из 2–3 предложений, задание дарит печать Врат (если returnToGiver, герой возвращается к заказчику). Данные партии:',
   eps: 'Часть «eps». Для каждой клетки перепиши эпизод встречи под эту экспедицию. title — новое название встречи, 2–6 слов. nodes — текст каждой сцены по её id: 1–3 предложения, обращение к отряду на «вы». ref — исходный текст сцены: сохрани её события и смысл. effect — что происходит по механике (награды, кодовые слова, итог): текст должен этому соответствовать, но без чисел и без названий механик. options — подпись каждого варианта по key, 2–6 слов, по смыслу как ref и kind. Для клеток типа «Опасность» дай только title, nodes и options оставь пустыми. Сохраняй главный образ встречи (он нарисован на иллюстрации) и смысл кодовых слов из keywords, но сами кодовые слова прописными буквами не пиши. Можно связывать встречи между собой: персонажи могут вспоминать друг друга. Действовать в сцене может любой герой отряда, поэтому в сценах после первой не называй, кто именно из героев действует: пиши «вы». Данные партии:',
@@ -111,13 +114,13 @@ function parseJSON(text) {
 async function callOpenRouter(part, sk) {
   const body = {
     model: OR_MODEL,
-    max_tokens: part === 'main' ? 7000 : part === 'epi' ? 3000 : 14000,
+    max_tokens: part === 'main' ? 7000 : part === 'epi' || part === 'mid' ? 3000 : 14000,
     reasoning: { effort: OR_EFFORT },
     messages: [{ role: 'system', content: SYS }, { role: 'user', content: ASK[part] + '\n' + JSON.stringify(sk) }],
-    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'eps' ? EPS_SCHEMA : part === 'cells' ? CELLS_SCHEMA : part === 'epi' ? EPI_SCHEMA : MAIN_SCHEMA } },
+    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'eps' ? EPS_SCHEMA : part === 'cells' ? CELLS_SCHEMA : part === 'epi' ? EPI_SCHEMA : part === 'mid' ? MID_SCHEMA : MAIN_SCHEMA } },
   };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), part === 'main' || part === 'epi' ? 110000 : 220000);
+  const timer = setTimeout(() => ctl.abort(), part === 'main' || part === 'epi' || part === 'mid' ? 110000 : 220000);
   try {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST', signal: ctl.signal,
@@ -143,6 +146,7 @@ function mock(part, sk) {
     quests: (sk.quests || []).map(q => ({ n: q.n, name: q.template + ' (летопись)', giver: 'Мельник Тарас', hook: 'Проверочная завязка: ' + q.hook, resolution: 'Проверочная развязка.',
       steps: q.steps.map(s => ({ place: s.place + ' у ручья', scene: 'Проверочная сцена.', options: s.options.map(o => o.label + '!'), win: 'Получилось!', fail: 'Не вышло.' })) })),
   };
+  if (part === 'mid') return { title: 'Старый должник', text: 'Проверочная сцена середины: решений ' + (sk.decisions || []).length + '.', options: [{ label: 'Помочь', stat: 'cha', win: 'Помогли.', fail: 'Не вышло.', reward: 'settlers', cost: 'gold' }, { label: 'Пройти мимо', stat: 'none', win: 'Мимо.', fail: 'Мимо.', reward: 'xp', cost: 'sanity' }, { label: 'Потребовать долг', stat: 'str', win: 'Отдал.', fail: 'Сбежал.', reward: 'gold', cost: 'settlers' }] };
   if (part === 'epi') return { title: 'Проверочный эпилог', text: 'Проверочный эпилог: исход ' + sk.ending + ', решений ' + (sk.decisions || []).length + '.' };
   if (part === 'eps') return { eps: (sk.eps || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', nodes: c.nodes.map(n => ({ id: n.id, x: 'Проверочная сцена: ' + n.ref })), options: c.options.map(o => ({ key: o.key, l: o.ref + '!' })) })) };
   return { cells: (sk.cells || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', text: 'Проверочный текст встречи.', options: c.options.map(o => ({ label: o.label + '!', win: 'Проверочный успех.', fail: 'Проверочная неудача.' })) })) };
@@ -163,7 +167,7 @@ function allow(ip) {
 
 async function generate(part, sk, ip) {
   if (!enabled()) throw new Error('Летописец не настроен на сервере.');
-  if (!['main', 'cells', 'eps', 'epi'].includes(part)) throw new Error('Неизвестная часть.');
+  if (!['main', 'cells', 'eps', 'epi', 'mid'].includes(part)) throw new Error('Неизвестная часть.');
   const why = allow(ip);
   if (why) { const e = new Error(why); e.status = 429; throw e; }
   let raw, lastErr;
@@ -173,6 +177,9 @@ async function generate(part, sk, ip) {
   }
   if (!raw) throw lastErr || new Error('нет ответа');
   if (part === 'epi') return { title: str(raw.title, 80), text: str(raw.text, 2000) };
+  if (part === 'mid') { const R = ['xp', 'gold', 'sanity', 'reveal', 'oil', 'settlers', 'consortium', 'voices'], C = ['none', 'hp', 'sanity', 'gold', 'settlers', 'consortium', 'voices'], ST = ['str', 'agi', 'mind', 'cha', 'none'];
+    const opts = (Array.isArray(raw.options) ? raw.options : []).slice(0, 3).map(o => ({ label: str(o.label, 40), stat: ST.includes(o.stat) ? o.stat : 'none', win: str(o.win, 400), fail: str(o.fail, 400), reward: R.includes(o.reward) ? o.reward : 'xp', cost: C.includes(o.cost) ? o.cost : 'none' })).filter(o => o.label && o.win);
+    if (!str(raw.title, 80) || !str(raw.text, 900) || opts.length < 2) throw new Error('пустая сцена'); return { title: str(raw.title, 80), text: str(raw.text, 900), options: opts }; }
   return part === 'main' ? cleanMain(raw, sk) : part === 'eps' ? cleanEps(raw, sk) : cleanCells(raw, sk);
 }
 

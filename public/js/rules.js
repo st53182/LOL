@@ -224,7 +224,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
  return h}
-function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.length!==W*H)return null;
+function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.length!==W*H)return null;if(typeof midBuild==='function'){g.mid=midBuild(g.mid);if(!g.mid)delete g.mid}
  g.heroes=(Array.isArray(g.heroes)?g.heroes:[]).map(cleanHero).filter(Boolean);if(!g.heroes.length)return null;
  g.cells.forEach(c=>{if(!TY[c.t])c.t='event';c.tr=int(c.tr,0,TER.length-1,0);c.k=int(c.k,0,99,0)});
  g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);if(!LENS[g.len])g.len='long';g.maxDay=LENS[g.len].days;

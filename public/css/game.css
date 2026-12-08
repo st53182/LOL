@@ -533,3 +533,5 @@ details.pg summary{cursor:pointer;font-weight:600}
 .tmr{position:relative;height:22px;background:#2a1d1d;border-radius:11px;overflow:hidden;margin:8px 0}
 .tmr i{position:absolute;inset:0 auto 0 0;background:var(--coral);transition:width .25s linear}
 .tmr span{position:relative;display:block;text-align:center;font:700 13px/22px system-ui;color:#fff}
+
+.tlog{max-height:46vh;overflow:auto;margin:8px 0}.tm{padding:6px 10px;border-radius:10px;margin:6px 0;font-size:15px}.tm.u{background:#1f3a3a;margin-left:24px}.tm.n{background:#2a2414;margin-right:24px}

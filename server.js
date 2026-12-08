@@ -16,6 +16,7 @@ const stats = require('./stats');
 const roomdb = require('./roomdb');
 const tts = require('./tts');
 const push = require('./push');
+const talk = require('./talk');
 push.init().catch(e => console.warn('уведомления:', e.message));
 tts.init().catch(() => {});
 roomdb.init().catch(() => {});
@@ -39,7 +40,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
-  if (url.pathname === '/api/story/status') { Promise.all([modules.count(), modules.mode(), accounts.mode()]).then(([n, sm, am]) => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), tts: tts.enabled(), modules: n, mver: modules.VER, storage: sm, accounts: am, build: BUILD })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
+  if (url.pathname === '/api/story/status') { Promise.all([modules.count(), modules.mode(), accounts.mode()]).then(([n, sm, am]) => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), tts: tts.enabled(), talk: talk.enabled(), modules: n, mver: modules.VER, storage: sm, accounts: am, build: BUILD })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
   if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
   if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
   if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {
@@ -58,6 +59,8 @@ const server = http.createServer((req, res) => {
     chron.get(url.pathname.slice(3)).then(d => { if (!d) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Летопись не найдена'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' }); res.end(chron.page(d)); }).catch(() => { res.writeHead(500); res.end(); });
     return;
   }
+  // разговор с персонажем своими словами
+  if (url.pathname === '/api/talk' && req.method === 'POST') return bodyRoute(req, res, 16 * 1024, (b, ip) => talk.reply(b, ip));
   // уведомления «Ваш ход»: ключ для подписки и сама подписка устройства
   if (url.pathname === '/api/push/key' && req.method === 'GET') { push.publicKey().then(k => json(res, 200, { key: k })).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
   if (url.pathname === '/api/push' && req.method === 'POST') return bodyRoute(req, res, 4096, b => push.subscribe(b));

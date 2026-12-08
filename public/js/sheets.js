@@ -47,6 +47,7 @@ function curSheet(){if(UI.sheet)return UI.sheet;{const b=bondNext();if(b)return{
 function sheetHTML(S){
  if(S.kind==='bond')return bondHTML(S.p);
  if(S.kind==='atlas')return atlasHTML();
+ if(S.kind==='talk')return talkHTML(S.k);
  if(S.kind==='rescue')return rescueHTML();
  if(S.kind==='duo')return duoHTML();
  if(S.kind==='note')return noteShow(S.n);
@@ -80,7 +81,7 @@ function sheetHTML(S){
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
-  ${yearHTML()}${plotJournal()}${trustHTML()}${compJournal()}
+  ${yearHTML()}${talkListHTML()}${plotJournal()}${trustHTML()}${compJournal()}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   ${routesHTML()}
   ${sqJournal()+gqJournal()?'<h3 class="h3">Побочные задания и поручения</h3><div class="items">'+sqJournal()+gqJournal()+'</div>':''}
