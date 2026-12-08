@@ -36,7 +36,7 @@ const GEAR = {
   ring: 'a silver locket medallion on a chain', helmet: 'a khaki pith helmet', goggles: 'aviator goggles pushed up on the head',
   jacket: 'a rugged khaki field jacket with many pockets', flightjacket: 'a brown leather flight jacket with a sheepskin collar',
   mirror: 'a jagged shard of black glass reflecting impossible stars', windblade: 'a machete of dark sky-metal with faint silver veins',
-  owlcloak: 'a hooded half-transparent cloak woven from grey mist', crown: 'a thin stone circlet carved with faintly glowing spirals',
+  owlcloak: 'a hooded half-transparent cloak woven from grey mist', crown: 'a thin stone circlet carved with faintly glowing spirals', sleeperkey: 'a heavy key of dark stone on a cord, its bow shaped like a glowing eye',
   heart: 'a heart-shaped stone glowing like embers on a chain', feather: 'a glowing iridescent star feather tucked in the hair',
   north: 'a brass compass whose needle points straight up', selfmap: 'a folded map whose lines draw themselves in glowing ink',
 };

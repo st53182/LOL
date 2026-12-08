@@ -32,14 +32,15 @@ const IT={
  windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,en:'a machete of dark sky-metal with faint silver veins'},
  owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,en:'a hooded half-transparent cloak woven from grey mist'},
  crown:{n:'Каменный обруч со спиралями',sl:'head',b:{cha:2},r:1,en:'a thin stone circlet carved with faintly glowing spirals'},
+ sleeperkey:{n:'Ключ Спящего',sl:'neck',b:{mind:1,cha:1,str:1},r:1,sup:1,d:'Сверхартефакт. Открывает Врата с одной печатью, усыпляет Стража.',en:'a heavy key of dark stone on a cord, its bow shaped like a glowing eye'},
  heart:{n:'Сердце Колосса',sl:'neck',b:{str:1,mind:1},r:1,en:'a heart-shaped stone glowing like embers on a chain'},
  feather:{n:'Перо падающей звезды',sl:'head',b:{agi:1,cha:1},r:1,en:'a glowing iridescent star feather tucked in the hair'},
  north:{n:'Компас, указывающий вверх',sl:'off',b:{mind:1,agi:1},r:1,en:'a brass compass whose needle points straight up'},
  selfmap:{n:'Карта, что рисует себя',sl:'off',b:{mind:1},r:1,fx:'если надета, в начале экспедиции открывает 4 клетки',en:'a folded map whose lines draw themselves in glowing ink'}};
 const COMMON=['compass','rope','fang','flute','lantern','boots','gauntlet','ring','helmet','goggles','jacket','flightjacket','potion','berries'];
-const RARE=Object.keys(IT).filter(k=>IT[k].r);
+const RARE=Object.keys(IT).filter(k=>IT[k].r&&!IT[k].sup);
 const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'}];
-const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
+const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
 const O=(l,s,dc,wx,wr,fx,fr,cost)=>({l,s,dc,win:{x:wx,r:wr||{}},fail:{x:fx||'',r:fr||{}},cost:cost||0});
 const DLG=[
  {t:'Смотритель сухопутного маяка',x:'Посреди луга стоит маяк, до ближайшей воды — день пути. Старик-смотритель просит рассказать, какие сегодня звёзды: свои он перестал узнавать.',o:[
@@ -146,11 +147,12 @@ const LOOKN={sex:'Пол',age:'Возраст',skin:'Кожа',hair:'Волос�
 const CARDS={
  strike:{n:'Удар',c:1,t:'atk',d:{dmg:5}},
  guard:{n:'Укрыться',c:1,t:'def',d:{block:5}},
+ feint:{n:'Обманный манёвр',c:1,t:'skl',d:{weak:1},art:'parley'},
  // Проводник
  smash:{n:'Сокрушить',c:2,t:'atk',d:{dmg:10,if:{st:'weak',dmg:5}}},
- roar:{n:'Боевой рык',c:1,t:'skl',d:{block:3,weak:2}},
+ roar:{n:'Боевой рык',c:1,t:'skl',d:{block:5,weak:2}},
  hack:{n:'Рубящий взмах',c:1,t:'atk',d:{dmg:4,bleed:3}},
- fury:{n:'Охотничий азарт',c:1,t:'skl',x:1,d:{fury:2,block:3}},
+ fury:{n:'Охотничий азарт',c:1,t:'skl',x:1,d:{fury:3,block:4}},
  // Пилот
  dash:{n:'Рывок',c:0,t:'atk',d:{dmg:3,draw:1}},
  dodge:{n:'Уклониться',c:1,t:'def',d:{block:8}},
@@ -184,6 +186,7 @@ const CARDS={
  c_windblade:{n:'Вихрь',c:2,t:'atk',d:{dmg:5,hits:3},it:'windblade'},
  c_owlcloak:{n:'Уйти в туман',c:1,t:'def',d:{block:12},it:'owlcloak'},
  c_crown:{n:'Безмолвный приказ',c:1,t:'skl',x:1,d:{stun:1,weak:2},it:'crown'},
+ c_key:{n:'Песнь Ключа',c:1,t:'skl',d:{stun:1,weak:2,vuln:2,draw:1},it:'sleeperkey'},
  c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:9,block:6,fury:1},it:'heart'},
  c_feather:{n:'Падающая звезда',c:1,t:'atk',d:{dmg:6,draw:1},it:'feather'},
  c_north:{n:'Стрелка вверх',c:0,t:'skl',d:{en:1,draw:1},it:'north'},
@@ -195,17 +198,47 @@ const CARDS={
  ally_bard:{n:'Ободрение',c:0,t:'skl',d:{en:1,regen:1},ally:'bard'}};
 Object.values(CARDS).forEach(c=>{if(c.it)IT[c.it].card=Object.keys(CARDS).find(k=>CARDS[k]===c)});
 const ARCH_CARDS={blade:['smash','roar','hack','fury'],ranger:['dash','dodge','loop','boost'],seer:['weakspot','reckon','reagent','analysis'],bard:['flash','talk','scoop','inspire']};
-// Враги опасностей (по порядку DNG): здоровье и колода намерений.
-// Намерение: atk урон (hits раз), block броня, weak/vuln на героя, heal лечение себя.
+// Враги: у каждого 2–4 зоны. Тип зоны говорит, чем её закрыть:
+// atk — уроном карт атаки (hp), def — бронёй карт защиты, сыгранных на зону (hp), skl — числом карт приёмов (n).
+// Пока зона открыта, в ход врага она делает своё действие act: atk урон (hits раз), weak/vuln на героя, heal — лечит самую раненую зону.
+// Победа — когда закрыты все зоны.
 const FOES=[
- {hp:36,i:[{atk:5,hits:2},{atk:10},{block:6,atk:4}]},
- {hp:50,i:[{atk:15},{block:10,atk:3},{atk:8,block:6}]},
- {hp:24,i:[{atk:3,hits:4},{vuln:1,atk:4}]},
- {hp:28,i:[{weak:2,atk:3},{atk:10},{heal:6,atk:4}]},
- {hp:40,i:[{atk:11},{atk:5,hits:2},{block:8,atk:4}]},
- {hp:30,i:[{atk:9},{weak:1,atk:4},{atk:11}]},
- {hp:60,i:[{block:12,atk:4},{atk:16},{atk:9,hits:2}]},
- {hp:30,i:[{atk:4,hits:3},{vuln:2,atk:3},{atk:11}]}];
+ {z:[{n:'Вожак',t:'atk',hp:20,act:{atk:6}},{n:'Стая',t:'def',hp:14,act:{atk:3,hits:2}},{n:'Вой',t:'skl',n2:2,act:{weak:1}}]},
+ {z:[{n:'Каменный кулак',t:'atk',hp:24,act:{atk:9}},{n:'Ноги-опоры',t:'def',hp:16,act:{atk:4}},{n:'Мшистый панцирь',t:'skl',n2:2,act:{heal:4}}]},
+ {z:[{n:'Рой',t:'atk',hp:22,act:{atk:2,hits:3}},{n:'Гнездо',t:'skl',n2:3,act:{vuln:1,atk:2}}]},
+ {z:[{n:'Огонёк',t:'atk',hp:18,act:{atk:6}},{n:'Зов',t:'skl',n2:2,act:{weak:2}},{n:'Трясина',t:'def',hp:14,act:{atk:4}}]},
+ {z:[{n:'Главарь',t:'atk',hp:20,act:{atk:7}},{n:'Стрелки',t:'def',hp:14,act:{atk:3,hits:2}},{n:'Засада',t:'skl',n2:2,act:{vuln:1}}]},
+ {z:[{n:'Воронка',t:'def',hp:22,act:{atk:7}},{n:'Песчаный вихрь',t:'skl',n2:3,act:{weak:1,atk:3}}]},
+ {z:[{n:'Голова',t:'atk',hp:20,act:{atk:8}},{n:'Руки',t:'def',hp:16,act:{atk:4,hits:2}},{n:'Сердцевина',t:'skl',n2:3,act:{heal:5}}]},
+ {z:[{n:'Молнии',t:'atk',hp:16,act:{atk:3,hits:2}},{n:'Магнитное поле',t:'skl',n2:2,act:{vuln:1}},{n:'Ветер',t:'def',hp:14,act:{atk:5}}]},
+ // 8 — финальный босс у Врат
+ {boss:1,name:'Страж Спящего Колосса',art:'tile-gate',z:[{n:'Каменный лик',t:'atk',hp:22,act:{atk:9}},{n:'Длани',t:'def',hp:18,act:{atk:5,hits:2}},{n:'Печати',t:'skl',n2:3,act:{weak:1,vuln:1}},{n:'Сердце',t:'atk',hp:16,act:{heal:6}}]}];
+const BOSS=8;
+// Загадка Спящего: три знака спрятаны на карте, ответ — их порядок в Обсерватории.
+const GSYM=['Спираль','Око','Ворон','Волна','Ключ','Корона'];
+// События начала хода: k — good/bad/choice; who — me (герой), mate (случайный товарищ), all (весь отряд).
+// r — награда/потеря; noX — в этот ход нельзя сделать «ещё шаг»; fog — туман снова закрывает клетки; o — варианты выбора.
+const TEV=[
+ {t:'Попутный ветер',x:'Ветер дует в спину, шаги лёгкие.',k:'good',who:'me',r:{ini:1}},
+ {t:'Сухой паёк',x:'На дне рюкзака нашлась забытая банка тушёнки.',k:'good',who:'me',r:{hp:2}},
+ {t:'Находка в траве',x:'В траве что-то блестит.',k:'good',who:'me',r:{item:'c'}},
+ {t:'Ясное утро',x:'Туман на час отступает, и видно далеко.',k:'good',who:'me',r:{reveal:3}},
+ {t:'Почтовый гидроплан',x:'Над лагерем пролетает почтовик и сбрасывает мешок: кому-то из отряда пришли деньги из дома.',k:'good',who:'mate',r:{gold:2}},
+ {t:'Страница из дневника',x:'Ветер приносит вырванную страницу чужих записей.',k:'good',who:'me',r:{xp:2}},
+ {t:'Тёплая ночь',x:'Ночь выдалась тёплой, весь отряд выспался.',k:'good',who:'all',r:{hp:1}},
+ {t:'Ночной холод',x:'Под утро ударил заморозок.',k:'bad',who:'me',r:{hp:-2}},
+ {t:'Протёк бак',x:'Канистра с горючим треснула. Придётся экономить силы.',k:'bad',who:'me',r:{ini:-1}},
+ {t:'Туман сгущается',x:'Туман наползает и снова скрывает часть долины.',k:'bad',who:'me',fog:2},
+ {t:'Растяжение',x:'Вы неудачно ступили на камень. Сегодня лишний переход не по силам.',k:'bad',who:'me',noX:1},
+ {t:'Ушиб товарища',x:'Кто-то из отряда сорвался с уступа.',k:'bad',who:'mate',r:{hp:-2}},
+ {t:'Потерянный кошель',x:'Дырявый карман — и пара монет осталась где-то на тропе.',k:'bad',who:'me',r:{gold:-2}},
+ {t:'Странный шёпот',x:'Из тумана доносится шёпот на незнакомом языке.',k:'choice',who:'me',o:[
+  {l:'Прислушаться',s:'mind',sk:'lore',dc:6,win:{x:'Вы разбираете слова: это указания пути.',r:{xp:2,reveal:2}},fail:{x:'От шёпота раскалывается голова.',r:{hp:-1}}},{l:'Заткнуть уши и идти',win:{x:'Шёпот стихает позади.',r:{}}}]},
+ {t:'Следы зверя',x:'Свежие следы уходят в кусты. Кто-то крупный прошёл недавно.',k:'choice',who:'me',o:[
+  {l:'Выследить',s:'agi',sk:'surv',dc:6,win:{x:'Зверь привёл вас к ягоднику.',r:{item:'berries',xp:1}},fail:{x:'Зверь заметил вас первым.',r:{hp:-2}}},{l:'Обойти стороной',win:{x:'Осторожность ещё никому не вредила.',r:{}}}]},
+ {t:'Попутчик-торговец',x:'Навстречу идёт старьёвщик с огромным рюкзаком.',k:'choice',who:'me',o:[
+  {l:'Купить аптечку — 2 золота',cost:2,win:{x:'Аптечка ваша.',r:{item:'potion'}}},{l:'Обменяться новостями',win:{x:'Он рассказывает про тропы впереди.',r:{reveal:2}}}]}];
+
 // ---------- Навыки и инициатива ----------
 const SKILLS=[['climb','Альпинизм'],['surv','Выживание'],['med','Медицина'],['lore','Древние языки'],['nav','Навигация'],['mech','Механика'],['stealth','Скрытность'],['pers','Убеждение']];
 const SKN=Object.fromEntries(SKILLS);

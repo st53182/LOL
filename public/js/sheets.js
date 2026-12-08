@@ -1,8 +1,8 @@
 // Туманный Компас — Итоги, окна (встреча, рюкзак, меню, герой, создание), отрисовка.
-function renderEnd(){const E=UI.end,win=E.res==='win',list=online()?E.heroes:E.heroes;
- $('#app').innerHTML=`<div class="home end"><p class="mut">${win?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day} · печатей ${E.seals} из 3</p>
- <h1>${win?'Врата открыты':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
- <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
+function renderEnd(){const E=UI.end,win=E.res==='win',esc2=E.res==='escape',list=online()?E.heroes:E.heroes;
+ $('#app').innerHTML=`<div class="home end"><p class="mut">${win||esc2?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day} · печатей ${E.seals} из 3</p>
+ <h1>${win?'Врата открыты':esc2?'Гидроплан забрал отряд':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
+ <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':esc2?'Радиомаяк сработал, и все вернулись домой. Врата остались закрытыми, Колосс спит дальше. Каждый получает 4 опыта.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
  <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
  <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
  ${s.gain.items.length?`<div class="chips">${s.gain.items.map(i=>`<span class="chip ${IT[i].r?'s':'g'}">${esc(IT[i].n)}</span>`).join('')}</div>`:''}</div></div>`).join('')}</div>
@@ -30,23 +30,24 @@ function gearHTML(h,can,useOk){
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
  <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div>`}
-function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
+ if(S.kind==='tev')return tevHTML();
  if(S.kind==='enc'&&G.enc.e.ep)return epHTML();
  if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
   const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
   const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
-  const art=aimg(encArt(G.enc.cell),'encart','',1);
+  const art=aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell);
   if(e.phase==='res'){const r=e.res;return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p class="mut">${esc(r.l)}</p>
    ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + вещи '+(+r.b):''}${r.skl?' + '+esc(SKN[r.sk]||'навык')+' '+(+r.skl):''}${r.ini?' + инициатива '+(2*r.ini):''} = ${(+r.roll)+(+r.st)+(+r.b)+(+r.skl||0)+2*(+r.ini||0)}, нужно ${+r.dc}</div></div></div>`:''}
    <p>${esc(r.x)}</p>${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span class="chip ${c.c==='g'||c.c==='b'||c.c==='s'?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
-   ${mine?`<div class="ctl2"><button class="btn pri" data-a="next">${G.over==='win'?'Завершить экспедицию':'Дальше'}</button>${G.over!=='win'&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
+   ${mine?`<div class="ctl2"><button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
   return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}
   ${mine&&e.opts.some(o=>o.s&&!o.hint)&&iniMax(h)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:''}
   <div class="opts">${e.opts.map((o,k)=>{const sp=o.hint?0:(e.spend||0);let ch='';
    if(o.s&&SN[o.s])ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc,o.sk,sp)*100)}%</b>`;
-   const lock=o.req&&skillOf(h,o.req[0])<o.req[1];if(o.req)ch=lock?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';
+   const lock=(o.req&&skillOf(h,o.req[0])<o.req[1])||!!o.lock;if(o.req)ch=lock?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';if(o.lock)ch=esc(o.lock);
    const dis=!mine||(o.cost&&h.gold<o.cost)||lock;
    return`<button class="opt ${o.special?'spec':''}" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
@@ -55,6 +56,7 @@ function sheetHTML(S){
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
+  ${routesHTML()}
   <h3 class="h3">Задания</h3><div class="items">${G.quests.map((q,n)=>{const T=QX(n),st=q.done?'выполнено':q.step<0?'не взято, заказчик: '+T.g.t:q.step<q.steps.length?'цель: '+T.st[q.step].t:'вернуться: '+T.g.t;return`<div class="item"><div><b>${QL[n]} · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div>${q.step>=0&&!q.done?`<div class="small" style="margin-top:4px">${esc(T.g.x)}</div>`:''}</div></div>`}).join('')}</div>
   <button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>
@@ -79,7 +81,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 function render(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();

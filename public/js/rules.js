@@ -21,7 +21,15 @@ function genMap(seed){
  const order=shuffle(list,R),pools={dialog:DLG,riddle:RID,dig:DIG,art:ART,danger:DNG,event:EVT},sp={},used={};
  for(const k in pools)sp[k]=shuffle(pools[k].map((_,i)=>i),R);
  free().forEach((i,n)=>{const t=order[n%order.length];cells[i].t=t;if(sp[t]){used[t]=used[t]||0;cells[i].k=sp[t][used[t]++%sp[t].length]}});
- return{cells,start,gate,quests};
+ // Обсерватория с загадкой Спящего, Радиомаяк и три знака загадки
+ const normal=i=>['dialog','riddle','dig','art','event','danger','camp'].includes(cells[i].t);
+ const pick=(fs)=>{for(const f of fs){const c=cells.map((_,i)=>i).filter(f);if(c.length)return c[ri(c.length)]}return null};
+ const obs=pick([i=>normal(i)&&xy(i)[1]>=2&&xy(i)[1]<=5&&dist(i,start)>=3,i=>normal(i)]);Object.assign(cells[obs],{t:'obs',k:0,rev:true});
+ const beacon=pick([i=>normal(i)&&xy(i)[1]<=1&&dist(i,gate)>=3,i=>normal(i)&&xy(i)[1]<=2&&dist(i,gate)>=2,i=>normal(i)]);Object.assign(cells[beacon],{t:'beacon',k:0,rev:true});
+ const fr=[],gfT=['dialog','riddle','dig','art','event'];
+ for(let j=0;j<3;j++){const g=pick([i=>gfT.includes(cells[i].t)&&cells[i].gf==null&&dist(i,obs)>=2&&fr.every(q=>dist(q,i)>=3),i=>gfT.includes(cells[i].t)&&cells[i].gf==null]);if(g!=null){cells[g].gf=j;fr.push(g)}}
+ const sol=shuffle(GSYM.map((_,i)=>i),R).slice(0,3);
+ return{cells,start,gate,quests,gr:{sol,f:[0,0,0],done:0,tries:0}};
 }
 function revealAround(i){G.cells[i].rev=true;nbrs(i).forEach(n=>G.cells[n].rev=true)}
 function revealRandom(n){const f=shuffle(G.cells.map((c,i)=>c.rev?-1:i).filter(i=>i>=0)).slice(0,n);f.forEach(i=>G.cells[i].rev=true);return f.length}
@@ -31,9 +39,9 @@ function makeGame(list){
   if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
   h.pos=h.prev=m.start;h.hp=hpMax(h);h.ini=iniMax(h);h.gain={xp:0,gold:0,items:[]};return h});
  G={seed,day:1,turn:0,maxDay:maxDay(heroes.length),heroes,...m,seals:0,log:[],enc:null,fin:null};
- revealAround(m.start);
+ revealAround(m.start);startTurn();
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
- log('Экспедиция начинается. Найдите три печати и дойдите до Врат.');
+ log('Экспедиция начинается. Путей домой три: печати и Врата, Ключ Спящего из Обсерватории или Радиомаяк.');
  UI.scr='game';UI.sheet=null;UI.hideEnc=null}
 async function newGame(ids){makeGame(ids.map(id=>({hero:roster.find(x=>x.id===id)})));commit();render();
  const st=await startStory();if(st&&G&&G.seed===st.seed&&!online()){setStory(st);render();showIntro();runEps(st.seed,st)}
@@ -76,8 +84,14 @@ function rawEnc(i){
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
  case 'event':{const e=EVT[c.k];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
  case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4,ini:1}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
- case 'gate':return G.seals>=3?{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Три печати в ваших руках начинают светиться. Камень Врат дышит.',opts:[{l:'Вложить печати и открыть Врата',final:1,win:{x:'Колосс открывает глаза. Туман уходит в землю, а дорога домой лежит перед вами, ясная и короткая.',r:{}}}]}
-  :{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей. Нужно ещё '+(3-G.seals)+'. Печати дают задания — ищите клетки со щитом.',opts:[{l:'Вернуться к поискам',leave:1}]};
+ case 'gate':{const key=hasKey(act()),ready=G.seals>=3||(key&&G.seals>=1);
+  if(!ready)return{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей, сейчас вложено '+G.seals+'. '+(key?'Ключ Спящего на вашей шее теплеет: с ним хватит и одной печати.':'Нужны три печати — их дают задания (клетки со щитом). Говорят, Ключ Спящего из Обсерватории открывает Врата и с одной печатью.')+' Есть и другой путь домой — Радиомаяк.',opts:[{l:'Вернуться к поискам',leave:1}]};
+  const o=[{l:key&&G.seals<3?'Вложить печать и Ключ, разбудить Колосса':'Вложить печати и разбудить Колосса',boss:1}];
+  if(key)o.push({l:'Пропеть Песнь Ключа и пройти без боя',s:'mind',sk:'lore',dc:8,final:1,bossfail:1,win:{x:'Ключ поёт сам, вы лишь вторите ему. Страж опускает каменную голову, Колосс открывает глаза, и туман уходит в землю. Дорога домой ясна.',r:{}},fail:{x:'Голос срывается на середине песни. Камень Стража трескается — он просыпается!',r:{hp:-2}}});
+  o.push({l:'Подготовиться ещё',leave:1});
+  return{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:(G.seals>=3?'Три печати в ваших руках начинают светиться.':'Ключ Спящего и печать светятся в унисон.')+' Камень Врат дышит. У арки дремлет Страж — каменный великан с четырьмя зонами.'+(key?' Ключ шепчет: Страж помнит древнюю песню.':''),opts:o}}
+ case 'obs':return obsEnc();
+ case 'beacon':return beaconEnc(i);
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
   if(q.step<q.steps.length)return{tag:'Задание · '+T.n,col:T.c,title:T.g.t,text:'«Ну что? Я жду вестей». Цель: '+T.st[q.step].t+' (буква '+QL[c.q]+').',opts:[{l:'Идти дальше',leave:1}]};
@@ -163,7 +177,10 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
  else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
- g.fight=cleanFight(g.fight);g.cells.forEach(c=>{if('ehp' in c)c.ehp=int(c.ehp,0,999,0)});
+ g.cells.forEach(c=>{if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf});
+ if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
+ if(!['win','escape','lose','quit'].includes(g.over))delete g.over;
+ g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
  if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
  return g}
 function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.code||'').replace(/\D/g,'').slice(0,4);r.v=int(r.v,0,1e9,0);
@@ -173,15 +190,21 @@ function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.cod
 /* ---------- ход ---------- */
 function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.ep?G.enc.e.node:G.enc.e.phase,G.enc.e.opts?G.enc.e.opts.length:0].join('.'):''}
 function enter(i){const c=G.cells[i];
+ if(c.gf!=null&&G.gr&&!G.gr.f[c.gf]){G.gr.f[c.gf]=1;const t='знак Спящего: '+(c.gf+1)+'-й — «'+GSYM[G.gr.sol[c.gf]]+'»';log(act().name+' находит '+t+'.');toast('Найден '+t)}
  const ek=!c.done&&epKey(c);if(ek){epStart(i,ek);return}
  if(c.t==='danger'&&!c.done){startFight(i);return}
  if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
  log(act().name+': здесь уже всё исследовано.');endTurn()}
-function moveTo(i){const h=act();h.prev=h.pos;h.pos=i;revealAround(i);enter(i)}
+function moveTo(i){const h=act(),ph=phase(),c=G.cells[i];h.prev=h.pos;h.pos=i;revealAround(i);
+ if(c.t==='danger'&&!c.done){G.ph.s='act';log(h.name+' попадает в засаду: '+encFor(i).title+'.');enter(i);return}
+ if(ph==='extra'){log(h.name+' делает ещё шаг.');endTurn();return}
+ G.ph.s='act';commit();render()}
 function choose(k){
  const S=G.enc,e=S.e,o=e.opts[k],h=act(),c=G.cells[S.cell];
  if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
  if(o.leave){endTurn();return}
+ if(o.boss){log(h.name+' вкладывает печати во Врата. Пробуждается Страж!');startFight(S.cell,BOSS);return}
+ if(o.lock)return;
  if(o.retreat){h.pos=h.prev;log(h.name+' отступает.');endTurn();return}
  let ok=true,roll=null;
  if(o.req&&skillOf(h,o.req[0])<o.req[1])return;
@@ -198,17 +221,22 @@ function choose(k){
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));x+=' '+T.back;log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else x+=' Возвращайтесь: '+T.g.t+' (буква '+QL[c.q]+').'}
   else x+=' Следующая цель: '+T.st[q.step].t+'.'}
  else if(ok&&o.final)G.over='win';
+ else if(ok&&o.gkey){G.gr.done=1;c.done=true;log(h.name+' разгадывает загадку Спящего и получает Ключ!')}
+ else if(ok&&o.beacon){let need=6;for(const x of [h,...G.heroes.filter(y=>y!==h&&y.pos===S.cell)]){const g=Math.min(need,x.gold);x.gold-=g;x.gain.gold-=g;need-=g}G.over='escape';log('Гидроплан летит за отрядом!')}
  else if(ok?o.wd!==0:o.fd!==0)c.done=true;
  if(!ok&&o.push)h.pos=h.prev;
+ if(!ok&&o.gtry&&G.gr)G.gr.tries++;
+ if(!ok&&o.bossfail){log(h.name+': песня сорвалась, Страж просыпается!');startFight(S.cell,BOSS);G.fight.log.unshift(res.x);return}
  e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,sk:o.s?o.sk||null:null,skl:o.s?skillOf(h,o.sk):0,ini:spend,dc:o.dc,x,chips,l:o.l};
  log(h.name+' · '+e.title+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');
  commit();render()}
 function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
  if(G.day>G.maxDay){endGame('lose');return}
- commit();render();
+ startTurn();commit();render();
  if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
 function endGame(res){
  if(res==='win')G.heroes.forEach(h=>{gainXP(h,8,[]);addItem(h,'r')});
+ if(res==='escape')G.heroes.forEach(h=>gainXP(h,4,[]));
  G.enc=null;G.over=res;
  G.fin={res,day:Math.min(G.day,G.maxDay),seals:G.seals,heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
  commit();handleFin()}
@@ -218,7 +246,7 @@ function handleFin(){
   if(online()&&fh.pid!==NET.pid)continue;
   const key=G.seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice()});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice()});r.runs++;if(F.res==='win'||F.res==='escape')r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR();
  UI.finSeen=G.seed;UI.end=F;UI.scr='end';UI.sheet=null;

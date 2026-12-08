@@ -1,0 +1,88 @@
+// Туманный Компас — ход героя из трёх частей.
+// 1) Событие дня: случайное, хорошее, плохое или с выбором; касается героя, товарища или всего отряда.
+// 2) Шаг на соседнюю клетку или остаться. Шаг на опасность — засада, бой начинается сразу.
+// 3) Исследовать клетку, сделать ещё шаг, отдохнуть или закончить ход.
+// G.ph = {s:'event'|'move'|'act'|'extra', noX}; G.tev — текущее событие дня.
+const PH=['event','move','act','extra'];
+const phase=()=>G&&G.ph&&PH.includes(G.ph.s)?G.ph.s:'move';
+const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
+const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
+
+function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev()}
+function rollTev(){let i;do{i=Math.floor(Math.random()*TEV.length)}while(TEV.length>1&&i===G.lastTev);G.lastTev=i;const T=TEV[i];
+ let who=G.turn;if(T.who==='mate'){const o=G.heroes.map((x,j)=>j).filter(j=>j!==G.turn);if(o.length)who=o[Math.floor(Math.random()*o.length)]}
+ if(T.who==='all')who=-1;
+ const e={i,who,phase:T.k==='choice'?'pick':'res',chips:[],x:''};
+ if(T.k!=='choice')tevApply(e,T,T.r);
+ return e}
+// туман возвращается на открытые, но не исследованные клетки вдали от героев
+function fogBack(n){const keep=new Set(['start','gate','camp','qg','qs']);
+ const list=shuffle(G.cells.map((c,i)=>c.rev&&!c.done&&!keep.has(c.t)&&!G.heroes.some(h=>dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0)).slice(0,n);
+ list.forEach(i=>G.cells[i].rev=false);return list.length}
+function tevApply(e,T,r){const list=e.who<0?G.heroes:[G.heroes[e.who]||act()];r=r?{...r}:{};const ini=r.ini||0;delete r.ini;
+ for(const h of list){const ch=apply(h,r);if(h.hp<1)h.hp=1;
+  if(ini){const b=h.ini||0;h.ini=Math.max(0,Math.min(iniMax(h),b+ini));if(h.ini!==b)ch.push({t:(ini>0?'+':'−')+Math.abs(h.ini-b)+' инициатива',c:ini>0?'g':'b'});else if(ini>0)ch.push({t:'Инициатива и так полна',c:''})}
+  if(list.length>1||h!==act())ch.forEach(c=>c.t=h.name+': '+c.t);e.chips.push(...ch)}
+ if(T.fog){const n=fogBack(T.fog);e.chips.push(n?{t:'Туман скрыл '+n+' кл.',c:'b'}:{t:'Туман прошёл стороной',c:''})}
+ if(T.noX){G.ph.noX=1;e.chips.push({t:'В этот ход без лишнего шага',c:'b'})}}
+function tevChoose(k){const e=G.tev,T=e&&TEV[e.i],o=T&&T.o&&T.o[k],h=act();if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
+ let ok=true,roll=null;if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)>=o.dc}
+ if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
+ const res=ok?o.win:(o.fail||o.win);e.x=res.x;e.roll=roll;e.ok=ok;e.l=o.l;e.s=o.s||null;
+ tevApply(e,{},res.r);if(ok&&o.sk&&o.s)practice(h,o.sk,e.chips);
+ e.phase='res';log(h.name+' · '+T.t+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');commit();render()}
+function tevDone(){if(!G.tev||G.tev.phase!=='res')return;const T=TEV[G.tev.i];if(T.k!=='choice')log(act().name+' · '+T.t+'.');G.tev=null;G.ph.s='move';commit();render()}
+function cleanTev(t,n){if(!t||typeof t!=='object')return null;
+ return{i:int(t.i,0,TEV.length-1,0),who:int(t.who,-1,n-1,-1),phase:t.phase==='pick'?'pick':'res',x:String(t.x||'').slice(0,300),l:String(t.l||'').slice(0,80),
+  roll:t.roll==null?null:int(t.roll,1,6,1),ok:!!t.ok,s:ST.includes(t.s)?t.s:null,
+  chips:(Array.isArray(t.chips)?t.chips:[]).slice(0,12).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
+const TEV_K={good:['Удача','#3ad0c0','i-art'],bad:['Невзгода','#ff7a5a','i-danger'],choice:['Выбор','#f2c14e','i-riddle']};
+function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
+ const whoT=e.who<0?'Касается всего отряда':G.heroes[e.who]&&G.heroes[e.who]!==h?'Касается: '+G.heroes[e.who].name:'Касается: '+h.name;
+ const head=`<div class="tevh" style="--tc:${K[1]}"><svg><use href="#${K[2]}"/></svg><div><div class="tag">Шаг 1 из 3 · событие дня · ${K[0]}</div><h2>${esc(T.t)}</h2></div></div><p>${esc(T.x)}</p><p class="small mut">${esc(whoT)}</p>`;
+ const hide=mine?'':'<button class="btn" data-a="hidetev" style="width:100%;margin-top:8px">Смотреть карту</button>';
+ if(e.phase==='pick')return head+`<div class="opts">${T.o.map((o,k)=>{let ch='';if(o.s)ch=`${SN[o.s]}${o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc}<br><b>${Math.round(chance(h,o.s,o.dc,o.sk,0)*100)}%</b>`;else if(o.cost)ch=`<b>${o.cost} зол.</b>`;
+  const dis=!mine||(o.cost&&h.gold<o.cost);return`<button class="opt" data-a="tevopt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${mine?'':`<p class="small mut">Выбирает ${esc(h.name)}.</p>`}${hide}`;
+ return head+(e.l?`<p class="mut">${esc(e.l)}${e.roll?' · кубик '+e.roll+(e.ok?' — успех':' — неудача'):''}</p>`:'')+(e.x?`<p>${esc(e.x)}</p>`:'')+
+  (e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>`:'')+
+  (mine?`<div class="ctl2"><button class="btn pri" data-a="tevok">Дальше: шаг по карте</button></div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)+hide}
+// полоска трёх шагов хода в нижней панели
+function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:2;
+ return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
+function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[c.t][0].toLowerCase()}
+const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||!c.done;
+function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
+ if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
+ if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';
+ return'Шаг 3 из 3: исследуйте клетку, сделайте ещё шаг или отдохните.'}
+
+/* ---------- загадка Спящего и другие пути к победе ---------- */
+const hasKey=h=>!!h&&(eqList(h).includes('sleeperkey')||h.inv.includes('sleeperkey'));
+const ORD=['1-й','2-й','3-й'];
+function obsEnc(){const g=G.gr,leave={l:'Уйти',leave:1};
+ if(!g)return{tag:'Обсерватория',col:TY.obs[2],title:'Заброшенная обсерватория',text:'Купол давно провалился, и звёзды смотрят прямо на каменный пол.',opts:[leave]};
+ if(g.done)return{tag:'Обсерватория',col:TY.obs[2],title:'Заброшенная обсерватория',text:'Три знака на полу погасли. Ключ Спящего уже нашёл хозяина.',opts:[leave]};
+ const known=g.sol.map((s,j)=>g.f[j]?ORD[j]+' — «'+GSYM[s]+'»':null).filter(Boolean);
+ const R=mulberry((G.seed^(g.tries+1)*7919)>>>0),seq=a=>a.map(s=>GSYM[s]).join(' · ');
+ // ложные ответы: каждый отличается от верного в одном месте, найденный знак отсекает свой
+ const wrong=[0,1,2].map(j=>{const a=g.sol.slice(),pool=GSYM.map((_,q)=>q).filter(q=>!a.includes(q));a[j]=pool[Math.floor(R()*pool.length)];return a});
+ const win={x:'Плиты сдвигаются, и из-под пола поднимается тяжёлый ключ из тёмного камня с глазом на ушке. Ключ Спящего ваш.',r:{xp:5,item:'sleeperkey'}};
+ const fail={x:'Знаки вспыхивают красным, пол уходит из-под ног. Вы падаете и разбиваетесь о камни. Знаки на полу перемешались.',r:{hp:-3}};
+ const opts=shuffle([{l:seq(g.sol),ans:true,gkey:1,win,fail},...wrong.map(a=>({l:seq(a),ans:false,gtry:1,fd:0,win,fail}))],R);
+ opts.push({l:'Вглядеться в звёздную карту',s:'mind',sk:'lore',dc:7,hint:1},leave);
+ return{tag:'Загадка Спящего',col:TY.obs[2],title:'Заброшенная обсерватория',
+  text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, знаки нужно вложить в верном порядке. Знаки спрятаны в разных местах долины. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),opts}}
+function beaconEnc(i){const here=G.heroes.filter(x=>x.pos===i),gold=here.reduce((s,x)=>s+x.gold,0),all=G.heroes.length;
+ const lock=here.length<all?'нужен весь отряд: '+here.length+' из '+all:gold<6?'нужно 6 золота на всех, есть '+gold:'';
+ return{tag:'Другой путь домой',col:TY.beacon[2],title:'Радиомаяк на краю тумана',
+  text:'Ржавая мачта радиомаяка, будка с генератором и передатчик под брезентом. Если починить передатчик, по пеленгу прилетит гидроплан. Для этого нужен весь отряд у маяка ('+here.length+' из '+all+') и 6 золота на горючее (у вас вместе '+gold+'). Врата так и останутся закрытыми, зато все вернутся домой.',
+  opts:[{l:'Починить передатчик и вызвать гидроплан',s:'mind',sk:'mech',dc:7,beacon:1,fd:0,lock,win:{x:'Сквозь треск пробивается голос пилота: «Вижу ваш сигнал, иду на снижение». Через час гидроплан садится на озеро у маяка.',r:{}},fail:{x:'Искра, дым — лампа передатчика сгорела. Можно попробовать снова.',r:{hp:-1}}},{l:'Уйти',leave:1}]}}
+function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.findIndex(c=>c.t==='beacon');
+ const found=g?g.f.filter(Boolean).length:0;
+ return`<h3 class="h3">Пути домой</h3><div class="items">
+ <div class="item"><div><b>Врата и Страж</b><div class="small mut">Три печати из заданий (сейчас ${G.seals}), у Врат — бой со Стражем Спящего Колосса.</div></div></div>
+ <div class="item"><div><b>Ключ Спящего</b><div class="small mut">${!g?'Загадки в этой экспедиции нет.':g.done?'Ключ у героя '+esc(key?key.name:'отряда')+': Врата откроются с одной печатью, а Песнь Ключа может усыпить Стража без боя.':'Найдите три знака на карте (найдено '+found+' из 3) и сложите их в Обсерватории.'}</div>
+  ${g?`<div class="chips">${g.sol.map((s,j)=>`<span class="chip ${g.f[j]?'s':''}">${ORD[j]}: ${g.f[j]?GSYM[s]:'?'}</span>`).join('')}</div>`:''}</div></div>
+ ${beacon>=0?`<div class="item"><div><b>Радиомаяк</b><div class="small mut">Соберите весь отряд у маяка, 6 золота на горючее и почините передатчик. Гидроплан заберёт всех, но Врата останутся закрытыми — награда меньше.</div></div></div>`:''}</div>`}
+function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return'';
+ return`<div class="gfn"><svg><use href="#i-eye"/></svg><span>Здесь вы нашли знак Спящего: <b>${ORD[c.gf]} — «${esc(GSYM[G.gr.sol[c.gf]])}»</b>. Его место — в Обсерватории.</span></div>`}

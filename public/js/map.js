@@ -2,7 +2,7 @@
 /* ---------- нарисованная карта ---------- */
 const TT=120,MG=46,BW=W*TT+2*MG,BH=H*TT+2*MG;
 const PAINT=['#3c7150','#839f48','#7b7786','#b8935f','#56693f','#2f6e95','#857d6e'];
-const MF={dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
+const MF={obs:'#2f6f8f',beacon:'#b8562a',dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
 const f1=n=>Math.round(n*10)/10;
 const ROSE_IN=ROSE.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
 let TCACHE={seed:null,s:''};
@@ -67,7 +67,7 @@ function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
  return med(cx,cy,MF[c.t]||'#355a8a',TY[c.t][1],'#ffffff')}
 function dynSVG(h,mine){
  let fog='',clouds='',hl='',mk='',tk='',hit='';
- const reach=new Set(mine&&!G.enc?nbrs(h.pos):[]),last=UI.lastPos||{},now={};
+ const reach=new Set(mine&&canStep()?nbrs(h.pos):[]),last=UI.lastPos||{},now={};
  G.cells.forEach((c,i)=>{const[x,y]=xy(i),X=MG+x*TT,Y=MG+y*TT;
   if(!c.rev){const R=mulberry((G.seed+i*7919)>>>0),cx=X+TT/2,cy=Y+TT/2;
    fog+=`<rect x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="#10181d"/><rect x="${X+3}" y="${Y+5}" width="${TT-6}" height="${TT-6}" rx="10" fill="#0a1013"/><rect x="${X+3}" y="${Y+2}" width="${TT-6}" height="${TT-6}" rx="10" fill="#243540"/><path d="M${X+13} ${Y+TT-12}V${Y+14}a10 10 0 0 1 2 -2H${X+TT-14}" fill="none" stroke="#3b5563" stroke-width="2"/>`+
@@ -104,21 +104,24 @@ function renderGame(){
  const map=$('#map');
  if(map.dataset.seed!==String(G.seed)){$('#terr').innerHTML=paintTerrain();map.dataset.seed=G.seed;UI.lastPos=null}
  $('#dyn').innerHTML=dynSVG(h,mine);
- const canRetry=c.t!=='gate'&&(c.t==='camp'||c.t==='start'||!c.done);
  const away=online()&&!NET.online.includes(h.pid);
  const stats=ST.map(s=>{const b=bonus(h,s)[0];return`<div class="st"><b>${h.stats[s]}</b>${b?`<sup>+${b}</sup>`:''}<div>${SS[s]}</div></div>`}).join('');
  let ctl;
- if(mine)ctl=`<button class="btn" data-a="rest">Отдохнуть +2</button>${canRetry?'<button class="btn" data-a="retry">Исследовать</button>':''}`;
- else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${(G.enc&&UI.hideEnc===encKey())||(G.fight&&UI.hideFight===fightKey())?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
+ const ph=phase();
+ if(mine&&G.tev)ctl=`<button class="btn pri" data-a="showenc">Событие дня</button>`;
+ else if(mine&&ph==='move')ctl=`<button class="btn" data-a="stay">Остаться здесь</button><button class="btn" data-a="rest">Отдохнуть +2</button>`;
+ else if(mine&&ph==='extra')ctl=`<button class="btn" data-a="xback">Не идти дальше</button>`;
+ else if(mine)ctl=`${canExplore(c)?`<button class="btn pri" data-a="retry">${esc(exploreLabel(c))}</button>`:''}${G.ph&&G.ph.noX?'':'<button class="btn" data-a="xstep">Ещё шаг</button>'}<button class="btn" data-a="rest">Отдохнуть +2</button><button class="btn" data-a="endturn">Закончить ход</button>`;
+ else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${(G.enc&&UI.hideEnc===encKey())||(G.fight&&UI.hideFight===fightKey())||(G.tev&&UI.hideTev===tevKey())?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
- const hint=mine?(online()?'Ваш ход, '+h.name+': выберите соседнюю клетку.':'Ходит '+h.name+': выберите соседнюю клетку.'):'Ходит '+h.name+'.';
+ const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
  <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
  <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.<br>${iniDots(h)}</div></div>
  <div class="stats">${stats}<button class="btn" data-a="bag">Вещи</button></div>
- <div class="ctl">${ctl}${party}</div>
+ ${phaseBar()}<div class="ctl">${ctl}${party}</div>
  <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
  sizeMap();camera()}
 function fit(){if(!$('#map'))return;sizeMap();camera()}

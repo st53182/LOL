@@ -21,20 +21,30 @@ const A={
  kick(d){wsSend({t:'kick',pid:d.pid})},
  invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
   (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
- cell(d){const i=+d.i,h=act();if(myTurn()&&!G.enc&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
+ cell(d){const i=+d.i,h=act();if(canStep()&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
- next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'){endGame('win');return}endTurn()},
- more(){if(!myTurn()||!G.enc||G.over==='win')return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
+ next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}endTurn()},
+ more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
- rest(){if(!myTurn()||G.enc||G.fight)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
- retry(){if(myTurn()&&!G.enc&&!G.fight)enter(act().pos)},
- play(d,t){if(!myTurn())return;if(t){const r=t.getBoundingClientRect();UI.fly={x:r.left,y:r.top,w:r.width,h:r.height,html:t.innerHTML}}playCard(+d.k)},endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
+ rest(){if(!myTurn()||G.enc||G.fight||G.tev)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
+ retry(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act'&&canExplore(G.cells[act().pos]))enter(act().pos)},
+ stay(){if(myTurn()&&!G.tev&&phase()==='move'){G.ph.s='act';commit()}},
+ xstep(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act'&&!G.ph.noX){G.ph.s='extra';commit()}},
+ xback(){if(myTurn()&&phase()==='extra'){G.ph.s='act';commit()}},
+ endturn(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev){log(act().name+' заканчивает ход.');endTurn()}},
+ tevopt(d){if(myTurn())tevChoose(+d.k)},tevok(){if(myTurn())tevDone()},hidetev(){UI.hideTev=tevKey()},
+ play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];
+  if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){UI.csel=null;render();return}
+  const tl=targetsOf(f,id);if(tl.length>1){UI.csel={k,id};render();return}
+  UI.csel=null;flyFrom(t);playCard(k,tl.length?tl[0]:null)},
+ ztarget(d){if(!myTurn()||!G.fight||!UI.csel)return;const s=UI.csel;UI.csel=null;flyFrom(document.querySelector('.card2.sel'));playCard(s.k,d.z==='me'?'me':+d.z)},
+ endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
  zoom(){UI.zoom=UI.zoom==='all'?'near':'all'},cam(){camera(true)},
- hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null;UI.hideFight=null},
+ hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null;UI.hideFight=null;UI.hideTev=null},
  bag(){UI.sheet={kind:'bag'}},
  eq(d){gearDo(h=>equip(h,+d.k))},
  look(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h)return;const l=cleanLook(h.look)||randomLook();
@@ -46,9 +56,9 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['tevopt','tevok','endturn','ztarget','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
- if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}}return}
+ if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}else if(S&&S.kind==='tev'&&!myTurn()){UI.hideTev=tevKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
  if(a==='cell'&&(UI.sheet||!G||((G.enc||G.fight)&&myTurn())))return;
  A[a](t.dataset,t);
@@ -58,6 +68,7 @@ document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)U
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 window.addEventListener('resize',fit);
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const fb=t.dataset.fb;if(fb&&!t.src.endsWith(fb)){t.src=fb;return}t.classList.add('noimg')},true);
+function flyFrom(t){if(!t)return;const r=t.getBoundingClientRect();UI.fly={x:r.left,y:r.top,w:r.width,h:r.height,html:t.innerHTML}}
 // Переодевание: в игре — герой, чей ход; дома — герой из списка, если он не в экспедиции.
 function syncPick(h){if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}
 function gearDo(fn){const S=UI.sheet;if(!S)return;
