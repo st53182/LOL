@@ -40,11 +40,14 @@ const A={
  endturn(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev){log(act().name+' заканчивает ход.');endTurn()}},
  tevopt(d){if(myTurn())tevChoose(+d.k)},tevok(){if(myTurn())tevDone()},hidetev(){UI.hideTev=tevKey()},
  tipok(d){const t=tipsCfg();if(!t.seen.includes(d.id))t.seen.push(d.id);LS.set('tk.tips',t)},tipsoff(){const t=tipsCfg();t.off=1;LS.set('tk.tips',t);toast('Подсказки выключены. Включить — в меню')},tipsreset(){LS.set('tk.tips',{off:0,seen:[]});UI.sheet=null;toast('Подсказки снова включены')},
- play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];
-  if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){UI.csel=null;render();return}
-  const tl=targetsOf(f,id);if(tl.length>1){UI.csel={k,id};render();return}
-  UI.csel=null;flyFrom(t);playCard(k,tl.length?tl[0]:null)},
- ztarget(d){if(!myTurn()||!G.fight||!UI.csel)return;const s=UI.csel;UI.csel=null;flyFrom(document.querySelector('.card2.sel'));playCard(s.k,d.z==='me'?'me':+d.z)},
+ play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];if(!id)return;
+  if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){const s=curSel(f);UI.csel=null;flyFrom(t);playCard(k,s?s.t:defTarget(f,id),false);return}
+  UI.csel={k,id,t:defTarget(f,id)};render()},
+ cplay(){A.cgo(false)},cboost(){A.cgo(true)},
+ cgo(b){if(!myTurn()||!G.fight||!UI.csel)return;const s=curSel(G.fight);UI.csel=null;if(!s){render();return}flyFrom(document.querySelector('.card2.sel'));playCard(s.k,s.t,b)},
+ ccancel(){UI.csel=null},
+ ztarget(d){if(!myTurn()||!G.fight)return;const z=d.z==='me'?'me':+d.z;const s=UI.csel&&curSel(G.fight);
+  if(s){if(s.tl.includes(z))UI.csel.t=z}else if(z!=='me')UI.aim=UI.aim===z?null:z},
  endround(){if(myTurn())endRound()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
@@ -62,7 +65,7 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['peekgo','loot','tevopt','tevok','endturn','ztarget','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['cplay','cboost','cgo','peekgo','loot','tevopt','tevok','endturn','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}else if(S&&S.kind==='tev'&&!myTurn()){UI.hideTev=tevKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;

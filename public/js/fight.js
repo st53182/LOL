@@ -6,7 +6,12 @@
 const ARCH_ALLY={blade:'ally_blade',ranger:'ally_ranger',seer:'ally_seer',bard:'ally_bard'};
 const eff=(h,s)=>h.stats[s]+bonus(h,s)[0];
 const strB=h=>Math.max(0,eff(h,'str')-2);
-const handSize=h=>eff(h,'agi')>=3?6:5;
+// В руке 3 карты, за раунд разыгрываются 2 (f.me.energy — оставшиеся розыгрыши).
+// Любую карту можно усилить за выносливость героя (h.sta): числа ×1.5, статусы +1. Выносливость возвращается только отдыхом.
+const handSize=h=>3,PLAYS=2;
+const boostCost=c=>Math.max(1,c.c||0);
+function boostD(d){const o={...d};for(const k of ['dmg','block','heal','poison','bleed','regen','thorns'])if(o[k])o[k]=Math.ceil(o[k]*1.5);for(const k of ['weak','vuln','fury'])if(o[k])o[k]+=1;return o}
+function defTarget(f,id){const tl=targetsOf(f,id);if(!tl.length)return null;const c=CARDS[id];if(UI.aim!=null&&tl.includes(UI.aim))return UI.aim;return c.t==='def'?'me':tl[0]}
 function deckOf(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])];for(const id of eqList(h))if(IT[id].card)d.push(IT[id].card);if(h.title&&TITLES[h.title])d.push(TITLES[h.title].card);return d}
 function drawN(f,n){for(let k=0;k<n;k++){if(!f.me.draw.length){if(!f.me.disc.length)break;f.me.draw=shuffle(f.me.disc);f.me.disc=[]}f.me.hand.push(f.me.draw.pop())}}
 function fl(f,t){f.log.unshift(t);f.log.length=Math.min(f.log.length,4)}
@@ -39,7 +44,7 @@ function startFight(i,k){const c=G.cells[i],h=act();if(k==null)k=c.k;const F=FOE
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;
  const f={cell:i,k,round:1,over:null,redo:false,ini:0,res:null,log:[],allies:allies.map(x=>x.name),exh:[],
   foe:{z:F.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zMax(Z)):zMax(Z);return{v,done:v<=0}}),st:ST0()},
-  me:{draw:shuffle(deck),hand:[],disc:[],energy:3,block:0,st:ST0()}};
+  me:{draw:shuffle(deck),hand:[],disc:[],energy:PLAYS,block:0,st:ST0()}};
  if(F.boss&&h.title==='priest'){const j=F.z.findIndex(Z=>Z.n==='Сердце');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Жрец Тумана усыпляет зону «Сердце».')}}
  if(F.boss&&hasKey(h)){const j=F.z.findIndex(Z=>Z.n==='Печати');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Ключ Спящего запечатывает зону «Печати».')}}
  if(eff(h,'cha')>=3)f.me.hand.push('parley');
@@ -47,7 +52,7 @@ function startFight(i,k){const c=G.cells[i],h=act();if(k==null)k=c.k;const F=FOE
  fl(f,'Закройте все зоны врага: атаку — уроном, защиту — бронёй, приём — картами приёмов.');
  if(allies.length)fl(f,'На подмогу пришли: '+allies.map(x=>x.name).join(', ')+'.');
  setFx(f,[],{deal:1,intro:1});
- G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;commit();render()}
+ G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;UI.aim=null;commit();render()}
 
 function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;
  if(foeOf(f).boss){const chips=apply(h,{xp:6});chips.unshift({t:'Страж повержен',c:'s'});f.res={chips};G.over='win';
@@ -62,9 +67,10 @@ function hurtZone(f,j,v,ev,at,kind){const z=f.foe.z[j],Z=foeOf(f).z[j];if(!z||z.
  ev.push({t:'dmg',who:'z'+j,v:l,b:0,k:kind||'',d:at});if(z.v<=0)closeZone(f,j,ev,at+180);return l}
 
 function cardDmg(c,f,h){const d=c.d;if(!d.dmg)return 0;let base=d.dmg;if(d.if&&d.if.dmg&&f&&f.foe.st[d.if.st]>0)base+=d.if.dmg;if(d.pst&&f)base+=d.pst*foeStatusCount(f);return atkVal(f,h,base)}
-function playCard(k,tg){const f=G.fight,h=act();if(!f||f.over)return;const id=f.me.hand[k],c=CARDS[id];if(!c||c.c>f.me.energy)return;
+function playCard(k,tg,boost){const f=G.fight,h=act();if(!f||f.over||!(f.me.energy>0))return;const id=f.me.hand[k],c0=CARDS[id];if(!c0)return;
+ boost=!!boost&&(h.sta||0)>=boostCost(c0);const c=boost?{...c0,d:boostD(c0.d)}:c0;
  const tl=targetsOf(f,id);if(tl.length){if(!tl.includes(tg))tg=tl[0]}else tg=null;
- f.me.energy-=c.c;f.me.hand.splice(k,1);if(c.x)f.exh.push(id);else f.me.disc.push(id);
+ f.me.energy--;if(boost)h.sta-=boostCost(c0);f.me.hand.splice(k,1);if(c.x)f.exh.push(id);else f.me.disc.push(id);
  const d=c.d,p=[],ev=[],fo=f.foe,me=f.me,F=foeOf(f),cond=d.if&&fo.st[d.if.st]>0,zi=typeof tg==='number'?tg:-1,zn=zi>=0?'«'+F.z[zi].n+'»':'';let t=0;
  if(d.dmg){const per=cardDmg(c,f,h);let tot=0;
   if(zi>=0){for(let n=0;n<(d.hits||1)&&!fo.z[zi].done;n++){tot+=hurtZone(f,zi,per,ev,t);t+=170}p.push(tot+' урона по '+zn)}
@@ -77,9 +83,10 @@ function playCard(k,tg){const f=G.fight,h=act();if(!f||f.over)return;const id=f.
  if(d.heal){const b0=h.hp;h.hp=Math.min(hpMax(h),h.hp+d.heal);p.push('+'+(h.hp-b0)+' здоровья');ev.push({t:'heal',who:'me',v:h.hp-b0,d:0})}
  for(const[k2,n]of [['fury','ярость'],['thorns','шипы'],['regen','регенерация']])if(d[k2]){me.st[k2]+=d[k2];p.push(n+' +'+d[k2]);ev.push({t:'st',who:'me',k:n+' +'+d[k2],d:120})}
  for(const[k2,n]of [['weak','ослаблен'],['vuln','уязвим'],['poison','яд'],['bleed','кровотечение'],['stun','оглушён']])if(d[k2]){fo.st[k2]+=d[k2];p.push('враг: '+n);ev.push({t:'st',who:'foe',k:n+(k2==='stun'?'':' '+d[k2]),d:t+80})}
- if(d.en){me.energy+=d.en;p.push('+'+d.en+' выносливость')}
+ if(d.en){me.energy++;p.push('+1 розыгрыш')}
+ if(boost)ev.push({t:'st',who:'me',k:'усиление!',d:0});
  const dr=(d.draw||0)+(cond&&d.if.draw||0);if(dr)drawN(f,dr);
- fl(f,c.n+': '+(p.join(', ')||'готово')+(c.x?'. Карта сгорела.':'.'));
+ fl(f,(boost?'Усилено! ':'')+c.n+': '+(p.join(', ')||'готово')+(c.x?'. Карта сгорела.':'.'));
  if(allClosed(f))winFight(f,h,ev,t+200);
  setFx(f,ev,{card:id,tgt:zi>=0?'z'+zi:tg==='me'||!FOE_ST.some(s=>d[s])?'me':'foe'});
  commit();render()}
@@ -106,7 +113,7 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  if(fo.st.bleed)fo.st.bleed--;
  if(allClosed(f)){winFight(f,h,ev,t);setFx(f,ev);commit();render();return}
  if(h.hp<=0){f.over='lose';f.res={chips:[{t:'Вы без сил',c:'b'}]};fl(f,'Вы теряете силы.');ev.push({t:'lose',who:'me',d:t+200});setFx(f,ev);commit();render();return}
- f.round++;if(me.st.keep)me.st.keep=0;else me.block=0;me.disc.push(...me.hand);me.hand=[];me.energy=3;f.redo=false;drawN(f,handSize(h));
+ f.round++;if(me.st.keep)me.st.keep=0;else me.block=0;me.disc.push(...me.hand);me.hand=[];me.energy=PLAYS;f.redo=false;drawN(f,handSize(h));
  setFx(f,ev,{deal:1,dealAt:t+100});commit();render()}
 
 function takeLoot(k){const f=G.fight,h=act();if(!f||f.over!=='win'||!f.res||!f.res.loot)return;const L=f.res.loot[k];if(!L||L.open||!(f.res.n>0))return;
@@ -116,7 +123,7 @@ function lootHTML(f,mine){const R=f.res;if(!R||!R.loot)return'';
  return(mine&&R.n>0?tipHTML('loot'):'')+`<h3 class="h3">Добыча${R.n>0?` · можно взять ${R.n}`:''}</h3><div class="loot">${R.loot.map((L,k)=>L.open?`<div class="lc ${L.took?'took':'miss'}"><svg><use href="#${L.took?'i-check':'i-art'}"/></svg><b>${esc(L.l)}</b><span class="small">${L.took?'взято':'осталось'}</span></div>`
   :`<button class="lc back" ${mine&&R.n>0?`data-a="loot" data-k="${k}"`:'disabled'} aria-label="Закрытая находка ${k+1}"><svg><use href="#i-riddle"/></svg><b>Обыскать</b></button>`).join('')}</div>`}
 function redoHand(){const f=G.fight,h=act();if(!f||f.over||f.redo||eff(h,'mind')<3)return;UI.csel=null;const n=f.me.hand.length;f.me.disc.push(...f.me.hand);f.me.hand=[];drawN(f,n);f.redo=true;fl(f,'Вы пересдаёте руку.');setFx(f,[],{deal:1});commit();render()}
-function iniFight(){const f=G.fight,h=act();if(!f||f.over||f.ini===f.round||!(h.ini>0))return;h.ini--;f.ini=f.round;f.me.energy++;fl(f,'Инициатива: +1 выносливость.');setFx(f,[{t:'st',who:'me',k:'+1 выносливость',d:0}]);commit();render()}
+function iniFight(){const f=G.fight,h=act();if(!f||f.over||f.ini===f.round||!(h.ini>0))return;h.ini--;f.ini=f.round;f.me.energy++;fl(f,'Инициатива: +1 розыгрыш.');setFx(f,[{t:'st',who:'me',k:'+1 розыгрыш',d:0}]);commit();render()}
 const saveZones=f=>{G.cells[f.cell].ez={k:f.k,v:f.foe.z.map(z=>z.done?0:z.v)}};
 function fleeFight(){const f=G.fight,h=act();if(!f||f.over)return;saveZones(f);h.pos=h.prev;G.fight=null;UI.csel=null;log(h.name+' отступает из боя.');actDone()}
 function fightNext(more){const f=G.fight,h=act();if(!f||!f.over)return;UI.csel=null;
@@ -151,30 +158,37 @@ function cardFx(c,h,f){const d=c.d,p=[];
  if(d.block)p.push(d.block+' брони');if(d.keep)p.push('броня останется на след. раунд');if(d.heal)p.push('лечение '+d.heal);
  if(d.fury)p.push('ярость +'+d.fury);if(d.thorns)p.push('шипы '+d.thorns);if(d.regen)p.push('регенерация '+d.regen);
  if(d.weak)p.push('ослабить '+d.weak);if(d.vuln)p.push('уязвимость '+d.vuln);if(d.poison)p.push('яд '+d.poison);if(d.bleed)p.push('кровотечение '+d.bleed);if(d.stun)p.push('оглушить');
- if(d.en)p.push('+'+d.en+' выносливость');if(d.draw)p.push('взять '+d.draw);
+ if(d.en)p.push('+1 розыгрыш');if(d.draw)p.push('взять '+d.draw);
  if(d.if)p.push('если враг '+ST_N[d.if.st]+': '+(d.if.dmg?'+'+d.if.dmg+' урона':d.if.draw?'взять ещё '+d.if.draw:'+'+d.if.block+' брони'));
  if(d.pst)p.push('+'+d.pst+' урона за каждый статус врага');
  if(c.t==='skl')p.push('закрывает приём');
  if(c.x)p.push('сгорает');return p.join(', ')}
-function cardHTML(id,k,h,f,can,sel){const c=CARDS[id],fx=cardFx(c,h,f),ok=can&&f&&c.c<=f.me.energy;
+function cardHTML(id,k,h,f,can,sel){const c=CARDS[id],fx=cardFx(c,h,f),ok=can&&f&&f.me.energy>0;
  const fb=c.it?` data-fb="${AP}item-${c.it}.webp"`:c.ally?` data-fb="${AP}arch-${c.ally}.webp"`:c.art?` data-fb="${AP}card-${c.art}.webp"`:'';
  const art=`<span class="cartw"><svg><use href="#${ZT[c.t][1]}"/></svg><img class="cart" src="${AP}card-${id}.webp"${fb} alt="" loading="lazy" decoding="async"></span>`;
- return`<button class="card2 t-${c.t} ${c.it?'it':''} ${c.ally?'al':''} ${c.x?'ex':''} ${sel?'sel':''}" style="--i:${k}" ${ok?`data-a="play" data-k="${k}"`:'disabled'} aria-pressed="${sel?'true':'false'}" aria-label="${esc(c.n)}, ${ZT[c.t][0].toLowerCase()}, стоимость ${c.c}: ${fx}"><span class="cc">${c.c}</span>${art}<b>${esc(c.n)}</b><span class="ctx">${fx}</span>${c.it?'<span class="ctag">вещь</span>':c.ally?'<span class="ctag al">подмога</span>':''}</button>`}
+ return`<button class="card2 t-${c.t} ${c.it?'it':''} ${c.ally?'al':''} ${c.x?'ex':''} ${sel?'sel':''}" style="--i:${k}" ${ok?`data-a="play" data-k="${k}"`:'disabled'} aria-pressed="${sel?'true':'false'}" aria-label="${esc(c.n)}, ${ZT[c.t][0].toLowerCase()}, усиление за ${boostCost(c)} выносливости: ${fx}"><span class="cc" title="Усиление стоит ${boostCost(c)} выносливости">⚡${boostCost(c)}</span>${art}<b>${esc(c.n)}</b><span class="ctx">${fx}</span>${c.it?'<span class="ctag">вещь</span>':c.ally?'<span class="ctag al">подмога</span>':''}</button>`}
 function zoneAct(f,j){const a=foeOf(f).z[j].act,p=[];
  if(a.atk)p.push(`<svg><use href="#i-danger"/></svg><b>${foeHit(f,a.atk)}${a.hits>1?'×'+a.hits:''}</b>`);
  if(a.weak)p.push('<b class="zs">ослабит</b>');if(a.vuln)p.push('<b class="zs">уязвит</b>');if(a.heal)p.push(`<b class="zh2">+${a.heal} зонам</b>`);return p.join('')}
 function zoneActText(f,j){const a=foeOf(f).z[j].act,p=[];if(a.atk)p.push('удар '+foeHit(f,a.atk)+(a.hits>1?' два раза':''));if(a.weak)p.push('ослабит вас');if(a.vuln)p.push('сделает вас уязвимым');if(a.heal)p.push('залечит зону на '+a.heal);return p.join(', ')}
-function zoneHTML(f,j,tg){const Z=foeOf(f).z[j],z=f.foe.z[j],mx=zMax(Z),w=Math.round(z.v/mx*100),T=ZT[Z.t];
+function zoneHTML(f,j,tg,aim,click){const Z=foeOf(f).z[j],z=f.foe.z[j],mx=zMax(Z),w=Math.round(z.v/mx*100),T=ZT[Z.t];
  const meter=Z.t==='skl'?`<span class="zpips">${Array.from({length:mx},(_,q)=>`<i class="${q<mx-z.v?'on':''}"></i>`).join('')}</span>`
   :`<span class="ubar zb"><i class="lag" data-w="${w}"></i><i class="now" style="width:${w}%"></i><span>${z.v}/${mx}</span></span>`;
  const lab=`${Z.n}, ${T[0].toLowerCase()}: ${z.done?'закрыта':(Z.t==='skl'?'нужно ещё '+z.v+' приёма':'осталось '+z.v)+'. Закрывается '+T[2]+'. В ход врага: '+zoneActText(f,j)}`;
- return`<div class="zone z-${Z.t} ${z.done?'done':''} ${tg?'tgt':''}" id="u-z${j}" ${tg?`data-a="ztarget" data-z="${j}" role="button" tabindex="0"`:''} aria-label="${esc(lab)}">
+ return`<div class="zone z-${Z.t} ${z.done?'done':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-z${j}" ${click&&!z.done?`data-a="ztarget" data-z="${j}" role="button" tabindex="0"`:''} aria-label="${esc(lab)}${aim?'. Выбрана целью':''}">${aim?'<span class="zaim" aria-hidden="true"></span>':''}
   <span class="zh"><svg><use href="#${T[1]}"/></svg>${esc(Z.n)}</span>${meter}
   <span class="zi">${z.done?'<b>закрыта</b>':f.foe.st.stun?'<b>пропуск</b>':zoneAct(f,j)}</span>${z.done?'<span class="zok"><svg><use href="#i-check"/></svg></span>':''}</div>`}
-function unitHTML(who,name,img,fb,st,col2,big,bar,extra,tg){return`<div class="unit ${who} ${big?'big':''} ${tg?'tgt':''}" id="u-${who}" style="--hc:${col2}" ${tg?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':''}>
+function unitHTML(who,name,img,fb,st,col2,big,bar,extra,tg,aim){return`<div class="unit ${who} ${big?'big':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-${who}" style="--hc:${col2}" ${tg?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':''}>
  ${extra||''}<div class="ti"><img src="${esc(img)}"${fb?` data-fb="${fb}"`:''} alt="" decoding="async">${st.blk?`<span class="ublk"><svg><use href="#i-quest"/></svg>${st.blk}</span>`:''}</div>
  <div class="un">${esc(name)}</div>${bar||''}<div class="usts">${stPills(st)}</div></div>`}
-function curSel(f){const s=UI.csel;if(!s||!myTurn()||f.over||f.me.hand[s.k]!==s.id)return null;const tl=targetsOf(f,s.id);return tl.length>1?{...s,tl}:null}
+function curSel(f){const s=UI.csel;if(!s||!myTurn()||f.over||f.me.hand[s.k]!==s.id||!(f.me.energy>0))return null;const tl=targetsOf(f,s.id);const t=tl.includes(s.t)?s.t:defTarget(f,s.id);return{...s,tl,t}}
+// панель выбранной карты: цель, «Сыграть», «Усилить»
+function cactHTML(f,h,sel){const c=CARDS[sel.id],n=boostCost(c),can=(h.sta||0)>=n,F=foeOf(f);
+ const tn=sel.t==='me'?'на себя':typeof sel.t==='number'?'цель: '+F.z[sel.t].n:'без цели';
+ const hint=sel.tl.length>1?(c.t==='def'?' · нажмите на себя или на бирюзовую зону':' · нажмите на другую подсвеченную цель, чтобы сменить'):'';
+ return`<div class="cact"><div class="small"><b>«${esc(c.n)}»</b> · ${esc(tn)}${hint}</div>
+  <div class="cact-b"><button class="btn pri" data-a="cplay">Сыграть</button><button class="btn boost" data-a="cboost" ${can?'':'disabled'} title="${esc(cardFx({...c,d:boostD(c.d)},h,f))}">Усилить ⚡${n}</button><button class="btn ghost" data-a="ccancel" aria-label="Отменить выбор">✕</button></div>
+  <div class="small mut">Усиленно: ${esc(cardFx({...c,d:boostD(c.d)},h,f))}</div></div>`}
 function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=foeOf(f),sel=curSel(f);
  const allies=(f.allies||[]).map(n=>G.heroes.find(x=>x.name===n)).filter(Boolean);
  const hp=Math.round(h.hp/hpMax(h)*100),shut=f.foe.z.filter(z=>z.done).length;
@@ -185,19 +199,20 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
  return`<div class="fight"><div class="bf ${F.boss?'boss':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
   <div class="bf-top"><span class="tag">${F.boss?'Финал':'Бой'} · раунд ${f.round}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
   ${allies.map((a,j)=>`<div class="ally" style="--hc:${col(a.color)};--j:${j}" title="Подмога: ${esc(a.name)}"><img src="${esc(portraitSrc(a))}" data-fb="${AP}arch-${a.arch}.webp" alt=""></div>`).join('')}
-  ${unitHTML('me',h.name,portraitSrc(h),AP+'arch-'+h.arch+'.webp',{...f.me.st,blk:f.me.block},col(h.color),0,meBar,'',sel&&sel.tl.includes('me'))}
+  ${unitHTML('me',h.name,portraitSrc(h),AP+'arch-'+h.arch+'.webp',{...f.me.st,blk:f.me.block},col(h.color),0,meBar,'',sel&&sel.tl.includes('me'),sel&&sel.t==='me')}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
   ${mine&&!f.over?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}
-  <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j))).join('')}</div>
+  <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j),sel?sel.t===j:UI.aim===j&&!f.foe.z[j].done,can)).join('')}</div>
  </div>
  ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':'Победа'):'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>${f.over==='win'?lootHTML(f,mine):''}
   ${mine?`<div class="ctl2"><button class="btn pri" data-a="fnext">${F.boss&&f.over==='win'?'Завершить экспедицию':'Дальше'}</button>${f.over==='win'&&!F.boss&&(h.ini||0)>0?'<button class="btn" data-a="fmore">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}</div>`
- :`<div class="fbar"><div class="en" aria-label="Выносливость ${f.me.energy}">${'<span></span>'.repeat(Math.min(f.me.energy,6))}<b>${f.me.energy}</b></div>
-   ${mine&&(h.ini||0)>0&&f.ini!==f.round?`<button class="btn sm" data-a="fini" aria-label="Потратить инициативу: +1 выносливость">+1 выносл. ${iniDots(h)}</button>`:''}${mine&&eff(h,'mind')>=3&&!f.redo?'<button class="btn sm" data-a="redo">Пересдать</button>':''}
+ :`<div class="fbar"><div class="en" aria-label="Розыгрышей осталось: ${f.me.energy}" title="Розыгрыши">${'<span></span>'.repeat(Math.min(f.me.energy,4))}<b>${f.me.energy}</b></div>
+   <div class="sta" aria-label="Выносливость ${h.sta||0} из ${staMax(h)}" title="Выносливость: тратится на усиление, возвращается отдыхом">⚡<b>${h.sta||0}</b>/${staMax(h)}</div>
+   ${mine&&(h.ini||0)>0&&f.ini!==f.round?`<button class="btn sm" data-a="fini" aria-label="Потратить инициативу: +1 розыгрыш">+1 розыгрыш ${iniDots(h)}</button>`:''}${mine&&eff(h,'mind')>=3&&!f.redo?'<button class="btn sm" data-a="redo">Пересдать</button>':''}
    <span class="small mut decks">колода ${f.me.draw.length} · сброс ${f.me.disc.length}${f.exh.length?' · сгорело '+f.exh.length:''}</span></div>
-  <p class="flog ${sel?'selhint':''}">${sel?`«${esc(selC.n)}»: ${selC.t==='def'?'нажмите на себя или на зону защиты':selC.t==='atk'?'выберите зону, по которой бить':'выберите зону приёма'}. Нажмите карту ещё раз, чтобы отменить.`:esc(f.log[0]||'')}</p>
+  ${sel?cactHTML(f,h,sel):`<p class="flog">${f.me.energy>0?esc(f.log[0]||''):'Розыгрыши кончились — нажмите «Конец хода».'}</p>`}
   <div class="hand2 fhand">${f.me.hand.map((id,k)=>cardHTML(id,k,h,f,can,sel&&sel.k===k)).join('')||'<p class="mut">Рука пуста.</p>'}</div>
-  ${mine?`<div class="ctl2 fctl"><button class="btn pri" data-a="endround">Конец хода</button></div>`
+  ${mine&&!sel?`<div class="ctl2 fctl"><button class="btn pri" data-a="endround">Конец хода</button></div>`:mine?''
   :`<div class="ctl2"><span class="small mut" style="flex:1">Сражается ${esc(h.name)}.</span><button class="btn" data-a="hidefight">Смотреть карту</button></div>`}`}</div>`}
 
 /* ---------- анимации боя ---------- */
@@ -234,4 +249,4 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
  if(f.fx.deal)document.querySelectorAll('.hand2 .card2').forEach((c,i)=>{c.style.animationDelay=((f.fx.dealAt||0)+i*70)+'ms';c.classList.add('deal')})}
 function deckLine(h){const n={};deckOf(h).forEach(id=>n[id]=(n[id]||0)+1);const ids=Object.keys(n);
  return`<h3 class="h3">Колода боя · ${deckOf(h).length} карт</h3><div class="hand2 mini">${ids.map(id=>cardHTML(id,0,h,null,false).replace('<b>',n[id]>1?`<span class="cn">×${n[id]}</span><b>`:'<b>')).join('')}</div>
- <p class="small mut">У врага есть зоны. Атака закрывается уроном, защита — бронёй карт защиты, приём — картами приёмов. Колоду собирают призвание и надетые вещи.${eff(h,'agi')>=3?' Ловкость 3+: в руке 6 карт.':''}${eff(h,'mind')>=3?' Разум 3+: раз за раунд можно пересдать руку.':''}${eff(h,'cha')>=3?' Обаяние 3+: бой начинается с «Переговоров» в руке.':''}${strB(h)?' Сила '+eff(h,'str')+': атаки сильнее на '+strB(h)+'.':''}</p>`}
+ <p class="small mut">В бою в руке 3 карты, за раунд разыгрываются 2. Любую карту можно усилить за выносливость (⚡ на карте), выносливость возвращается отдыхом. У врага есть зоны: атака закрывается уроном, защита — бронёй карт защиты, приём — картами приёмов. Колоду собирают призвание, вещи и посвящение.${eff(h,'agi')>=3?' Ловкость 3+: +1 к выносливости.':''}${eff(h,'mind')>=3?' Разум 3+: раз за раунд можно пересдать руку.':''}${eff(h,'cha')>=3?' Обаяние 3+: бой начинается с «Переговоров» в руке.':''}${strB(h)?' Сила '+eff(h,'str')+': атаки сильнее на '+strB(h)+'.':''}</p>`}

@@ -169,15 +169,15 @@ const CARDS={
  hack:{n:'Рубящий взмах',c:1,t:'atk',d:{dmg:4,bleed:3}},
  fury:{n:'Охотничий азарт',c:1,t:'skl',x:1,d:{fury:3,block:4}},
  // Пилот
- dash:{n:'Рывок',c:0,t:'atk',d:{dmg:3,draw:1}},
+ dash:{n:'Рывок',c:0,t:'atk',d:{dmg:4,en:1}},
  dodge:{n:'Уклониться',c:1,t:'def',d:{block:8}},
  loop:{n:'Петля над целью',c:2,t:'atk',d:{dmg:4,hits:2,vuln:1}},
  boost:{n:'Форсаж',c:0,t:'skl',x:1,d:{en:2,draw:1}},
  // Учёный
- weakspot:{n:'Найти слабость',c:1,t:'skl',d:{vuln:2,draw:1}},
+ weakspot:{n:'Найти слабость',c:1,t:'skl',d:{vuln:2,en:1}},
  reckon:{n:'Расчёт',c:0,t:'skl',d:{en:1,draw:1}},
- reagent:{n:'Едкий реагент',c:1,t:'atk',d:{poison:5}},
- analysis:{n:'Сводка данных',c:1,t:'def',d:{block:6,if:{st:'vuln',draw:2}}},
+ reagent:{n:'Едкий реагент',c:1,t:'atk',d:{dmg:3,poison:5}},
+ analysis:{n:'Сводка данных',c:1,t:'def',d:{block:8,if:{st:'vuln',draw:2}}},
  // Репортёр
  flash:{n:'Вспышка камеры',c:1,t:'skl',x:1,d:{stun:1,vuln:1}},
  talk:{n:'Заговорить зубы',c:1,t:'skl',d:{weak:2,block:4}},
@@ -225,16 +225,16 @@ const ARCH_CARDS={blade:['smash','roar','hack','fury'],ranger:['dash','dodge','l
 // Пока зона открыта, в ход врага она делает своё действие act: atk урон (hits раз), weak/vuln на героя, heal — лечит самую раненую зону.
 // Победа — когда закрыты все зоны.
 const FOES=[
- {z:[{n:'Вожак',t:'atk',hp:20,act:{atk:6}},{n:'Стая',t:'def',hp:14,act:{atk:3,hits:2}},{n:'Вой',t:'skl',n2:2,act:{weak:1}}]},
- {z:[{n:'Каменный кулак',t:'atk',hp:24,act:{atk:9}},{n:'Ноги-опоры',t:'def',hp:16,act:{atk:4}},{n:'Мшистый панцирь',t:'skl',n2:2,act:{heal:4}}]},
- {z:[{n:'Рой',t:'atk',hp:22,act:{atk:2,hits:3}},{n:'Гнездо',t:'skl',n2:3,act:{vuln:1,atk:2}}]},
- {z:[{n:'Огонёк',t:'atk',hp:18,act:{atk:6}},{n:'Зов',t:'skl',n2:2,act:{weak:2}},{n:'Трясина',t:'def',hp:14,act:{atk:4}}]},
- {z:[{n:'Главарь',t:'atk',hp:20,act:{atk:7}},{n:'Стрелки',t:'def',hp:14,act:{atk:3,hits:2}},{n:'Засада',t:'skl',n2:2,act:{vuln:1}}]},
- {z:[{n:'Воронка',t:'def',hp:22,act:{atk:7}},{n:'Песчаный вихрь',t:'skl',n2:3,act:{weak:1,atk:3}}]},
- {z:[{n:'Голова',t:'atk',hp:20,act:{atk:8}},{n:'Руки',t:'def',hp:16,act:{atk:4,hits:2}},{n:'Сердцевина',t:'skl',n2:3,act:{heal:5}}]},
- {z:[{n:'Молнии',t:'atk',hp:16,act:{atk:3,hits:2}},{n:'Магнитное поле',t:'skl',n2:2,act:{vuln:1}},{n:'Ветер',t:'def',hp:14,act:{atk:5}}]},
+ {z:[{n:'Вожак',t:'atk',hp:14,act:{atk:4}},{n:'Стая',t:'def',hp:9,act:{atk:2,hits:2}},{n:'Вой',t:'skl',n2:2,act:{weak:1}}]},
+ {z:[{n:'Каменный кулак',t:'atk',hp:16,act:{atk:6}},{n:'Ноги-опоры',t:'def',hp:12,act:{atk:3}},{n:'Мшистый панцирь',t:'skl',n2:2,act:{heal:4}}]},
+ {z:[{n:'Рой',t:'atk',hp:17,act:{atk:2,hits:3}},{n:'Гнездо',t:'skl',n2:3,act:{vuln:1,atk:2}}]},
+ {z:[{n:'Огонёк',t:'atk',hp:13,act:{atk:4}},{n:'Зов',t:'skl',n2:2,act:{weak:2}},{n:'Трясина',t:'def',hp:9,act:{atk:3}}]},
+ {z:[{n:'Главарь',t:'atk',hp:14,act:{atk:5}},{n:'Стрелки',t:'def',hp:9,act:{atk:2,hits:2}},{n:'Засада',t:'skl',n2:2,act:{vuln:1}}]},
+ {z:[{n:'Воронка',t:'def',hp:15,act:{atk:5}},{n:'Песчаный вихрь',t:'skl',n2:3,act:{weak:1,atk:2}}]},
+ {z:[{n:'Голова',t:'atk',hp:14,act:{atk:6}},{n:'Руки',t:'def',hp:12,act:{atk:3,hits:2}},{n:'Сердцевина',t:'skl',n2:3,act:{heal:5}}]},
+ {z:[{n:'Молнии',t:'atk',hp:12,act:{atk:2,hits:2}},{n:'Магнитное поле',t:'skl',n2:2,act:{vuln:1}},{n:'Ветер',t:'def',hp:9,act:{atk:4}}]},
  // 8 — финальный босс у Врат
- {boss:1,name:'Страж Спящего Колосса',art:'tile-gate',z:[{n:'Каменный лик',t:'atk',hp:22,act:{atk:9}},{n:'Длани',t:'def',hp:18,act:{atk:5,hits:2}},{n:'Печати',t:'skl',n2:3,act:{weak:1,vuln:1}},{n:'Сердце',t:'atk',hp:16,act:{heal:6}}]}];
+ {boss:1,name:'Страж Спящего Колосса',art:'tile-gate',z:[{n:'Каменный лик',t:'atk',hp:13,act:{atk:6}},{n:'Длани',t:'def',hp:11,act:{atk:4,hits:2}},{n:'Печати',t:'skl',n2:3,act:{weak:1,vuln:1}},{n:'Сердце',t:'atk',hp:10,act:{heal:6}}]}];
 const BOSS=8;
 // Добыча с побеждённых врагов: свои трофеи у каждого и общий набор. После боя выпадают три, взять можно одну (Выживание 2+ — две).
 const LOOT_ANY=[{l:'Пучок мха',r:{ing:['g_moss']}},{l:'Комок смолы',r:{ing:['g_resin']}},{l:'Кошель путника',r:{gold:3}},{l:'Аптечка',r:{item:'potion'}},{l:'Плитка шоколада',r:{item:'berries'}},{l:'Записи предшественника',r:{xp:3}},{l:'Случайная находка',r:{item:'c'}}];
