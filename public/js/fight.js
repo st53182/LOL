@@ -154,10 +154,10 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
  const fo=f.foe||{},me=f.me||{},fx=f.fx&&typeof f.fx==='object'?f.fx:null,k=int(f.k,0,FOES.length-1,0),F=FOES[k];
  const zs=Array.isArray(fo.z)?fo.z:[];
  const who=w=>typeof w==='string'&&/^(me|foe|z[0-3])$/.test(w)?w:'me';
- return{cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,redo:!!f.redo,ini:int(f.ini,0,999,0),exh:cards(f.exh),
+ return{talk:int(f.talk,0,9,0),cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,redo:!!f.redo,ini:int(f.ini,0,999,0),exh:cards(f.exh),
   fr:f.fr&&typeof f.fr==='object'?(()=>{const r=f.fr,o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return o})():null,wkw:(Array.isArray(f.wkw)?f.wkw:[]).filter(k=>KW[k]),
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
-  res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),n:int(f.res.n,0,3,0),
+  res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),peace:f.res.peace?1:0,n:int(f.res.n,0,3,0),
    loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,
   zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),tl:int(f.tl,1,20,1),
   foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},mx=int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z)),v=int(z.v,0,mx,mx);return{v,done:!!z.done||v<=0}}),st:st(fo.st)},
@@ -220,11 +220,11 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
   ${mine&&!f.over?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}
   <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j),sel?sel.t===j:UI.aim===j&&!f.foe.z[j].done,can)).join('')}</div>
  </div>
- ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':'Победа'):'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>${f.over==='win'?lootHTML(f,mine):''}
+ ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':f.res&&f.res.peace?'Мир':'Победа'):'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>${f.over==='win'?lootHTML(f,mine):''}
   ${mine?`<div class="ctl2"><button class="btn pri" data-a="fnext">${F.boss&&f.over==='win'?'Завершить экспедицию':'Дальше'}</button>${f.over==='win'&&!F.boss&&(h.ini||0)>0?'<button class="btn" data-a="fmore">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}</div>`
  :`<div class="fbar"><div class="en" aria-label="Розыгрышей осталось: ${f.me.energy}" title="Розыгрыши">${'<span></span>'.repeat(Math.min(f.me.energy,4))}<b>${f.me.energy}</b></div>
    <div class="sta" aria-label="Выносливость ${h.sta||0} из ${staMax(h)}" title="Выносливость: тратится на усиление, возвращается отдыхом">⚡<b>${h.sta||0}</b>/${staMax(h)}</div>
-   ${mine&&(h.ini||0)>0&&f.ini!==f.round?`<button class="btn sm" data-a="fini" aria-label="Потратить инициативу: +1 розыгрыш">+1 розыгрыш ${iniDots(h)}</button>`:''}${mine&&eff(h,'mind')>=3&&!f.redo?'<button class="btn sm" data-a="redo">Пересдать</button>':''}
+   ${mine&&(h.ini||0)>0&&f.ini!==f.round?`<button class="btn sm" data-a="fini" aria-label="Потратить инициативу: +1 розыгрыш">+1 розыгрыш ${iniDots(h)}</button>`:''}${mine&&eff(h,'mind')>=3&&!f.redo?'<button class="btn sm" data-a="redo">Пересдать</button>':''}${mine&&canTalk(f)&&f.me.energy>0?`<button class="btn sm talkb" data-a="ftalk" title="Розыгрыш на разговор: Обаяние + Убеждение + кубик против сложности. Нужно удач: ${talkNeed(f)}">Говорить ${f.talk||0}/${talkNeed(f)} · ${Math.round(Math.max(0,Math.min(6,7-(talkDc(f)-talkB(f,h))))/6*100)}%</button>`:''}
    <span class="small mut decks">колода ${f.me.draw.length} · сброс ${f.me.disc.length}${f.exh.length?' · сгорело '+f.exh.length:''}</span></div>
   ${sel?cactHTML(f,h,sel):`<p class="flog">${f.me.energy>0?esc(f.log[0]||''):'Розыгрыши кончились — нажмите «Конец хода».'}</p>`}
   <div class="hand2 fhand">${f.me.hand.map((id,k)=>cardHTML(id,k,h,f,can,sel&&sel.k===k)).join('')||'<p class="mut">Рука пуста.</p>'}</div>
@@ -266,3 +266,26 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
 function deckLine(h){const n={};deckOf(h).forEach(id=>n[id]=(n[id]||0)+1);const ids=Object.keys(n);
  return`<h3 class="h3">Колода боя · ${deckOf(h).length} карт</h3><div class="hand2 mini">${ids.map(id=>cardHTML(id,0,h,null,false).replace('<b>',n[id]>1?`<span class="cn">×${n[id]}</span><b>`:'<b>')).join('')}</div>
  <p class="small mut">В бою в руке 3 карты, за раунд разыгрываются 2. Любую карту можно усилить за выносливость (⚡ на карте), выносливость возвращается отдыхом. У врага есть зоны: атака закрывается уроном, защита — бронёй карт защиты, приём — картами приёмов. Колоду собирают призвание, вещи и посвящение.${eff(h,'agi')>=3?' Ловкость 3+: +1 к выносливости.':''}${eff(h,'mind')>=3?' Разум 3+: раз за раунд можно пересдать руку.':''}${eff(h,'cha')>=3?' Обаяние 3+: бой начинается с «Переговоров» в руке.':''}${strB(h)?' Сила '+eff(h,'str')+': урон +'+strB(h)+'.':''}${statB(h,'agi')?' Ловкость: броня +'+statB(h,'agi')+'.':''}${statB(h,'mind')?' Разум: яд и кровотечение +'+statB(h,'mind')+'.':''}${statB(h,'cha')?' Обаяние: лечение +'+statB(h,'cha')+'.':''}</p>`}
+/* ---------- разговор вместо боя ---------- */
+// Людей, мертвецов и Безликих можно уговорить: за розыгрыш — проверка Обаяния с Убеждением. Нужно 2–3 удачи по ходу боя;
+// каждая удача ослабляет врага (он бьёт вполсилы, пока слушает).
+// Мирный исход: без добычи, зато доверие (старатели или Голоса 1931), а первый мирный исход с мёртвыми даёт страницу дневника.
+const TALKF={3:'undead',4:'human',7:'faceless',9:'human',10:'human',11:'human',12:'human',13:'undead',14:'undead',15:'human'};
+const TALK_T={human:['Вы говорите спокойно и по делу. Противник опускает оружие на ладонь ниже.','Слова не доходят: вас обрывают на полуслове.','Драться больше никто не хочет. Противник отступает, бормоча, что ещё встретитесь.'],
+ undead:['Вы говорите с ним как с человеком, которым он был. Он замирает и слушает.','Мёртвые не слышат живых. Холод пробирает до костей.','Мертвец склоняет голову и уходит туда, откуда пришёл. Этот путь он больше не держит.'],
+ faceless:['Вы называете своё имя и показываете пустые ладони. Гладкое лицо поворачивается к вам.','Туман глушит ваш голос. Безликий не слышит — или не хочет слышать.','Безликий отходит в сторону и встаёт на пост лицом наружу. Путь свободен.']};
+const canTalk=f=>!!f&&!f.over&&!!TALKF[f.k]&&!foeOf(f).boss;
+const talkNeed=f=>TALKF[f.k]==='human'?2:3;
+const talkDc=f=>(TALKF[f.k]==='human'?6:7)+Math.max(0,(f.tl||1)-1);
+const talkB=(f,h)=>eff(h,'cha')+skillOf(h,'pers')+(TALKF[f.k]!=='human'&&rep('v31')>=2?2:0)+(TALKF[f.k]==='human'&&rep('set')>=2?1:0)-anx(h);
+function talkFight(){const f=G.fight,h=act();if(!canTalk(f)||!(f.me.energy>0))return;UI.csel=null;f.me.energy--;
+ const T=TALK_T[TALKF[f.k]],roll=1+Math.floor(Math.random()*6),v=roll+talkB(f,h),dc=talkDc(f);
+ if(v>=dc){f.talk=(f.talk||0)+1;f.foe.st.weak=(f.foe.st.weak||0)+1;fl(f,'Кубик '+roll+', итог '+v+' из '+dc+'. '+T[0]+' ('+f.talk+' из '+talkNeed(f)+')');if(f.talk>=talkNeed(f))peaceFight(f,h,T[2])}
+ else{snAdd(h,-1,null);fl(f,'Кубик '+roll+', итог '+v+' из '+dc+'. '+T[1]+' Рассудок −1.')}
+ commit();render()}
+function peaceFight(f,h,x){const c=G.cells[f.cell],z=DNG[f.k]||DNG[0],type=TALKF[f.k];f.over='win';delete c.ez;c.done=true;
+ const chips=apply(h,{xp:z.xp+1});chips.unshift({t:'Мирный исход',c:'s'});if(f.fr)chips.push(...apply(h,{...f.fr,item:undefined,gold:0}));
+ for(const k of f.wkw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
+ repAdd(type==='human'?{set:1}:{v31:1},chips);
+ if(type!=='human'&&G.plot&&!G.plot.tp){G.plot.tp=1;pgAdd(h,chips)}
+ f.res={chips,peace:1};fl(f,x);log(h.name+' заканчивает бой миром: '+encFor(f.cell).title+'.')}

@@ -28,7 +28,7 @@ const A={
  next(){if(!myTurn()||!G.enc)return;const h=act(),plot=G.enc.e&&G.enc.e.plot;G.enc=null;checkDown(h);if(['win','escape','lull','watch'].includes(G.over)){endGame(G.over);return}if(plot){commit();render();return}actDone()},
  vote(d){castVote(d.k)},
  pgseen(d){pgSeen(+d.k)},
- compdis(d){compDismiss(d.k)},agshow(d){UI.agOpen=UI.agOpen===d.id?null:d.id},
+ compdis(d){compDismiss(d.k)},nightok(){nightSeen()},agshow(d){UI.agOpen=UI.agOpen===d.id?null:d.id},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  give(d){if(myTurn()&&UI.sheet)UI.sheet.give=+d.k},giveto(d){if(!myTurn()||!UI.sheet)return;giveItem(UI.sheet.give,d.h);UI.sheet.give=null},givex(){if(UI.sheet)UI.sheet.give=null},
@@ -58,7 +58,7 @@ const A={
  ccancel(){UI.csel=null},
  ztarget(d){if(!myTurn()||!G.fight)return;const z=d.z==='me'?'me':+d.z;const s=UI.csel&&curSel(G.fight);
   if(s){if(s.tl.includes(z))UI.csel.t=z}else if(z!=='me')UI.aim=UI.aim===z?null:z},
- endround(){if(myTurn())endRound()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
+ endround(){if(myTurn())endRound()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},ftalk(){if(myTurn())talkFight()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},

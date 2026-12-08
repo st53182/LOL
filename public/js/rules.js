@@ -51,7 +51,7 @@ function makeGame(list,seed0,len){
  const seed=seed0!=null?seed0:Math.floor(Math.random()*2**31),m=genMap(seed),usedC=new Set();
  const heroes=list.map(({hero,pid})=>{const h=JSON.parse(JSON.stringify(hero));normHero(h);if(pid)h.pid=pid;
   if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
-  h.pos=h.prev=m.start;h.hp=hpMax(h);h.ini=iniMax(h);h.sta=staMax(h);h.gain={xp:0,gold:0,items:[]};return h});
+  h.pos=h.prev=m.start;h.oil=OIL_START;h.hp=hpMax(h);h.ini=iniMax(h);h.sta=staMax(h);h.gain={xp:0,gold:0,items:[]};return h});
  const L=LENS[len]?len:'normal';
  G={seed,day:1,turn:0,len:L,maxDay:LENS[L].days,heroes,...m,seals:0,log:[],enc:null,fin:null,cur:'valley',plot:{act:0,pg:[],pl:{},d2:0,log:[]},rep:{comp:0,set:0,v31:0}};heroes.forEach(h=>{h.sn=snMax(h)});delete G.vc;heroes.forEach(h=>h.map='valley');
  G.maps={desert:genSub(seed,'desert'),isles:genSub(seed,'isles')};
@@ -100,6 +100,7 @@ function apply(h,r){const out=[];if(!r)return out;
  if(r.reveal){const n=revealRandom(r.reveal);if(n)out.push({t:'Туман рассеян: '+n+' кл.',c:'g'})}
  if(r.seal){G.seals++;out.push({t:'Печать Врат '+G.seals+' из '+needS(),c:'s'});pgAdd(h,out)}
  if(r.sn)snAdd(h,r.sn,out);
+ if(r.oil){const b=h.oil||0;h.oil=Math.min(OIL_MAX,b+r.oil);if(h.oil>b)out.push({t:'+'+(h.oil-b)+' керосин',c:'g'})}
  if(r.sp){h.spts=(h.spts||0)+r.sp;out.push({t:'+'+r.sp+' очко навыка',c:'s'})}
  return out}
 function checkDown(h){if(h.hp>0)return;h.hp=Math.ceil(hpMax(h)/2);h.pos=h.prev=G.start;const g=Math.min(2,h.gold);h.gold-=g;h.gain.gold-=g;log(h.name+' без сил и возвращается в лагерь экспедиции.');toast(h.name+' без сил — возвращение в лагерь')}
@@ -117,12 +118,12 @@ function rawEnc(i){
  switch(c.t){
  case 'dialog':{const d=DLG[c.k%DLG.length];return{tag:'Встреча',col:TY.dialog[2],title:d.t,text:d.x,opts:[...d.o.map(o=>({...o})),leave]}}
  case 'riddle':{const r=RID[c.k%RID.length];return{tag:'Загадка',col:TY.riddle[2],title:ASK[c.k%ASK.length],text:'«'+r.q+'» Введите ответ сами: одно слово или число. Неверный ответ ранит, после трёх ошибок камень замолкает до следующего раза.',riddle:1,tries:0,opts:[{l:'Подумать подольше',s:'mind',sk:'lore',dc:6,hint:1},{l:'Сдаться',giveup:1}]}}
- case 'dig':{const d=DIG[c.k%DIG.length];const w=x=>({x:'Вы бережно извлекаете находку.',r:{xp:2,item:Math.random()<x?'r':'c',ing:c.bat?'g_battery':'any'}}),f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2}};
+ case 'dig':{const d=DIG[c.k%DIG.length];const w=x=>({x:'Вы бережно извлекаете находку.',r:{xp:2,item:Math.random()<x?'r':'c',ing:c.bat?'g_battery':'any',oil:Math.random()<.35?1:0}}),f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2}};
   return{tag:'Раскопка',col:TY.dig[2],title:d.t,text:d.x,opts:[{l:'Копать вглубь',s:'str',dc:7,win:w(.25),fail:f},{l:'Изучить слои и знаки',s:'mind',dc:7,win:w(.25),fail:f},{l:'Разбирать по камешку — шанс на артефакт',s:'agi',dc:8,win:w(.6),fail:f},leave]}}
  case 'art':{const a=ART[c.k%ART.length];return{tag:c.relic?'Реликвия · '+mapName(G.cur):'Артефакт',col:TY.art[2],title:c.relic?IT[c.relic].n:a.t,text:c.relic?'Здесь хранится реликвия этой земли — то, что не найти больше нигде. '+a.x:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:c.relic||'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
  case 'event':{const e=EVT[c.k%EVT.length];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
- case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться, прийти в себя и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим. Туман за стенками палатки кажется дальше, чем вчера.',r:{hp:4,ini:1,sta:1,sn:2}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
+ case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться, прийти в себя и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим. Туман за стенками палатки кажется дальше, чем вчера.',r:{hp:4,ini:1,sta:1,sn:2}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Заправить фонарь — 1 золото',cost:1,wd:0,win:{x:'Вы заливаете керосин в фонарь и прячете запасную флягу в рюкзак.',r:{oil:3}}},{l:'Идти дальше',leave:1}]};
  case 'gate':{const need=needS(),key=hasKey(act()),ready=G.seals>=need||(key&&G.seals>=1);
   if(!ready)return{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. Для этой экспедиции нужно печатей: '+need+', сейчас у отряда '+G.seals+'. '+(key?'Ключ Спящего на вашей шее теплеет: с ним хватит и одной печати.':'Печати дают задания (клетки со щитом). Говорят, Ключ Спящего из Обсерватории открывает Врата и с одной печатью.')+' Есть и другой путь домой — Радиомаяк.',opts:[{l:'Вернуться к поискам',leave:1}]};
   const o=[{l:key&&G.seals<need?'Вложить печать и Ключ, разбудить Колосса':'Вложить печати и разбудить Колосса',boss:1}];
@@ -134,7 +135,7 @@ function rawEnc(i){
  case 'none':return quietEnc(i,0);
  case 'airship':case 'sub':return vehEnc(i);
  case 'secret':return secretEnc(i);
- case 'trade':return{tag:'Фактория',col:TY.trade[2],title:'Фактория старателей',text:'Бревенчатые склады, причал для лодок и лавка, где пахнет керосином и кофе. Старатели скупают находки и продают снаряжение. Ассортимент у каждой фактории свой.',opts:[{l:'Торговать',shop:1},{l:'Уйти',leave:1}]};
+ case 'trade':return{tag:'Фактория',col:TY.trade[2],title:'Фактория старателей',text:'Бревенчатые склады, причал для лодок и лавка, где пахнет керосином и кофе. Старатели скупают находки и продают снаряжение. Ассортимент у каждой фактории свой.',opts:[{l:'Торговать',shop:1},{l:'Купить керосин — 1 золото',cost:1,wd:0,win:{x:'Старатель отливает вам керосин из бочки и не берёт сдачи.',r:{oil:3}}},{l:'Уйти',leave:1}]};
  case 'beacon':return beaconEnc(i);
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
@@ -218,7 +219,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
  if(h.title&&!TITLES[h.title])delete h.title;h.played=Array.isArray(h.played)?h.played.filter(x=>typeof x==='string'&&/^[a-f0-9]{12}$/.test(x)).slice(-100):[];if('sta' in h)h.sta=int(h.sta,0,20,0);
  delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
- h.scars=int(h.scars,0,3,0);if(h.cmp)h.cmp=cleanCmp(h.cmp);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);
+ h.scars=int(h.scars,0,3,0);if(h.cmp)h.cmp=cleanCmp(h.cmp);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
  return h}
@@ -236,7 +237,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  if(g.sec&&typeof g.sec==='object'){const z=g.sec;g.sec={desert:[0,1].map(j=>Array.isArray(z.desert)&&z.desert[j]?1:0),isles:[0,1,2].map(j=>Array.isArray(z.isles)&&z.isles[j]?1:0),done:{desert:z.done&&z.done.desert?1:0,isles:z.done&&z.done.isles?1:0}}}else g.sec=null;delete g.clueNote;g.gq=(Array.isArray(g.gq)?g.gq:[]).slice(0,GQN).filter(q=>q&&q.g&&q.t&&MAPS[q.g.l]&&MAPS[q.t.l]).map(q=>({n:int(q.n,0,GQN-1,0),a:int(q.a,0,GQT.length-1,0),g:{l:q.g.l,i:int(q.g.i,0,W*H-1,0)},t:{l:q.t.l,i:int(q.t.i,0,W*H-1,0)}}));g.mod=typeof g.mod==='string'&&/^[a-f0-9]{12}$/.test(g.mod)?g.mod:null;if(g.trip&&typeof g.trip==='object'&&VEH[g.trip.v]&&MAPS[g.trip.to])g.trip={seq:int(g.trip.seq,0,1e6,0),v:g.trip.v,to:g.trip.to,t:int(g.trip.t,0,9e15,0)};else delete g.trip;
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit','lull','watch'].includes(g.over))delete g.over;
- g.plot=cleanPlot(g.plot)||{act:0,pg:[],pl:{},d2:0,log:[]};g.rep=cleanRep(g.rep);delete g.vote;g.camp=g.camp?{...cleanCmp(g.camp),fogN:g.camp.fogN===5?5:undefined,hard:g.camp.hard?1:undefined}:null;g.comp=(Array.isArray(g.comp)?g.comp:[]).filter(k=>COMP[k]).slice(0,2);g.gone=(Array.isArray(g.gone)?g.gone:[]).filter(k=>COMP[k]);if(g.ag&&typeof g.ag==='object'){const a={};for(const h of g.heroes)if(g.ag[h.id]!=null)a[h.id]=int(g.ag[h.id],0,AG.length-1,0);g.ag=a}else g.ag={};if(typeof g.watch!=='string')delete g.watch;
+ g.plot=cleanPlot(g.plot)||{act:0,pg:[],pl:{},d2:0,log:[]};g.rep=cleanRep(g.rep);delete g.vote;g.night=cleanNight(g.night);g.camp=g.camp?{...cleanCmp(g.camp),fogN:g.camp.fogN===5?5:undefined,hard:g.camp.hard?1:undefined}:null;g.comp=(Array.isArray(g.comp)?g.comp:[]).filter(k=>COMP[k]).slice(0,2);g.gone=(Array.isArray(g.gone)?g.gone:[]).filter(k=>COMP[k]);if(g.ag&&typeof g.ag==='object'){const a={};for(const h of g.heroes)if(g.ag[h.id]!=null)a[h.id]=int(g.ag[h.id],0,AG.length-1,0);g.ag=a}else g.ag={};if(typeof g.watch!=='string')delete g.watch;
  const dilc=cs=>cs.forEach(c=>{if(c.dil!=null){c.dil=int(c.dil,0,8,0);if(!EP['dil-'+c.dil])delete c.dil}});dilc(g.cells);for(const id in g.maps||{})if(g.maps[id].cells)dilc(g.maps[id].cells);
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
  if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
@@ -304,7 +305,7 @@ function choose(k){
  commit();render()}
 // действие хода сделано: ход заканчивает только сам игрок кнопкой «Закончить ход»
 function actDone(){G.enc=null;G.fight=null;if(!G.ph)G.ph={s:'done',noX:0};G.ph.s='done';commit();render()}
-function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;setMap(act().map||'valley');if(G.turn===0&&fogDue())fogAdvance();
+function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;setMap(act().map||'valley');if(G.turn===0){nightFall();if(fogDue())fogAdvance()}
  startTurn();commit();render();
  if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
 function endGame(res){

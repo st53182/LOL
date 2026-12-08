@@ -49,8 +49,8 @@ const fogDue=()=>{const n=G.camp&&G.camp.fogN||4;return G.day>=n&&(G.day>G.maxDa
 function fogAdvance(){const n=fogBack(3),dk=G.cells.filter(c=>c.t==='danger').map(c=>c.k);
  const cand=G.cells.map((c,i)=>c.t==='none'&&!c.wk&&c.dil==null&&!c.rev&&!G.heroes.some(h=>here(h)&&dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0);
  let woke=0;if(dk.length&&cand.length){const i=cand[Math.floor(Math.random()*cand.length)];Object.assign(G.cells[i],{t:'danger',k:dk[Math.floor(Math.random()*dk.length)],done:false});woke=1}
- G.heroes.forEach(h=>{const c=here(h)&&G.cells[h.pos];if(!(c&&(c.t==='camp'||c.t==='start')))snAdd(h,-1,null)});
- log('День '+G.day+'. Туман наступает: '+(n?'скрыто мест: '+n+', ':'')+(woke?'где-то проснулась опасность, ':'')+'рассудок у всех вне лагеря −1.');
+ G.heroes.forEach(h=>{const c=here(h)&&G.cells[h.pos];if(!(c&&(c.t==='camp'||c.t==='start')))snAdd(h,(h.oil||0)>0?-1:-2,null)});
+ log('День '+G.day+'. Туман наступает: '+(n?'скрыто мест: '+n+', ':'')+(woke?'где-то проснулась опасность, ':'')+'рассудок у всех вне лагеря −1, без керосина −2.');
  toast('Туман наступает')}
 
 /* ---------- сюжетные сцены ---------- */
@@ -309,7 +309,7 @@ function plotJournal(){const P=plotOf();
 function plotLog(e,l){if(!/^(dil|gate|act|pl|sq|gq)-/.test(e.ep))return;const P=plotOf();P.log.push({t:String(e.title||'').slice(0,60),c:String(l||'').slice(0,80)});if(P.log.length>30)P.log.shift()}
 function cleanPlot(p){if(!p||typeof p!=='object')return null;const pg=[...new Set((Array.isArray(p.pg)?p.pg:[]).map(x=>int(x,0,PAGES.length-1,0)))].slice(0,PAGES.length).sort((a,b)=>a-b),pl={};
  for(const k of Object.keys(p.pl||{}).slice(0,8))pl[String(k).slice(0,40)]=1;
- return{act:int(p.act,0,3,0),pg,pl,d2:int(p.d2,0,999,0),log:(Array.isArray(p.log)?p.log:[]).slice(-30).map(x=>({t:String(x&&x.t||'').slice(0,60),c:String(x&&x.c||'').slice(0,80)}))}}
+ return{act:int(p.act,0,3,0),pg,pl,tp:p.tp?1:0,d2:int(p.d2,0,999,0),log:(Array.isArray(p.log)?p.log:[]).slice(-30).map(x=>({t:String(x&&x.t||'').slice(0,60),c:String(x&&x.c||'').slice(0,80)}))}}
 function cleanRep(r){r=r&&typeof r==='object'?r:{};return{comp:int(r.comp,-5,5,0),set:int(r.set,-5,5,0),v31:int(r.v31,-5,5,0)}}
 // страницы дневника всплывают на каждом телефоне один раз
 function pgUnseen(){const P=G&&G.plot;if(!P||!P.pg.length)return null;const s=LS.get('tk.pgseen',{});const n=s.seed===G.seed?s.n||0:0;return P.pg.length>n?n:null}

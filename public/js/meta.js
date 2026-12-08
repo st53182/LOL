@@ -76,3 +76,38 @@ function compCheck(){if(!G)return;for(const k of comps()){const C=COMP[k];if(!C.
 function compDismiss(k){if(!myTurn())return;G.comp=comps().filter(x=>x!==k);G.gone=[...(G.gone||[]),k];log(COMP[k].n+' отпущен и уходит своей дорогой.');commit();render()}
 function compJournal(){const L=comps();const g=(G.gone||[]).filter(k=>COMP[k]);if(!L.length&&!g.length)return'';
  return`<h3 class="h3">Спутники</h3><p class="small mut">До двух спутников. Каждый даёт ходящему +1 к навыку и карту в бою. Пойдёте против их ценностей — уйдут.</p><div class="items">${L.map(k=>`<div class="item"><div style="flex:1"><b>${esc(COMP[k].n)}</b><div class="small mut">${esc(COMP[k].d)}</div></div>${myTurn()?`<button class="btn" data-a="compdis" data-k="${k}">Отпустить</button>`:''}</div>`).join('')}${g.map(k=>`<div class="item"><div><b class="mut">${esc(COMP[k].n)}</b><div class="small mut">Ушёл из отряда.</div></div></div>`).join('')}</div>`}
+
+/* ---------- ночь и свет ---------- */
+// Каждую ночь фонарь вне лагеря сжигает 1 керосин. Без света ночь стоит 2 рассудка: в туман без фонаря уходят те, кто потом теряет лицо.
+const OIL_START=3,OIL_MAX=6;
+const safeCell=h=>{const cs=here(h)?G.cells:G.maps&&G.maps[h.map]&&G.maps[h.map].cells;const c=cs&&cs[h.pos];return!!c&&['camp','start','trade'].includes(c.t)};
+const NIGHT=[
+ {x:'Ночью кто-то ходит вокруг палаток. Шаги останавливаются у каждой — и идут дальше. Утром следов нет.'},
+ {x:'Под утро рация включается сама и шёпотом диктует координаты. Это координаты вашего лагеря.',all:{sn:-1}},
+ {x:'Одному из вас снится, что он стоит у Врат и смотрит наружу. Утром у него затекли ноги, будто он простоял всю ночь.',one:{sn:-1}},
+ {x:'Фонари гаснут разом, на одну долгую секунду. В темноте все слышат дыхание — одно на всех, медленное и огромное.',all:{sn:-1}},
+ {x:'К костру выходит лис и садится рядом, как собака. Он смотрит в туман и тихо рычит до самого рассвета. С ним почему-то спокойнее.',all:{sn:1}},
+ {x:'Далеко в тумане кто-то поёт. Мелодия та же, что у бродячих музыкантов, а слова другие, и их никто не может повторить.'},
+ {x:'На камне у лагеря кто-то оставил подарок: жестянку с керосином и коробок спичек. Никто не видел, кто это был.',one:{oil:2}},
+ {x:'Небо проясняется на час. Звёзды не те. Тот, кто разбирается в небе, долго считает, а потом молча убирает блокнот.'},
+ {x:'Вы просыпаетесь оттого, что весь отряд стоит у края лагеря и смотрит в туман. Никто не помнит, как встал.',all:{sn:-1}},
+ {x:'Тихая ночь. Такие тоже бывают. Вы спите крепко и просыпаетесь отдохнувшими.',all:{sn:1,hp:1}}];
+function nightFall(){const ch=[],P=NIGHT[Math.floor(Math.random()*NIGHT.length)];
+ for(const h of G.heroes){const out=[];if(safeCell(h)){out.push({t:'ночует в укрытии',c:'g'})}
+  else if((h.oil||0)>0){h.oil--;out.push({t:'фонарь: −1 керосин, осталось '+h.oil,c:''})}
+  else{snAdd(h,-2,out);out.unshift({t:'ночь без света',c:'b'})}
+  ch.push({n:h.name,c:out})}
+ const one=G.heroes[Math.floor(Math.random()*G.heroes.length)];
+ if(P.all)G.heroes.forEach(h=>{const o=[];nightFx(h,P.all,o);ch.find(x=>x.n===h.name).c.push(...o)});
+ if(P.one){const o=[];nightFx(one,P.one,o);ch.find(x=>x.n===one.name).c.push(...o)}
+ let x=P.x;if(rep('v31')<=-2){x+=' На рассвете у палаток — следы босых ног, много. Безликие подходили близко.';G.heroes.forEach(h=>{const o=[];snAdd(h,-1,o);ch.find(z=>z.n===h.name).c.push(...o)})}
+ if(campLast()==='win')x+=' И всю ночь под землёй что-то ворочается — то, что раньше сторожил Колосс.';
+ G.night={d:G.day,x,ch:ch.map(z=>({n:z.n,c:z.c.slice(0,4)}))};log('Ночь перед днём '+G.day+'. '+P.x)}
+function nightFx(h,r,out){if(r.sn)snAdd(h,r.sn,out);if(r.hp){h.hp=Math.min(hpMax(h),h.hp+r.hp)}if(r.oil){h.oil=Math.min(OIL_MAX,(h.oil||0)+r.oil);out.push({t:'+'+r.oil+' керосин',c:'g'})}}
+function nightUnseen(){const N=G&&G.night;if(!N)return false;const s=LS.get('tk.night',{});return!(s.seed===G.seed&&s.d>=N.d)}
+function nightSeen(){LS.set('tk.night',{seed:G.seed,d:G.night.d});render()}
+function nightHTML(){const N=G.night;return`<div class="tag">Ночь перед днём ${N.d}</div><h2>Ночь</h2><p>${esc(N.x)}</p>
+ ${N.ch.map(z=>`<div class="small"><b>${esc(z.n)}</b>: ${z.c.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join(' ')}</div>`).join('')}
+ <p class="small mut">Вне лагеря фонарь сжигает 1 керосин за ночь. Без света ночь стоит 2 рассудка. Керосин продают в факториях и в лагере.</p>
+ <button class="btn pri" data-a="nightok" style="width:100%">Утро</button>`}
+function cleanNight(n){if(!n||typeof n!=='object')return null;return{d:int(n.d,1,999,1),x:String(n.x||'').slice(0,600),ch:(Array.isArray(n.ch)?n.ch:[]).slice(0,4).map(z=>({n:String(z&&z.n||'').slice(0,18),c:(Array.isArray(z&&z.c)?z.c:[]).slice(0,5).map(c=>({t:String(c&&c.t||'').slice(0,60),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}))}}

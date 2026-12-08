@@ -40,9 +40,10 @@ function gearHTML(h,can,useOk,give){
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
  <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk,give})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h,give)}${titleHTML(h)}`}
-function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&pgUnseen()!=null)return{kind:'page',p:pgUnseen()};if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&pgUnseen()!=null)return{kind:'page',p:pgUnseen()};if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&nightUnseen())return{kind:'night'};if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
+ if(S.kind==='night')return nightHTML();
  if(S.kind==='page')return`<div class="tag">Дневник Халворсена · 1931</div><h2>Страница ${S.p+1} из ${PAGES.length}</h2><p class="diary">${esc(PAGES[S.p])}</p><p class="small mut">Все найденные страницы — в журнале. Правда стоит рассудка: нашедший теряет 1.</p><button class="btn pri" data-a="pgseen" data-k="${S.p}" style="width:100%">Закрыть дневник</button>`;
  if(S.kind==='tev')return tevHTML();
  if(S.kind==='craft')return craftHTML();
@@ -96,7 +97,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':S.kind==='night'?'#7f8fc0':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 // окно находки: новая вещь крупно, что она даёт и её карта в бою
 function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const it=IT[g.id],hs=(G&&G.heroes)||roster,h=hs.find(x=>x.id===g.hid);
  const c=it.card&&CARDS[it.card],mine=h&&G&&act()===h&&myTurn(),inBag=h&&h.inv.includes(g.id);
