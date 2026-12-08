@@ -12,9 +12,12 @@ const BCAP=3;
 // выносливость: тратится на усиление карт в бою, восстанавливается только отдыхом
 const staMax=h=>3+(h.stats.agi+bonus(h,'agi')[0]>=3?1:0)+(h.title==='storm'?1:0)+Math.floor(((h.lvl||1)-1)/3);
 const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
-const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=IT[i]?.b?.[s]||0;if(v){b+=v;n.push(IT[i].n)}}return[Math.min(b,BCAP),n.join(', ')]};
+// вещь «своего» призвания даёт дополнительный бонус (cb)
+const itB=(h,i,s)=>{const it=IT[i];if(!it)return 0;return(it.b?.[s]||0)+(it.cls&&h&&it.cls===h.arch?it.cb?.[s]||0:0)};
+const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=itB(h,i,s);if(v){b+=v;n.push(IT[i].n)}}return[Math.min(b,BCAP),n.join(', ')]};
 const itemScore=id=>Object.values(IT[id]?.b||{}).reduce((a,v)=>a+v,0);
-const bstr=it=>it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):it.use?'восстанавливает '+it.use+' здоровья':'';
+const bstr=it=>it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):it.use?'восстанавливает '+it.use+' здоровья':it.ing?'ингредиент':'';
+const clsStr=it=>it&&it.cls&&it.cb?ARCH[it.cls].n+': ещё '+Object.entries(it.cb).map(([s,v])=>SN[s].toLowerCase()+' +'+v).join(', '):'';
 function normHero(h){if(!h||typeof h!=='object')return h;if(!Array.isArray(h.inv))h.inv=[];h.inv=h.inv.filter(i=>IT[i]);
  const fresh=!h.eq||typeof h.eq!=='object';const e=fresh?{}:h.eq;h.eq={};
  for(const[k]of SLOTS){const id=e[k];if(id&&IT[id]&&IT[id].sl===k)h.eq[k]=id;else{h.eq[k]=null;if(id&&IT[id])h.inv.push(id)}}

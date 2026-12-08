@@ -29,6 +29,9 @@ function genMap(seed){
  const fr=[],gfT=['dialog','riddle','dig','art','event'];
  for(let j=0;j<3;j++){const g=pick([i=>gfT.includes(cells[i].t)&&cells[i].gf==null&&dist(i,obs)>=2&&fr.every(q=>dist(q,i)>=3),i=>gfT.includes(cells[i].t)&&cells[i].gf==null]);if(g!=null){cells[g].gf=j;fr.push(g)}}
  shuffle(Object.keys(TITLES),R).slice(0,2).forEach((k,n)=>{const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&dist(i,obs)>=2,i=>normal(i)&&cells[i].gf==null]);if(t!=null)Object.assign(cells[t],{t:'totem',k:n,tk:k})});
+ // фактория старателей: торговля вещами и ингредиентами
+ {const gearC=COMMON.filter(x=>IT[x].sl);for(let j=0;j<2;j++){const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&cells.every((c,q)=>c.t!=='trade'||dist(q,i)>=3),i=>normal(i)&&cells[i].gf==null]);
+  if(t!=null)Object.assign(cells[t],{t:'trade',k:j,rev:true,stock:[...shuffle(gearC,R).slice(0,4),RARE[ri(RARE.length)]]})}}
  // тихие места: здесь ничего нет; спящие клетки: оживают по условию
  const plain=i=>['dialog','riddle','dig','art','event','danger'].includes(cells[i].t)&&cells[i].gf==null;
  for(let j=0;j<6;j++){const e=pick([plain]);if(e!=null)Object.assign(cells[e],{t:'none',k:0})}
@@ -65,7 +68,8 @@ function addItem(h,id,out){
  if(id==='r'||id==='c'){const pool=(id==='r'?RARE:COMMON).filter(x=>!(uniqueIt(x)&&owned(h,x)));
   if(!pool.length){const g=id==='r'?6:3;h.gold+=g;h.gain.gold+=g;out&&out.push({t:'Всё такое уже есть — +'+g+' золота',c:'g'});return}id=pool[Math.floor(Math.random()*pool.length)]}
  else if(uniqueIt(id)&&owned(h,id)){const g=IT[id].r?5:2;h.gold+=g;h.gain.gold+=g;out&&out.push({t:'«'+IT[id].n+'» уже есть — продано за '+g+' зол.',c:'g'});return}
- if(IT[id].ing){h.inv.push(id);out&&out.push({t:'Ингредиент: '+IT[id].n,c:'g'});return}const sl=IT[id].sl,wear=!!(sl&&h.eq&&!h.eq[sl]);if(wear)h.eq[sl]=id;else h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n+(wear?' — надето':''),c:IT[id].r?'s':'g'})}
+ if(IT[id].ing){h.inv.push(id);out&&out.push({t:'Ингредиент: '+IT[id].n,c:'g'});return}const sl=IT[id].sl,wear=!!(sl&&h.eq&&!h.eq[sl]);if(wear)h.eq[sl]=id;else h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n+(wear?' — надето':''),c:IT[id].r?'s':'g'});
+ if(sl&&typeof UI!=='undefined'&&(!online()||h.pid===NET.pid))(UI.got=UI.got||[]).push({id,hid:h.id,wear})}
 function apply(h,r){const out=[];if(!r)return out;
  if(r.xp)gainXP(h,r.xp,out);
  if(r.gold){const g=Math.max(-h.gold,r.gold);h.gold+=g;h.gain.gold+=g;if(g)out.push({t:(g>0?'+':'−')+Math.abs(g)+' золота',c:g>0?'g':'b'})}
@@ -109,6 +113,7 @@ function rawEnc(i){
  case 'obs':return obsEnc();
  case 'totem':return totemEnc(i);
  case 'none':return quietEnc(i,0);
+ case 'trade':return{tag:'Фактория',col:TY.trade[2],title:'Фактория старателей',text:'Бревенчатые склады, причал для лодок и лавка, где пахнет керосином и кофе. Старатели скупают находки и продают снаряжение. Ассортимент у каждой фактории свой.',opts:[{l:'Торговать',shop:1},{l:'Уйти',leave:1}]};
  case 'beacon':return beaconEnc(i);
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
@@ -196,7 +201,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
  else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
- g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=WKN[w.c]?{c:w.c,v:int(w.v,0,99,1)}:undefined;if(!c.wk)delete c.wk}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk});
+ g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=WKN[w.c]?{c:w.c,v:int(w.v,0,99,1)}:undefined;if(!c.wk)delete c.wk}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk;if(c.t==='trade')c.stock=(Array.isArray(c.stock)?c.stock:[]).filter(x=>IT[x]).slice(0,8);else delete c.stock});
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit'].includes(g.over))delete g.over;
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
@@ -223,6 +228,7 @@ function choose(k){
  const S=G.enc,e=S.e,o=e.opts[k],h=act(),c=G.cells[S.cell];
  if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
  if(o.leave){G.enc=null;G.ph.s='act';commit();render();return}
+ if(o.shop){UI.sheet={kind:'shop',cell:S.cell};render();return}
  if(o.boss){log(h.name+' вкладывает печати во Врата. Пробуждается Страж!');startFight(S.cell,BOSS);return}
  if(o.lock)return;
  if(o.retreat){h.pos=h.prev;log(h.name+' отступает.');actDone();return}

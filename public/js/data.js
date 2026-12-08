@@ -15,19 +15,35 @@ const NAMES=['Ада','Тео','Нора','Эмиль','Вера','Оскар','
 const SLOTS=[['head','Голова'],['body','Тело'],['hand','Рука'],['off','Вторая рука'],['neck','Шея'],['feet','Ноги']];
 const SLN=Object.fromEntries(SLOTS);
 const IT={
- compass:{n:'Латунный компас',sl:'off',b:{mind:1},en:'an old brass pocket compass in one hand'},
- rope:{n:'Альпинистская верёвка',sl:'off',b:{agi:1},en:'a coiled climbing rope with a carabiner'},
- fang:{n:'Талисман из клыка',sl:'neck',b:{str:1},en:'a fang talisman on a leather cord around the neck'},
- flute:{n:'Губная гармошка',sl:'neck',b:{cha:1},en:'a chrome harmonica on a cord around the neck'},
- lantern:{n:'Керосиновый фонарь',sl:'off',b:{mind:1},en:'a glowing kerosene hurricane lantern'},
+ compass:{n:'Латунный компас',sl:'off',b:{mind:1},cls:'ranger',cb:{mind:1},en:'an old brass pocket compass in one hand'},
+ rope:{n:'Альпинистская верёвка',sl:'off',b:{agi:1},cls:'ranger',cb:{agi:1},en:'a coiled climbing rope with a carabiner'},
+ fang:{n:'Талисман из клыка',sl:'neck',b:{str:1},cls:'blade',cb:{agi:1},en:'a fang talisman on a leather cord around the neck'},
+ flute:{n:'Губная гармошка',sl:'neck',b:{cha:1},cls:'bard',cb:{cha:1},en:'a chrome harmonica on a cord around the neck'},
+ lantern:{n:'Керосиновый фонарь',sl:'off',b:{mind:1},cls:'seer',cb:{mind:1},en:'a glowing kerosene hurricane lantern'},
  boots:{n:'Болотные сапоги',sl:'feet',b:{agi:1},en:'tall rubber swamp boots'},
- gauntlet:{n:'Ледоруб',sl:'hand',b:{str:1},en:'a steel ice axe'},
- ring:{n:'Серебряный медальон',sl:'neck',b:{cha:1},en:'a silver locket medallion on a chain'},
- helmet:{n:'Пробковый шлем',sl:'head',b:{mind:1},en:'a khaki pith helmet'},
- goggles:{n:'Лётные очки',sl:'head',b:{agi:1},en:'aviator goggles pushed up on the head'},
+ gauntlet:{n:'Ледоруб',sl:'hand',b:{str:1},cls:'blade',cb:{str:1},en:'a steel ice axe'},
+ ring:{n:'Серебряный медальон',sl:'neck',b:{cha:1},cls:'bard',cb:{cha:1},en:'a silver locket medallion on a chain'},
+ helmet:{n:'Пробковый шлем',sl:'head',b:{mind:1},cls:'seer',cb:{mind:1},en:'a khaki pith helmet'},
+ goggles:{n:'Лётные очки',sl:'head',b:{agi:1},cls:'ranger',cb:{agi:1},en:'aviator goggles pushed up on the head'},
  jacket:{n:'Полевая куртка',sl:'body',b:{str:1},en:'a rugged khaki field jacket with many pockets'},
  flightjacket:{n:'Лётная куртка с мехом',sl:'body',b:{cha:1},en:'a brown leather flight jacket with a sheepskin collar'},
  potion:{n:'Аптечка',use:4},berries:{n:'Плитка шоколада',use:2},
+ machete:{n:'Мачете в кожаных ножнах',sl:'hand',b:{str:1},cls:'blade',cb:{str:1},card:'c_machete',en:'a long machete in a worn leather sheath'},
+ shovel:{n:'Сапёрная лопатка',sl:'hand',b:{str:1},card:'c_shovel',en:'a short folding entrenching shovel'},
+ crampons:{n:'Ледовые кошки',sl:'feet',b:{str:1},cls:'blade',cb:{agi:1},card:'c_crampon',en:'steel ice crampons strapped to the boots'},
+ flaregun:{n:'Сигнальная ракетница',sl:'off',b:{agi:1},cls:'ranger',cb:{agi:1},card:'c_flare',en:'an orange signal flare pistol'},
+ binoculars:{n:'Полевой бинокль',sl:'neck',b:{mind:1},cls:'ranger',cb:{mind:1},card:'c_scout',en:'military field binoculars on a strap around the neck'},
+ poncho:{n:'Плащ-палатка',sl:'body',b:{agi:1},card:'c_poncho',en:'a green military rain poncho'},
+ notebook:{n:'Полевой журнал',sl:'off',b:{mind:1},cls:'seer',cb:{mind:1},card:'c_notes',en:'a thick field notebook full of sketches'},
+ loupe:{n:'Лупа геолога',sl:'head',b:{mind:1},cls:'seer',cb:{cha:1},en:'a geologist loupe on a cord and a canvas hat'},
+ camera:{n:'Плёночный фотоаппарат',sl:'neck',b:{cha:1},cls:'bard',cb:{cha:1},card:'c_photo',en:'a 35mm film camera on a strap around the neck'},
+ hat:{n:'Шляпа с широкими полями',sl:'head',b:{cha:1},cls:'bard',cb:{agi:1},en:'a wide-brimmed weathered felt hat'},
+ radio:{n:'Портативная рация',sl:'off',b:{cha:1},card:'c_radio',en:'a portable walkie-talkie radio with a long antenna'},
+ wolfcloak:{n:'Шкура туманного волка',sl:'body',b:{str:1,agi:1},r:1,cls:'blade',cb:{str:1},card:'c_wolf',en:'a cloak of grey wolf fur that smokes like mist'},
+ silkwings:{n:'Шёлковые крылья',sl:'feet',b:{agi:2},r:1,cls:'ranger',cb:{agi:1},card:'c_glide',en:'light boots with folded translucent silk wings at the heels'},
+ sunstone:{n:'Солнечный камень',sl:'neck',b:{mind:2},r:1,cls:'seer',cb:{mind:1},card:'c_sun',en:'a warm amber stone glowing like a tiny sun on a chain'},
+ shell:{n:'Поющая раковина',sl:'off',b:{cha:2},r:1,cls:'bard',cb:{cha:1},card:'c_song',en:'a spiral sea shell that hums softly'},
+ bonemask:{n:'Маска из кости',sl:'head',b:{str:1,cha:1},r:1,card:'c_mask',en:'a pale mask carved from an unknown bone'},
  // ингредиенты: складываются, из них по рецептам делают вещи, их приносят в жертву тотемам
  g_moss:{n:'Туманный мох',ing:1},g_resin:{n:'Янтарная смола',ing:1},g_bone:{n:'Кость зверя',ing:1},g_iron:{n:'Метеоритное железо',ing:1},g_spore:{n:'Светящиеся споры',ing:1},g_glass:{n:'Звёздная пыль',ing:1},
  // вещи по рецептам
@@ -35,16 +51,16 @@ const IT={
  sporelamp:{n:'Фонарь светящихся спор',sl:'off',b:{mind:2,cha:1,card:'c_spore'},r:1,craft:1,en:'a glass lantern full of softly glowing green spores'},
  resinmail:{n:'Смоляной панцирь',sl:'body',b:{str:1,agi:1,card:'c_resin'},r:1,craft:1,en:'a vest of overlapping plates sealed with amber resin'},
  starcharm:{n:'Амулет звёздной пыли',sl:'neck',b:{cha:2,mind:1,card:'c_star'},r:1,craft:1,en:'a glass vial amulet full of shimmering star dust'},
- mirror:{n:'Осколок чёрного стекла',sl:'off',b:{mind:2},r:1,en:'a jagged shard of black glass reflecting impossible stars'},
- windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,en:'a machete of dark sky-metal with faint silver veins'},
- owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,en:'a hooded half-transparent cloak woven from grey mist'},
- crown:{n:'Каменный обруч со спиралями',sl:'head',b:{cha:2},r:1,en:'a thin stone circlet carved with faintly glowing spirals'},
+ mirror:{n:'Осколок чёрного стекла',sl:'off',b:{mind:2},r:1,cls:'seer',cb:{mind:1},en:'a jagged shard of black glass reflecting impossible stars'},
+ windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,cls:'blade',cb:{str:1},en:'a machete of dark sky-metal with faint silver veins'},
+ owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,cls:'ranger',cb:{agi:1},en:'a hooded half-transparent cloak woven from grey mist'},
+ crown:{n:'Каменный обруч со спиралями',sl:'head',b:{cha:2},r:1,cls:'bard',cb:{cha:1},en:'a thin stone circlet carved with faintly glowing spirals'},
  sleeperkey:{n:'Ключ Спящего',sl:'neck',b:{mind:1,cha:1,str:1},r:1,sup:1,d:'Сверхартефакт. Открывает Врата с одной печатью, усыпляет Стража.',en:'a heavy key of dark stone on a cord, its bow shaped like a glowing eye'},
  heart:{n:'Сердце Колосса',sl:'neck',b:{str:1,mind:1},r:1,en:'a heart-shaped stone glowing like embers on a chain'},
  feather:{n:'Перо падающей звезды',sl:'head',b:{agi:1,cha:1},r:1,en:'a glowing iridescent star feather tucked in the hair'},
  north:{n:'Компас, указывающий вверх',sl:'off',b:{mind:1,agi:1},r:1,en:'a brass compass whose needle points straight up'},
  selfmap:{n:'Карта, что рисует себя',sl:'off',b:{mind:1},r:1,fx:'если надета, в начале экспедиции открывает 4 клетки',en:'a folded map whose lines draw themselves in glowing ink'}};
-const COMMON=['compass','rope','fang','flute','lantern','boots','gauntlet','ring','helmet','goggles','jacket','flightjacket','potion','berries'];
+const COMMON=['compass','rope','fang','flute','lantern','boots','gauntlet','ring','helmet','goggles','jacket','flightjacket','potion','berries','machete','shovel','crampons','flaregun','binoculars','poncho','notebook','loupe','camera','hat','radio'];
 const RARE=Object.keys(IT).filter(k=>IT[k].r&&!IT[k].sup&&!IT[k].craft);
 const ING=Object.keys(IT).filter(k=>IT[k].ing);
 // Рецепты: делаются в лагере или на метеостанции.
@@ -55,7 +71,7 @@ const TITLES={
  hunter:{n:'Охотник духов',tot:'Тотем Зверя',x:'Огромный череп неизвестного зверя на шесте. Под ним — кострище и кости, сложенные кругом.',need:{g_bone:2},s:'str',sk:'surv',dc:7,card:'spirit_hunt',act:'Выследить добычу',actd:'найти 2 ингредиента в округе',pas:'После боя можно взять на одну находку больше.'},
  storm:{n:'Заклинатель бури',tot:'Тотем Бури',x:'Железная мачта, оплавленная молниями. Воздух вокруг пахнет грозой, волосы встают дыбом.',need:{g_iron:1,g_glass:1},s:'cha',sk:'nav',dc:7,card:'storm_call',act:'Разогнать туман',actd:'туман рассеивается на 2 клетки вокруг',pas:'+1 к выносливости.'}};
 const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'}];
-const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],totem:['Тотем','i-totem','#e0a46a'],none:['Тихое место','i-mark','#8fa3ad'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
+const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],totem:['Тотем','i-totem','#e0a46a'],none:['Тихое место','i-mark','#8fa3ad'],trade:['Фактория','i-trade','#ffd36b'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
 const O=(l,s,dc,wx,wr,fx,fr,cost)=>({l,s,dc,win:{x:wx,r:wr||{}},fail:{x:fx||'',r:fr||{}},cost:cost||0});
 const DLG=[
  {t:'Смотритель сухопутного маяка',x:'Посреди луга стоит маяк, до ближайшей воды — день пути. Старик-смотритель просит рассказать, какие сегодня звёзды: свои он перестал узнавать.',o:[
@@ -201,6 +217,20 @@ const CARDS={
  c_windblade:{n:'Вихрь',c:2,t:'atk',d:{dmg:5,hits:3},it:'windblade'},
  c_owlcloak:{n:'Уйти в туман',c:1,t:'def',d:{block:12},it:'owlcloak'},
  c_crown:{n:'Безмолвный приказ',c:1,t:'skl',x:1,d:{stun:1,weak:2},it:'crown'},
+ c_machete:{n:'Прорубить путь',c:1,t:'atk',d:{dmg:6,bleed:1},it:'machete'},
+ c_shovel:{n:'Удар лопаткой',c:1,t:'atk',d:{dmg:4,block:3},it:'shovel'},
+ c_crampon:{n:'Упереться',c:1,t:'def',d:{block:5,thorns:2},it:'crampons'},
+ c_flare:{n:'Сигнальная ракета',c:1,t:'atk',d:{dmg:4,vuln:1,weak:1},it:'flaregun'},
+ c_scout:{n:'Высмотреть',c:0,t:'skl',d:{vuln:1,en:1},it:'binoculars'},
+ c_poncho:{n:'Укрыться под плащом',c:1,t:'def',d:{block:6,regen:1},it:'poncho'},
+ c_notes:{n:'Свериться с записями',c:0,t:'skl',d:{weak:1,en:1},it:'notebook'},
+ c_photo:{n:'Снимок на память',c:1,t:'skl',d:{stun:1},it:'camera'},
+ c_radio:{n:'Вызвать подмогу',c:1,t:'def',d:{block:4,draw:1},it:'radio'},
+ c_wolf:{n:'Волчья хватка',c:1,t:'atk',d:{dmg:6,hits:2},it:'wolfcloak'},
+ c_glide:{n:'Взмыть',c:1,t:'def',d:{block:8,en:1},it:'silkwings'},
+ c_sun:{n:'Луч солнца',c:1,t:'skl',d:{heal:3,vuln:2},it:'sunstone'},
+ c_song:{n:'Песня раковины',c:1,t:'skl',d:{weak:2,regen:2},it:'shell'},
+ c_mask:{n:'Лик из кости',c:1,t:'skl',d:{stun:1,weak:1},it:'bonemask'},
  c_meteor:{n:'Удар метеорита',c:1,t:'atk',d:{dmg:9,bleed:2},it:'meteor'},
  c_spore:{n:'Облако спор',c:1,t:'skl',d:{vuln:2,weak:1,poison:3},it:'sporelamp'},
  c_resin:{n:'Смоляной щит',c:1,t:'def',d:{block:10,thorns:3,keep:1},it:'resinmail'},

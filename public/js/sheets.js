@@ -9,7 +9,7 @@ function renderEnd(){const E=UI.end,win=E.res==='win',esc2=E.res==='escape',list
  ${online()?'<button class="btn pri" data-a="endroom">В комнату</button>':'<button class="btn pri" data-a="home">К героям</button>'}</div>`}
 
 function itemRow(id,k,o){const it=IT[id];o=o||{};
- return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${it.fx?'; '+it.fx:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}</div>`}
+ return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${it.fx?'; '+it.fx:''}${clsStr(it)?`<br><span class="clsb">${esc(clsStr(it))}</span>`:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}${o.give?`<button class="btn" data-a="give" data-k="${k}">Передать</button>`:''}</div>`}
 function portraitSrc(h){const r=h.pt?null:roster.find(x=>x.id===h.id&&x.pt);return h.pt||(r&&r.pt)||(h.ph?'/api/portrait/'+h.ph:AP+'arch-'+h.arch+'.webp')}
 function lookHTML(h,S){const l=cleanLook(h.look)||randomLook();
  const grp=k=>`<div class="lk"><span class="sn">${LOOKN[k]}</span><div class="row">${LOOK[k].map(([v,n])=>{const on=k==='ex'?l.ex.includes(v):l[k]===v;return`<button class="chip2 ${on?'on':''}" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div></div>`;
@@ -26,18 +26,19 @@ function skillsHTML(h,busy){return`<h3 class="h3">Навыки${h.spts?` <span c
 function skillDesc(k){const ex=Object.entries(OPT_SKILL).filter(([,v])=>v===k).map(([l])=>'«'+l+'»');const sp=Object.values(SPECIAL).filter(s=>s.req&&s.req[0]===k);
  return SKILL_D[k]+' Каждый уровень даёт +1 к броску в проверках с этим навыком.'+(ex.length?' Например: '+ex.slice(0,3).join(', ')+(ex.length>3?' и ещё '+(ex.length-3):'')+'.':'')+(sp.length?' Открывает особые варианты во встречах: '+sp.length+' (нужен уровень '+Math.min(...sp.map(s=>s.req[1]))+'+).':'')}
 function heroBusy(h){const LG=localGame();return!!((LG&&LG.heroes.some(x=>x.id===h.id))||(NET.room&&NET.room.G&&!NET.room.G.fin&&NET.room.G.heroes.some(x=>x.id===h.id&&x.pid===NET.pid)))}
-function gearHTML(h,can,useOk){
+function gearHTML(h,can,useOk,give){
  const slot=([k,nm])=>{const id=h.eq&&h.eq[k],it=id&&IT[id];
   return`<button class="slot ${it?'on':''} ${it&&it.r?'r':''}" ${can&&it?`data-a="uneq" data-s="${k}"`:'disabled'} aria-label="${nm}${it?': '+esc(it.n)+(can?'. Нажмите, чтобы снять':''):': пусто'}">${it?aimg('item-'+id,'sico'):'<span class="sico ph"></span>'}<span class="st2"><span class="sn">${nm}</span>${it?`<b>${esc(it.n)}</b><span class="sb">${bstr(it)}</span>`:'<span class="mut">пусто</span>'}</span></button>`};
  return`<div class="gear"><div class="gcol">${SLOTS.slice(0,3).map(slot).join('')}</div>
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
- <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h)}${titleHTML(h)}`}
+ <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk,give})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h,give)}${titleHTML(h)}`}
 function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='tev')return tevHTML();
  if(S.kind==='craft')return craftHTML();
+ if(S.kind==='shop')return shopHTML(S);
  if(S.kind==='enc'&&G.enc.e.ep)return epHTML();
  if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
   const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
@@ -55,7 +56,7 @@ function sheetHTML(S){
    const dis=!mine||(o.cost&&h.gold<o.cost)||lock;
    return`<button class="opt ${o.special?'spec':''}" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
-  ${gearHTML(h,mine,mine)}${deckLine(h)}<div class="ctl2"><button class="btn" data-a="crafts">Ремесло и рецепты</button><button class="btn" data-a="close">Закрыть</button></div>`}
+  ${giveHTML(h,S)}${gearHTML(h,mine,mine,mine&&nearMates(h).length>0)}${mine&&!nearMates(h).length&&G.heroes.length>1?'<p class="small mut">Передать вещь можно товарищу на этой или соседней клетке.</p>':''}${deckLine(h)}<div class="ctl2"><button class="btn" data-a="crafts">Ремесло и рецепты</button><button class="btn" data-a="close">Закрыть</button></div>`}
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
@@ -86,12 +87,26 @@ function sheetHTML(S){
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
  const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+// окно находки: новая вещь крупно, что она даёт и её карта в бою
+function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const it=IT[g.id],hs=(G&&G.heroes)||roster,h=hs.find(x=>x.id===g.hid);
+ const c=it.card&&CARDS[it.card],mine=h&&G&&act()===h&&myTurn(),inBag=h&&h.inv.includes(g.id);
+ const cur=h&&it.sl&&h.eq&&h.eq[it.sl]&&h.eq[it.sl]!==g.id?IT[h.eq[it.sl]]:null;
+ return`<div class="rv ${it.r?'r':''}" role="dialog" aria-modal="true" aria-label="Находка: ${esc(it.n)}"><div class="rvc">
+  <div class="tag">${it.sup?'Сверхартефакт':it.craft?'Сделано по рецепту':it.r?'Артефакт':'Находка'}${h?' · '+esc(h.name):''}</div>
+  <div class="rvi"><svg class="rvic" aria-hidden="true"><use href="#${it.card?ZT[CARDS[it.card].t][1]:'i-art'}"/></svg>${aimg('item-'+g.id,'rvimg','',1)}</div><h2>${esc(it.n)}</h2>
+  <p class="rvb">${it.sl?esc(SLN[it.sl])+' · ':''}<b>${esc(bstr(it))}</b></p>
+  ${clsStr(it)?`<p class="clsb">${esc(clsStr(it))}${h&&it.cls===h.arch?' — это ваше призвание!':''}</p>`:''}
+  ${it.d?`<p class="small">${esc(it.d)}</p>`:''}${it.fx?`<p class="small">${esc(it.fx)}</p>`:''}
+  ${c?`<p class="small mut">Карта в бою, пока вещь надета:</p><div class="rvcard">${cardHTML(it.card,0,h||roster[0],null,false)}</div>`:''}
+  <p class="small mut">${g.wear?'Надето сразу — место было свободно.':cur?'Сейчас на этом месте: '+esc(cur.n)+' ('+esc(bstr(cur))+'). Новая вещь лежит в рюкзаке.':'Лежит в рюкзаке.'}</p>
+  <div class="ctl2">${mine&&inBag&&it.sl?'<button class="btn" data-a="goteq">Надеть сейчас</button>':''}<button class="btn pri" data-a="gotok">${UI.got.length>1?'Дальше ('+(UI.got.length-1)+')':'Отлично'}</button></div></div></div>`}
+function renderReveal(){let el=document.getElementById('reveal');if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el)}const html=revealHTML();if(el.dataset.k!==html){el.innerHTML=html;el.dataset.k=html}}
 function render(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();
  else if(UI.scr==='room'&&online())renderRoom();
  else{UI.scr='home';if(online()){UI.mode='local';G=fixG(LS.get(KG,null))}renderHome()}
- renderSheet();if(G&&G.fight&&UI.scr==='game')requestAnimationFrame(runFx)}
+ renderSheet();renderReveal();if(G&&G.fight&&UI.scr==='game')requestAnimationFrame(runFx)}
 function toLocal(){UI.mode='local';G=fixG(LS.get(KG,null));UI.sheet=null;UI.hideEnc=null}
 function toRoomMode(){UI.mode='online';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;UI.hideEnc=null}
 

@@ -2,7 +2,7 @@
 /* ---------- нарисованная карта ---------- */
 const TT=120,MG=46,BW=W*TT+2*MG,BH=H*TT+2*MG;
 const PAINT=['#3c7150','#839f48','#7b7786','#b8935f','#56693f','#2f6e95','#857d6e'];
-const MF={obs:'#2f6f8f',beacon:'#b8562a',dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
+const MF={trade:'#8a6a1e',obs:'#2f6f8f',beacon:'#b8562a',dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
 const f1=n=>Math.round(n*10)/10;
 const ROSE_IN=ROSE.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
 let TCACHE={seed:null,s:''};

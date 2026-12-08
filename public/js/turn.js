@@ -49,8 +49,8 @@ function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
 // полоска трёх шагов хода в нижней панели
 function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='done'?3:2;
  return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
-function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
-const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||!c.done;
+function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
+const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
  if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
  if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';
@@ -91,7 +91,7 @@ function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return
 /* ---------- просмотр клетки: что там, без подробностей ---------- */
 const PEEK_T={dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
  danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
- obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
+ obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',trade:'Фактория старателей: купить и продать вещи и ингредиенты.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
 function regionName(i){const s=STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
 function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
  const who=G.heroes.filter(x=>x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
@@ -137,8 +137,8 @@ const canCraftHere=h=>{const t=G&&G.cells[h.pos].t;return t==='camp'||t==='start
 function craftItem(k){const r=RECIPES[k],h=act();if(!r||!canCraftHere(h)||!hasNeed(h,r.need)||(uniqueIt(r.out)&&owned(h,r.out)))return;
  for(const[g,n]of Object.entries(r.need))for(let q=0;q<n;q++)h.inv.splice(h.inv.indexOf(g),1);
  const out=[];addItem(h,r.out,out);log(h.name+' создаёт: '+IT[r.out].n+'.');toast('Создано: '+IT[r.out].n);commit();render()}
-function ingChips(h){const n={};h.inv.filter(x=>IT[x].ing).forEach(x=>n[x]=(n[x]||0)+1);const k=Object.keys(n);
- return k.length?`<div class="chips">${k.map(x=>`<span class="chip">${esc(IT[x].n)} ×${n[x]}</span>`).join('')}</div>`:'<p class="small mut">Ингредиентов нет. Их дают добыча после боя, раскопки и события.</p>'}
+function ingChips(h,give){const n={};h.inv.filter(x=>IT[x].ing).forEach(x=>n[x]=(n[x]||0)+1);const k=Object.keys(n);
+ return k.length?`<div class="chips">${k.map(x=>give?`<button class="chip chipb" data-a="give" data-k="${h.inv.indexOf(x)}" aria-label="Передать: ${esc(IT[x].n)}">${esc(IT[x].n)} ×${n[x]} ↗</button>`:`<span class="chip">${esc(IT[x].n)} ×${n[x]}</span>`).join('')}</div>`:'<p class="small mut">Ингредиентов нет. Их дают добыча после боя, раскопки и события.</p>'}
 function craftHTML(){const h=act(),mine=myTurn(),here=canCraftHere(h);
  return`<div class="tag">Ремесло</div><h2>Рецепты</h2><p class="small mut">Вещи по рецептам сильнее обычных находок. Делать их можно в базовом лагере или на метеостанции, в свой ход — ход на это не тратится. ${here?'<b>Вы у огня: можно мастерить.</b>':'Сейчас вы не у огня.'}</p>
  <h3 class="h3">Ингредиенты ${esc(h.name)}</h3>${ingChips(h)}
@@ -159,3 +159,29 @@ function wakeCheck(){G.cells.forEach((c,i)=>{if(c.wk&&!c.woke&&awake(c)){c.woke=
 function quietEnc(i,dorm){const c=G.cells[i],w=c.wk;
  if(dorm)return{tag:'Тихое место · '+num(i),col:TY.none[2],title:'Место '+num(i),text:'Здесь странно тихо, но ощущение, что место чего-то ждёт. '+(WKN[w.c]?WKN[w.c](w.v):''),opts:[{l:'Запомнить и уйти',leave:1}]};
  return{tag:'Тихое место · '+num(i),col:TY.none[2],title:'Место '+num(i),text:'Ветер, трава и камни. Ничего особенного — разве что можно пополнить запасы.',opts:[{l:'Осмотреться',win:{x:'Вы обходите место кругом.',r:Math.random()<.5?{ing:'any'}:{xp:1}}},{l:'Уйти',leave:1}]}}
+
+/* ---------- передача вещей товарищам ---------- */
+const nearMates=h=>G?G.heroes.filter(x=>x!==h&&dist(x.pos,h.pos)<=1):[];
+function giveHTML(h,S){const k=S.give;if(k==null||!h.inv[k])return'';const id=h.inv[k],it=IT[id];
+ return`<div class="givep"><b>Кому передать «${esc(it.n)}»${it.ing?' (1 шт.)':''}?</b><div class="ctl2">${nearMates(h).map(x=>{const dup=uniqueIt(id)&&owned(x,id);return`<button class="btn" data-a="giveto" data-h="${esc(x.id)}" ${dup?'disabled':''}>${esc(x.name)}${dup?' — уже есть':x.pos===h.pos?'':' · рядом'}</button>`}).join('')}<button class="btn ghost" data-a="givex">Отмена</button></div></div>`}
+function giveItem(k,hid){const h=act(),x=G.heroes.find(y=>y.id===hid),id=h.inv[k];if(!x||!id||!nearMates(h).includes(x)||(uniqueIt(id)&&owned(x,id)))return;
+ h.inv.splice(k,1);x.inv.push(id);log(h.name+' передаёт '+x.name+': «'+IT[id].n+'».');toast('Передано: '+IT[id].n+' → '+x.name);commit()}
+
+/* ---------- фактория: покупка и продажа ---------- */
+const price=id=>{const it=IT[id];return it.ing?2:it.use?3:it.sup?99:it.r?16:6};
+const sellPrice=id=>Math.max(1,Math.floor(price(id)/2));
+function shopOk(S){const h=act();return G&&myTurn()&&S&&G.cells[S.cell]&&G.cells[S.cell].t==='trade'&&h.pos===S.cell}
+function shopBuy(S,id,fromStock){const h=act(),c=G.cells[S.cell];if(!shopOk(S)||!IT[id]||h.gold<price(id))return;if(uniqueIt(id)&&owned(h,id))return;
+ if(fromStock){const j=c.stock.indexOf(id);if(j<0)return;c.stock.splice(j,1)}
+ h.gold-=price(id);h.gain.gold-=price(id);const out=[];addItem(h,id,out);log(h.name+' покупает «'+IT[id].n+'» за '+price(id)+' зол.');commit()}
+function shopSell(S,k){const h=act(),id=h.inv[k];if(!shopOk(S)||!id||IT[id].sup)return;const p=sellPrice(id);h.inv.splice(k,1);h.gold+=p;h.gain.gold+=p;
+ if(IT[id].sl&&!IT[id].craft)G.cells[S.cell].stock.push(id);log(h.name+' продаёт «'+IT[id].n+'» за '+p+' зол.');commit()}
+function shopHTML(S){const h=act(),c=G.cells[S.cell],ok=shopOk(S);
+ const buyRow=(id,src)=>{const it=IT[id],p=price(id),dup=uniqueIt(id)&&owned(h,id);return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${esc(bstr(it))}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${clsStr(it)?`<br><span class="clsb">${esc(clsStr(it))}</span>`:''}</div></div>
+  <button class="btn ${ok&&!dup&&h.gold>=p?'pri':''}" data-a="buy" data-id="${id}" data-src="${src}" ${ok&&!dup&&h.gold>=p?'':'disabled'}>${dup?'Уже есть':p+' зол.'}</button></div>`};
+ const sell=h.inv.map((id,k)=>IT[id].sup?'':`<div class="item">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(IT[id].n)}</b><div class="small mut">${esc(bstr(IT[id]))}</div></div><button class="btn" data-a="sell" data-k="${k}" ${ok?'':'disabled'}>+${sellPrice(id)} зол.</button></div>`).join('');
+ return`<div class="tag">Фактория старателей · место ${num(S.cell)}</div><h2>Лавка</h2><p class="small mut">У ${esc(h.name)} <b>${h.gold} золота</b>. Торговля не тратит ход. Продать можно то, что лежит в рюкзаке; надетое сначала снимите.</p>
+ <h3 class="h3">Снаряжение</h3><div class="items">${c.stock.map(id=>buyRow(id,'stock')).join('')||'<p class="mut">Всё раскупили.</p>'}</div>
+ <h3 class="h3">Припасы и ингредиенты</h3><div class="items">${['potion','berries',...ING].map(id=>buyRow(id,'any')).join('')}</div>
+ <h3 class="h3">Продать</h3><div class="items">${sell||'<p class="mut">Рюкзак пуст.</p>'}</div>
+ <button class="btn" data-a="close" style="width:100%">Выйти из лавки</button>`}
