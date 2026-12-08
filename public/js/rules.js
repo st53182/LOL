@@ -299,15 +299,19 @@ function endGame(res){
  G.enc=null;G.over=res;
  G.fin={res,day:G.day,seals:G.seals,heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
  commit();handleFin()}
-function handleFin(){
- const F=G.fin,applied=LS.get('tk.applied',[]);
+// прогресс экспедиции переходит в героев списка (только с аккаунтом)
+function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
  for(const fh of F.heroes){
   if(online()&&fh.pid!==NET.pid)continue;
-  const key=G.seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
+  const key=seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice()});if(fh.title)r.title=fh.title;if(G&&G.mod){r.played=[...new Set([...(r.played||[]),G.mod])].slice(-100)}r.runs++;if(F.res==='win'||F.res==='escape')r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice()});if(fh.title)r.title=fh.title;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(F.res==='win'||F.res==='escape')r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
- LS.set('tk.applied',applied.slice(-200));saveR();
+ LS.set('tk.applied',applied.slice(-200));saveR()}
+function handleFin(){
+ const F=G.fin;
+ if(typeof acctOn==='function'&&!acctOn()){F.guest=1;UI.pendFin={F,seed:G.seed,mod:G.mod||null};LS.set('tk.pendfin',UI.pendFin)}
+ else applyFin(F,G.seed,G.mod||null);
  UI.finSeen=G.seed;UI.end=F;UI.scr='end';UI.sheet=null;
  if(!online()){G=null;commit()}
  render()}

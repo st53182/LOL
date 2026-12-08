@@ -477,3 +477,5 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .aform{display:grid;gap:8px;margin:8px 0}
 .aform input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#10161a;color:#f3ecdb}
 .aerr{color:#ffb3a3}
+.guestfin{margin:12px 0;padding:12px;border-radius:14px;border:1px solid var(--gold);background:#2a2410}
+.guestfin .acct{margin:8px 0 0}

@@ -22,12 +22,21 @@ function acctLost(){AUTH=null;LS.del(AUTH_K);toast('Сессия закончи�
 async function acctAuth(kind){const lg=(document.getElementById('alogin')||{}).value||'',pw=(document.getElementById('apass')||{}).value||'';UI.aerr='';
  try{const r=await fetch('/api/auth/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({login:lg.trim(),password:pw})});const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.error||'Сервер не ответил');AUTH={token:j.token,login:j.login};LS.set(AUTH_K,AUTH);
-  for(const k in sentJ)delete sentJ[k];await acctSync();saveR();toast(kind==='register'?'Аккаунт создан. Герои сохранены в нём':'Вы вошли как '+j.login)}
+  for(const k in sentJ)delete sentJ[k];
+  // герои, созданные на этом устройстве до входа, переходят в аккаунт
+  const pend=(LS.get('tk.pending',[])||[]).map(h=>cleanHero(h)).filter(Boolean);if(pend.length){roster=[...roster.filter(h=>!pend.some(p=>p.id===h.id)),...pend];roster.forEach(normHero)}
+  await acctSync();LS.del('tk.pending');
+  // прогресс последней экспедиции, сыгранной без аккаунта
+  const pf=UI.pendFin||LS.get('tk.pendfin',null);let kept=false;if(pf&&pf.F){applyFin(pf.F,pf.seed,pf.mod);UI.pendFin=null;LS.del('tk.pendfin');kept=true;if(UI.end)UI.end.guest=0}
+  saveR();toast(kept?'Готово: прогресс экспедиции сохранён в аккаунте':kind==='register'?'Аккаунт создан. Герои сохраняются в нём':'Вы вошли как '+j.login)}
  catch(e){UI.aerr=String(e.message||e)}render()}
-async function acctLogout(){const t=AUTH&&AUTH.token;AUTH=null;LS.del(AUTH_K);if(t)fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});toast('Вы вышли. Герои остались на этом устройстве');render()}
+async function acctLogout(){const t=AUTH&&AUTH.token;AUTH=null;LS.del(AUTH_K);if(t)fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});
+ // герои аккаунта не остаются на устройстве: дальше только базовые
+ for(const k in sentJ)delete sentJ[k];roster=baseHeroes();UI.sel=roster.map(h=>h.id);saveR();toast('Вы вышли. Ваши герои ждут в аккаунте');render()}
 function accountHTML(){if(!NET_OK)return'';
  if(acctOn())return`<section class="acct on"><div><b>Аккаунт: ${esc(AUTH.login)}</b><div class="small mut">Герои сохраняются на сервере — войдите с другого телефона, и они будут там же.</div></div><button class="btn ghost" data-a="alogout">Выйти</button></section>`;
- return`<section class="acct"><h2>Аккаунт</h2><p class="small mut">Без входа герои живут только на этом телефоне. Войдите, чтобы их не потерять и играть с любого устройства.</p>
+ const pend=(LS.get('tk.pending',[])||[]).length;
+ return`<section class="acct"><h2>Аккаунт</h2><p class="small mut">Без аккаунта доступны только базовые герои, и их прогресс не сохраняется. Создайте аккаунт, чтобы создавать своих героев, копить опыт и вещи и играть с любого устройства.</p>${pend?`<p class="small"><b>На этом устройстве есть ваши герои (${pend}).</b> Войдите или создайте аккаунт — и они перейдут в него.</p>`:''}
   <div class="aform"><input id="alogin" type="text" autocomplete="username" maxlength="24" placeholder="Логин" aria-label="Логин"><input id="apass" type="password" autocomplete="current-password" maxlength="100" placeholder="Пароль, от 6 символов" aria-label="Пароль"></div>
   ${UI.aerr?`<p class="small aerr" role="alert">${esc(UI.aerr)}</p>`:''}<div class="ctl2"><button class="btn pri" data-a="alog">Войти</button><button class="btn" data-a="areg">Создать аккаунт</button></div></section>`}
 Object.assign(A,{alog(){acctAuth('login')},areg(){acctAuth('register')},alogout(){acctLogout()}});
@@ -37,3 +46,5 @@ Object.assign(A,{alog(){acctAuth('login')},areg(){acctAuth('register')},alogout(
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='apass'||ev.target.id==='alogin'))A.alog()});
 if(acctOn())acctSync();
 if(UI.scr==='home')render();
+
+{const _cr=A.create;A.create=function(d,t){if(!acctOn()){toast('Создавать своих героев можно после входа в аккаунт');UI.scrollAcct=1;return}return _cr.call(A,d,t)}}

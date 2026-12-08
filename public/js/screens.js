@@ -29,7 +29,7 @@ function renderHome(){
  ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} (ориентир 28) · печатей ${LG.seals} из 3 · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
- <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>Создать героя</button>
+ <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
  <button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>

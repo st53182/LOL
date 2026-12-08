@@ -45,7 +45,13 @@ const iniDots=h=>`<span class="ini" aria-label="Инициатива ${h.ini||0}
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let roster=LS.get(KR,null);
 function mkHero(name,arch,ci,free){const s={...ARCH[arch].s};if(free)s[free]++;return{id:'h'+rid(),name,arch,color:COLORS[ci],stats:s,lvl:1,xp:0,pts:0,gold:3,inv:[],eq:null,runs:0,wins:0}}
-if(!roster){const a=mkHero('Мира','ranger',1,'mind'),b=mkHero('Хьюго','blade',0,'str');a.inv=['rope','potion','goggles'];b.inv=['gauntlet','jacket'];a.sample=b.sample=1;roster=[a,b]}
+// Без аккаунта доступны только базовые герои, и их прогресс не сохраняется (после перезагрузки — снова новые).
+// Свои герои, созданные раньше на этом устройстве, откладываются и переходят в аккаунт при входе.
+function baseHeroes(){const ids=LS.get('tk.baseids',null)||['h'+rid(),'h'+rid()];LS.set('tk.baseids',ids);
+ const a=mkHero('Мира','ranger',1,'mind'),b=mkHero('Хьюго','blade',0,'str');a.id=ids[0];b.id=ids[1];a.inv=['rope','potion','goggles'];b.inv=['gauntlet','jacket'];a.sample=b.sample=1;return[a,b]}
+{const au=LS.get('tk.auth',null);if(!(au&&au.token)){const own=(roster||[]).filter(h=>!h.sample);
+ if(own.length){const p=LS.get('tk.pending',[]);LS.set('tk.pending',[...p.filter(x=>!own.some(o=>o.id===x.id)),...own])}roster=null}}
+if(!roster||!roster.length)roster=baseHeroes();
 roster.forEach(normHero);
 const saveR=()=>{LS.set(KR,roster);if(typeof acctPush==='function')acctPush()};
 saveR();

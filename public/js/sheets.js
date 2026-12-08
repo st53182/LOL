@@ -3,6 +3,7 @@ function renderEnd(){const E=UI.end,win=E.res==='win',esc2=E.res==='escape',list
  $('#app').innerHTML=`<div class="home end"><p class="mut">${win||esc2?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${E.res==='win'||E.res==='escape'?(E.day<=28?' — уложились в 28 дней':' — дольше ориентира в 28 дней'):''} · печатей ${E.seals} из 3</p>
  <h1>${win?'Врата открыты':esc2?'Гидроплан забрал отряд':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
  <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':esc2?'Радиомаяк сработал, и все вернулись домой. Врата остались закрытыми, Колосс спит дальше. Каждый получает 4 опыта.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
+ ${E.guest?`<div class="guestfin"><p><b>Прогресс не сохранён.</b> Без аккаунта базовые герои после экспедиции остаются прежними. Создайте аккаунт или войдите прямо сейчас — и опыт, золото и находки этой экспедиции сохранятся.</p>${typeof accountHTML==='function'?accountHTML():''}</div>`:''}
  <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
  <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
  ${s.gain.items.length?`<div class="chips">${s.gain.items.map(i=>`<span class="chip ${IT[i].r?'s':'g'}">${esc(IT[i].n)}</span>`).join('')}</div>`:''}</div></div>`).join('')}</div>
