@@ -183,7 +183,7 @@ function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.c
  if(n.complete){const q=G.quests[c.q];q.done=true;c.done=true;log('Задание «'+QX(c.q).n+'» выполнено. Печатей: '+G.seals+'.')}
  e.node=next;e.chips=chips}
 function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||epOptState(h,o)!=='ok')return;
- if(o.leave){endTurn();return}
+ if(o.leave){if(e.last)actDone();else{G.enc=null;G.ph.s='act';commit();render()}return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
  let next=o.go,last={l:optLabel(e,k,o)};

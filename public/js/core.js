@@ -8,6 +8,8 @@ const shuffle=(a,R=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){cons
 const hpMax=h=>10+h.stats.str+2*h.lvl;
 // Снаряжение: бонусы дают только надетые вещи, в сумме не больше +3 к характеристике.
 const BCAP=3;
+// выносливость: тратится на усиление карт в бою, восстанавливается только отдыхом
+const staMax=h=>3+(h.stats.agi+bonus(h,'agi')[0]>=3?1:0)+(h.title==='storm'?1:0)+Math.floor(((h.lvl||1)-1)/3);
 const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
 const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=IT[i]?.b?.[s]||0;if(v){b+=v;n.push(IT[i].n)}}return[Math.min(b,BCAP),n.join(', ')]};
 const itemScore=id=>Object.values(IT[id]?.b||{}).reduce((a,v)=>a+v,0);

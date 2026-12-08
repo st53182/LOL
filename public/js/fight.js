@@ -7,7 +7,7 @@ const ARCH_ALLY={blade:'ally_blade',ranger:'ally_ranger',seer:'ally_seer',bard:'
 const eff=(h,s)=>h.stats[s]+bonus(h,s)[0];
 const strB=h=>Math.max(0,eff(h,'str')-2);
 const handSize=h=>eff(h,'agi')>=3?6:5;
-function deckOf(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])];for(const id of eqList(h))if(IT[id].card)d.push(IT[id].card);return d}
+function deckOf(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])];for(const id of eqList(h))if(IT[id].card)d.push(IT[id].card);if(h.title&&TITLES[h.title])d.push(TITLES[h.title].card);return d}
 function drawN(f,n){for(let k=0;k<n;k++){if(!f.me.draw.length){if(!f.me.disc.length)break;f.me.draw=shuffle(f.me.disc);f.me.disc=[]}f.me.hand.push(f.me.draw.pop())}}
 function fl(f,t){f.log.unshift(t);f.log.length=Math.min(f.log.length,4)}
 const foeOf=f=>FOES[f.k]||FOES[0];
@@ -40,6 +40,7 @@ function startFight(i,k){const c=G.cells[i],h=act();if(k==null)k=c.k;const F=FOE
  const f={cell:i,k,round:1,over:null,redo:false,ini:0,res:null,log:[],allies:allies.map(x=>x.name),exh:[],
   foe:{z:F.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zMax(Z)):zMax(Z);return{v,done:v<=0}}),st:ST0()},
   me:{draw:shuffle(deck),hand:[],disc:[],energy:3,block:0,st:ST0()}};
+ if(F.boss&&h.title==='priest'){const j=F.z.findIndex(Z=>Z.n==='Сердце');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Жрец Тумана усыпляет зону «Сердце».')}}
  if(F.boss&&hasKey(h)){const j=F.z.findIndex(Z=>Z.n==='Печати');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Ключ Спящего запечатывает зону «Печати».')}}
  if(eff(h,'cha')>=3)f.me.hand.push('parley');
  drawN(f,handSize(h)-f.me.hand.length);
@@ -53,7 +54,7 @@ function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;
   fl(f,'Страж рассыпается. Колосс открывает глаза, туман уходит в землю, и дорога домой ясна.');log(h.name+' побеждает Стража Спящего Колосса!')}
  else{const z=DNG[f.k]||DNG[0];const chips=apply(h,{xp:z.xp,gold:z.g});c.done=true;
   const pool=shuffle([...(LOOT[f.k]||[]),...LOOT_ANY]).slice(0,3).map(x=>({l:x.l,r:{...x.r},open:0,took:0}));
-  f.res={chips,loot:pool,n:skillOf(h,'surv')>=2?2:1};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log(h.name+' побеждает: '+encFor(f.cell).title+'.')}
+  f.res={chips,loot:pool,n:(skillOf(h,'surv')>=2?2:1)+(h.title==='hunter'?1:0)};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log(h.name+' побеждает: '+encFor(f.cell).title+'.')}
  ev.push({t:'win',who:'foe',d:at+250})}
 function closeZone(f,j,ev,at){const z=f.foe.z[j];if(z.done)return;z.done=true;z.v=0;ev.push({t:'close',who:'z'+j,d:at});fl(f,'Зона «'+foeOf(f).z[j].n+'» закрыта.')}
 // урон зоне с очками (атака/защита); у зоны приёма очков нет
@@ -117,13 +118,13 @@ function lootHTML(f,mine){const R=f.res;if(!R||!R.loot)return'';
 function redoHand(){const f=G.fight,h=act();if(!f||f.over||f.redo||eff(h,'mind')<3)return;UI.csel=null;const n=f.me.hand.length;f.me.disc.push(...f.me.hand);f.me.hand=[];drawN(f,n);f.redo=true;fl(f,'Вы пересдаёте руку.');setFx(f,[],{deal:1});commit();render()}
 function iniFight(){const f=G.fight,h=act();if(!f||f.over||f.ini===f.round||!(h.ini>0))return;h.ini--;f.ini=f.round;f.me.energy++;fl(f,'Инициатива: +1 выносливость.');setFx(f,[{t:'st',who:'me',k:'+1 выносливость',d:0}]);commit();render()}
 const saveZones=f=>{G.cells[f.cell].ez={k:f.k,v:f.foe.z.map(z=>z.done?0:z.v)}};
-function fleeFight(){const f=G.fight,h=act();if(!f||f.over)return;saveZones(f);h.pos=h.prev;G.fight=null;UI.csel=null;log(h.name+' отступает из боя.');endTurn()}
+function fleeFight(){const f=G.fight,h=act();if(!f||f.over)return;saveZones(f);h.pos=h.prev;G.fight=null;UI.csel=null;log(h.name+' отступает из боя.');actDone()}
 function fightNext(more){const f=G.fight,h=act();if(!f||!f.over)return;UI.csel=null;
  if(f.over==='lose'){saveZones(f);h.pos=h.prev}
  G.fight=null;checkDown(h);
  if(G.over==='win'){endGame('win');return}
  if(more&&f.over==='win'&&h.ini>0){h.ini--;G.ph={s:'move',noX:0};log(h.name+' тратит инициативу и действует снова.');commit();render();return}
- endTurn()}
+ actDone()}
 
 const FX_T=['dmg','blk','heal','st','lunge','win','lose','close','tick'];
 function cleanFight(f){if(!f||typeof f!=='object')return null;

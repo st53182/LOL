@@ -111,8 +111,9 @@ function renderGame(){
  const ph=phase();
  if(mine&&G.tev)ctl=`<button class="btn pri" data-a="showenc">Событие дня</button>`;
  else if(mine&&ph==='move')ctl=`<button class="btn" data-a="stay">Остаться здесь</button><button class="btn" data-a="rest">Отдохнуть +2</button>`;
+ else if(mine&&ph==='done')ctl=`<button class="btn pri" data-a="endturn">Закончить ход</button>`;
  else if(mine&&ph==='extra')ctl=`<button class="btn" data-a="xback">Не идти дальше</button>`;
- else if(mine)ctl=`${canExplore(c)?`<button class="btn pri" data-a="retry">${esc(exploreLabel(c))}</button>`:''}${G.ph&&G.ph.noX?'':'<button class="btn" data-a="xstep">Ещё шаг</button>'}<button class="btn" data-a="rest">Отдохнуть +2</button><button class="btn" data-a="endturn">Закончить ход</button>`;
+ else if(mine)ctl=`${canExplore(c)?`<button class="btn pri" data-a="retry">${esc(exploreLabel(c))}</button>`:''}${G.ph&&G.ph.noX?'':'<button class="btn" data-a="xstep">Ещё шаг</button>'}${h.title&&TITLES[h.title]?`<button class="btn" data-a="titleact">${esc(TITLES[h.title].act)}</button>`:''}<button class="btn" data-a="rest">Отдохнуть</button><button class="btn" data-a="endturn">Закончить ход</button>`;
  else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${(G.enc&&UI.hideEnc===encKey())||(G.fight&&UI.hideFight===fightKey())||(G.tev&&UI.hideTev===tevKey())?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';

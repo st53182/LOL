@@ -28,6 +28,13 @@ const IT={
  jacket:{n:'Полевая куртка',sl:'body',b:{str:1},en:'a rugged khaki field jacket with many pockets'},
  flightjacket:{n:'Лётная куртка с мехом',sl:'body',b:{cha:1},en:'a brown leather flight jacket with a sheepskin collar'},
  potion:{n:'Аптечка',use:4},berries:{n:'Плитка шоколада',use:2},
+ // ингредиенты: складываются, из них по рецептам делают вещи, их приносят в жертву тотемам
+ g_moss:{n:'Туманный мох',ing:1},g_resin:{n:'Янтарная смола',ing:1},g_bone:{n:'Кость зверя',ing:1},g_iron:{n:'Метеоритное железо',ing:1},g_spore:{n:'Светящиеся споры',ing:1},g_glass:{n:'Звёздная пыль',ing:1},
+ // вещи по рецептам
+ meteor:{n:'Клинок метеоритного железа',sl:'hand',b:{str:2,agi:1,card:'c_meteor'},r:1,craft:1,en:'a heavy blade forged from dark pitted meteoric iron'},
+ sporelamp:{n:'Фонарь светящихся спор',sl:'off',b:{mind:2,cha:1,card:'c_spore'},r:1,craft:1,en:'a glass lantern full of softly glowing green spores'},
+ resinmail:{n:'Смоляной панцирь',sl:'body',b:{str:1,agi:1,card:'c_resin'},r:1,craft:1,en:'a vest of overlapping plates sealed with amber resin'},
+ starcharm:{n:'Амулет звёздной пыли',sl:'neck',b:{cha:2,mind:1,card:'c_star'},r:1,craft:1,en:'a glass vial amulet full of shimmering star dust'},
  mirror:{n:'Осколок чёрного стекла',sl:'off',b:{mind:2},r:1,en:'a jagged shard of black glass reflecting impossible stars'},
  windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,en:'a machete of dark sky-metal with faint silver veins'},
  owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,en:'a hooded half-transparent cloak woven from grey mist'},
@@ -38,9 +45,17 @@ const IT={
  north:{n:'Компас, указывающий вверх',sl:'off',b:{mind:1,agi:1},r:1,en:'a brass compass whose needle points straight up'},
  selfmap:{n:'Карта, что рисует себя',sl:'off',b:{mind:1},r:1,fx:'если надета, в начале экспедиции открывает 4 клетки',en:'a folded map whose lines draw themselves in glowing ink'}};
 const COMMON=['compass','rope','fang','flute','lantern','boots','gauntlet','ring','helmet','goggles','jacket','flightjacket','potion','berries'];
-const RARE=Object.keys(IT).filter(k=>IT[k].r&&!IT[k].sup);
+const RARE=Object.keys(IT).filter(k=>IT[k].r&&!IT[k].sup&&!IT[k].craft);
+const ING=Object.keys(IT).filter(k=>IT[k].ing);
+// Рецепты: делаются в лагере или на метеостанции.
+const RECIPES=[{out:'meteor',need:{g_iron:2,g_bone:1}},{out:'sporelamp',need:{g_spore:2,g_glass:1}},{out:'resinmail',need:{g_resin:2,g_moss:2}},{out:'starcharm',need:{g_glass:2,g_spore:1,g_iron:1}},{out:'potion',need:{g_moss:1,g_resin:1}}];
+// Тотемы и посвящения: обряд у тотема даёт герою путь навсегда — карту, умение на карте и постоянный дар.
+const TITLES={
+ priest:{n:'Жрец Тумана',tot:'Тотем Тумана',x:'Столб из серого камня, обмотанный истлевшими лентами. Вокруг туман стоит неподвижно, как вода.',need:{g_spore:1,g_moss:1},s:'mind',sk:'lore',dc:7,card:'rite_mist',act:'Обряд исцеления',actd:'вы и товарищи рядом получаете +3 здоровья',pas:'Отдых лечит и товарищей рядом. В бою со Стражем зона «Сердце» закрыта.'},
+ hunter:{n:'Охотник духов',tot:'Тотем Зверя',x:'Огромный череп неизвестного зверя на шесте. Под ним — кострище и кости, сложенные кругом.',need:{g_bone:2},s:'str',sk:'surv',dc:7,card:'spirit_hunt',act:'Выследить добычу',actd:'найти 2 ингредиента в округе',pas:'После боя можно взять на одну находку больше.'},
+ storm:{n:'Заклинатель бури',tot:'Тотем Бури',x:'Железная мачта, оплавленная молниями. Воздух вокруг пахнет грозой, волосы встают дыбом.',need:{g_iron:1,g_glass:1},s:'cha',sk:'nav',dc:7,card:'storm_call',act:'Разогнать туман',actd:'туман рассеивается на 2 клетки вокруг',pas:'+1 к выносливости.'}};
 const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'}];
-const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
+const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],totem:['Тотем','i-totem','#e0a46a'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
 const O=(l,s,dc,wx,wr,fx,fr,cost)=>({l,s,dc,win:{x:wx,r:wr||{}},fail:{x:fx||'',r:fr||{}},cost:cost||0});
 const DLG=[
  {t:'Смотритель сухопутного маяка',x:'Посреди луга стоит маяк, до ближайшей воды — день пути. Старик-смотритель просит рассказать, какие сегодня звёзды: свои он перестал узнавать.',o:[
@@ -186,6 +201,13 @@ const CARDS={
  c_windblade:{n:'Вихрь',c:2,t:'atk',d:{dmg:5,hits:3},it:'windblade'},
  c_owlcloak:{n:'Уйти в туман',c:1,t:'def',d:{block:12},it:'owlcloak'},
  c_crown:{n:'Безмолвный приказ',c:1,t:'skl',x:1,d:{stun:1,weak:2},it:'crown'},
+ c_meteor:{n:'Удар метеорита',c:1,t:'atk',d:{dmg:9,bleed:2},it:'meteor'},
+ c_spore:{n:'Облако спор',c:1,t:'skl',d:{vuln:2,weak:1,poison:3},it:'sporelamp'},
+ c_resin:{n:'Смоляной щит',c:1,t:'def',d:{block:10,thorns:3,keep:1},it:'resinmail'},
+ c_star:{n:'Звёздный свет',c:1,t:'skl',d:{heal:4,regen:2,draw:1},it:'starcharm'},
+ rite_mist:{n:'Обряд тумана',c:1,t:'skl',d:{heal:3,regen:2,weak:1},title:'priest'},
+ spirit_hunt:{n:'Охота духов',c:1,t:'atk',d:{dmg:7,bleed:2,fury:1},title:'hunter'},
+ storm_call:{n:'Зов бури',c:2,t:'atk',d:{dmg:4,hits:2,stun:1},title:'storm'},
  c_key:{n:'Песнь Ключа',c:1,t:'skl',d:{stun:1,weak:2,vuln:2,draw:1},it:'sleeperkey'},
  c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:9,block:6,fury:1},it:'heart'},
  c_feather:{n:'Падающая звезда',c:1,t:'atk',d:{dmg:6,draw:1},it:'feather'},
@@ -215,16 +237,16 @@ const FOES=[
  {boss:1,name:'Страж Спящего Колосса',art:'tile-gate',z:[{n:'Каменный лик',t:'atk',hp:22,act:{atk:9}},{n:'Длани',t:'def',hp:18,act:{atk:5,hits:2}},{n:'Печати',t:'skl',n2:3,act:{weak:1,vuln:1}},{n:'Сердце',t:'atk',hp:16,act:{heal:6}}]}];
 const BOSS=8;
 // Добыча с побеждённых врагов: свои трофеи у каждого и общий набор. После боя выпадают три, взять можно одну (Выживание 2+ — две).
-const LOOT_ANY=[{l:'Кошель путника',r:{gold:3}},{l:'Аптечка',r:{item:'potion'}},{l:'Плитка шоколада',r:{item:'berries'}},{l:'Записи предшественника',r:{xp:3}},{l:'Случайная находка',r:{item:'c'}}];
+const LOOT_ANY=[{l:'Пучок мха',r:{ing:['g_moss']}},{l:'Комок смолы',r:{ing:['g_resin']}},{l:'Кошель путника',r:{gold:3}},{l:'Аптечка',r:{item:'potion'}},{l:'Плитка шоколада',r:{item:'berries'}},{l:'Записи предшественника',r:{xp:3}},{l:'Случайная находка',r:{item:'c'}}];
 const LOOT=[
- [{l:'Клык вожака',r:{item:'fang'}},{l:'Туманный мех',r:{gold:4}}],
- [{l:'Самоцвет из лишайника',r:{gold:5}},{l:'Странный артефакт',r:{item:'r'}}],
- [{l:'Стеклянные крылья',r:{gold:4}},{l:'Медовый воск',r:{hp:4}}],
- [{l:'Фонарь утопленника',r:{item:'lantern'}},{l:'Болотный огонь в банке',r:{xp:3}}],
- [{l:'Сумка мародёра',r:{gold:6}},{l:'Трофейная куртка',r:{item:'flightjacket'}}],
- [{l:'Вещи из-под песка',r:{item:'c'}},{l:'Старая монета',r:{gold:4}}],
- [{l:'Светящийся шов',r:{item:'r'}},{l:'Резной камень',r:{xp:4}}],
- [{l:'Обезумевший компас',r:{item:'compass'}},{l:'Обожжённый самородок',r:{gold:5}}]];
+ [{l:'Клык вожака',r:{item:'fang'}},{l:'Туманный мех',r:{gold:4}},{l:'Кости волков ×2',r:{ing:['g_bone','g_bone']}}],
+ [{l:'Самоцвет из лишайника',r:{gold:5}},{l:'Странный артефакт',r:{item:'r'}},{l:'Охапка мха ×2',r:{ing:['g_moss','g_moss']}}],
+ [{l:'Стеклянные крылья',r:{gold:4}},{l:'Медовый воск',r:{hp:4}},{l:'Звёздная пыль с крыльев',r:{ing:['g_glass','g_glass']}}],
+ [{l:'Фонарь утопленника',r:{item:'lantern'}},{l:'Болотный огонь в банке',r:{xp:3}},{l:'Светящиеся споры ×2',r:{ing:['g_spore','g_spore']}}],
+ [{l:'Сумка мародёра',r:{gold:6}},{l:'Трофейная куртка',r:{item:'flightjacket'}},{l:'Банка смолы',r:{ing:['g_resin','g_resin']}}],
+ [{l:'Вещи из-под песка',r:{item:'c'}},{l:'Старая монета',r:{gold:4}},{l:'Звёздная пыль',r:{ing:['g_glass']}}],
+ [{l:'Светящийся шов',r:{item:'r'}},{l:'Резной камень',r:{xp:4}},{l:'Метеоритное железо',r:{ing:['g_iron','g_spore']}}],
+ [{l:'Обезумевший компас',r:{item:'compass'}},{l:'Обожжённый самородок',r:{gold:5}},{l:'Оплавленное железо ×2',r:{ing:['g_iron','g_iron']}}]];
 // Загадка Спящего: три знака спрятаны на карте, ответ — их порядок в Обсерватории.
 const GSYM=['Спираль','Око','Ворон','Волна','Ключ','Корона'];
 // События начала хода: k — good/bad/choice; who — me (герой), mate (случайный товарищ), all (весь отряд).
@@ -235,6 +257,7 @@ const TEV=[
  {t:'Находка в траве',x:'В траве что-то блестит.',k:'good',who:'me',r:{item:'c'}},
  {t:'Ясное утро',x:'Туман на час отступает, и видно далеко.',k:'good',who:'me',r:{reveal:3}},
  {t:'Почтовый гидроплан',x:'Над лагерем пролетает почтовик и сбрасывает мешок: кому-то из отряда пришли деньги из дома.',k:'good',who:'mate',r:{gold:2}},
+ {t:'Травы у тропы',x:'Вдоль тропы растёт то, что пригодится в ремесле.',k:'good',who:'me',r:{ing:'any2'}},
  {t:'Страница из дневника',x:'Ветер приносит вырванную страницу чужих записей.',k:'good',who:'me',r:{xp:2}},
  {t:'Тёплая ночь',x:'Ночь выдалась тёплой, весь отряд выспался.',k:'good',who:'all',r:{hp:1}},
  {t:'Ночной холод',x:'Под утро ударил заморозок.',k:'bad',who:'me',r:{hp:-2}},

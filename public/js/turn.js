@@ -3,7 +3,7 @@
 // 2) Шаг на соседнюю клетку или остаться. Шаг на опасность — засада, бой начинается сразу.
 // 3) Исследовать клетку, сделать ещё шаг, отдохнуть или закончить ход.
 // G.ph = {s:'event'|'move'|'act'|'extra', noX}; G.tev — текущее событие дня.
-const PH=['event','move','act','extra'];
+const PH=['event','move','act','extra','done'];
 const phase=()=>G&&G.ph&&PH.includes(G.ph.s)?G.ph.s:'move';
 const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
 const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
@@ -47,13 +47,14 @@ function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
   (e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>`:'')+
   (mine?`<div class="ctl2"><button class="btn pri" data-a="tevok">Дальше: шаг по карте</button></div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)+hide}
 // полоска трёх шагов хода в нижней панели
-function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:2;
+function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='done'?3:2;
  return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
 function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[c.t][0].toLowerCase()}
 const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
  if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
  if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';
+ if(s==='done')return'Ход сделан. Нажмите «Закончить ход», когда будете готовы.';
  return'Шаг 3 из 3: исследуйте клетку, сделайте ещё шаг или отдохните.'}
 
 /* ---------- загадка Спящего и другие пути к победе ---------- */
@@ -116,3 +117,34 @@ const tipsCfg=()=>{const t=LS.get('tk.tips',null);return t&&Array.isArray(t.seen
 function tipHTML(id){const t=tipsCfg();if(t.off||t.seen.includes(id)||!TIPS[id])return'';
  return`<div class="tip" role="note"><svg aria-hidden="true"><use href="#i-riddle"/></svg><span>${TIPS[id]}</span><span class="tipb"><button class="btn sm" data-a="tipok" data-id="${id}">Понятно</button><button class="btn ghost sm" data-a="tipsoff">Не показывать</button></span></div>`}
 function phaseTip(){if(!myTurn()||G.enc||G.fight||G.tev)return'';const s=phase();return s==='move'?tipHTML('move'):s==='act'?tipHTML('act'):''}
+
+/* ---------- тотемы и посвящения ---------- */
+const needText=need=>Object.entries(need).map(([k,n])=>IT[k].n+(n>1?' ×'+n:'')).join(', ');
+const hasNeed=(h,need)=>Object.entries(need).every(([k,n])=>h.inv.filter(x=>x===k).length>=n);
+function totemEnc(i){const c=G.cells[i],T=TITLES[c.tk],h=act();
+ let lock='';if(h.title)lock=h.title===c.tk?'вы уже '+T.n:'у вас уже посвящение: '+TITLES[h.title].n;else if(!hasNeed(h,T.need))lock='нужно принести: '+needText(T.need);
+ return{tag:'Тотем · посвящение',col:TY.totem[2],title:T.tot,
+  text:T.x+' Тот, кто пройдёт обряд, станет: «'+T.n+'». Это навсегда: новая карта «'+CARDS[T.card].n+'», умение «'+T.act+'» ('+T.actd+') и дар: '+T.pas+' Подношение: '+needText(T.need)+'. Посвящение у героя может быть только одно.',
+  opts:[{l:'Пройти обряд',s:T.s,sk:T.sk,dc:T.dc,rite:c.tk,wd:0,fd:0,lock,win:{x:'Тотем принимает подношение. Мир на миг становится чётким, как в первый день творения, — и вы уже не тот, кем были.',r:{xp:3}},fail:{x:'Обряд сорвался: в глазах темнеет, подношение уцелело. Можно попробовать снова.',r:{hp:-2}}},{l:'Уйти',leave:1}]}}
+function titleAct(){const h=act(),T=h.title&&TITLES[h.title];if(!T)return;let msg='';
+ if(h.title==='priest'){G.heroes.forEach(x=>{if(dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+3)});msg='проводит обряд исцеления: +3 здоровья всем рядом'}
+ else if(h.title==='hunter'){const out=[];apply(h,{ing:'any2'});msg='выслеживает добычу и находит 2 ингредиента'}
+ else if(h.title==='storm'){let n=0;G.cells.forEach((c,i)=>{if(!c.rev&&dist(i,h.pos)<=2){c.rev=true;n++}});msg='разгоняет туман: открыто клеток — '+n}
+ log(h.name+' '+msg+'.');toast(T.act+': '+msg);actDone()}
+
+/* ---------- ремесло ---------- */
+const canCraftHere=h=>{const t=G&&G.cells[h.pos].t;return t==='camp'||t==='start'};
+function craftItem(k){const r=RECIPES[k],h=act();if(!r||!canCraftHere(h)||!hasNeed(h,r.need)||(uniqueIt(r.out)&&owned(h,r.out)))return;
+ for(const[g,n]of Object.entries(r.need))for(let q=0;q<n;q++)h.inv.splice(h.inv.indexOf(g),1);
+ const out=[];addItem(h,r.out,out);log(h.name+' создаёт: '+IT[r.out].n+'.');toast('Создано: '+IT[r.out].n);commit();render()}
+function ingChips(h){const n={};h.inv.filter(x=>IT[x].ing).forEach(x=>n[x]=(n[x]||0)+1);const k=Object.keys(n);
+ return k.length?`<div class="chips">${k.map(x=>`<span class="chip">${esc(IT[x].n)} ×${n[x]}</span>`).join('')}</div>`:'<p class="small mut">Ингредиентов нет. Их дают добыча после боя, раскопки и события.</p>'}
+function craftHTML(){const h=act(),mine=myTurn(),here=canCraftHere(h);
+ return`<div class="tag">Ремесло</div><h2>Рецепты</h2><p class="small mut">Вещи по рецептам сильнее обычных находок. Делать их можно в базовом лагере или на метеостанции, в свой ход — ход на это не тратится. ${here?'<b>Вы у огня: можно мастерить.</b>':'Сейчас вы не у огня.'}</p>
+ <h3 class="h3">Ингредиенты ${esc(h.name)}</h3>${ingChips(h)}
+ <div class="items">${RECIPES.map((r,k)=>{const it=IT[r.out],have=hasNeed(h,r.need),dup=uniqueIt(r.out)&&owned(h,r.out);
+  const need=Object.entries(r.need).map(([g,n])=>{const c=h.inv.filter(x=>x===g).length;return`<span class="chip ${c>=n?'g':''}">${esc(IT[g].n)} ${c}/${n}</span>`}).join('');
+  return`<div class="item ${it.r?'r':''}">${aimg('item-'+r.out,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · '+bstr(it):'расходник: +'+it.use+' здоровья'}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»: '+cardFx(CARDS[it.card],h,null):''}</div><div class="chips">${need}</div></div>
+  <button class="btn ${have&&here&&!dup?'pri':''}" data-a="craft" data-k="${k}" ${mine&&have&&here&&!dup?'':'disabled'}>${dup?'Уже есть':'Создать'}</button></div>`}).join('')}</div>
+ <button class="btn" data-a="bag" style="width:100%">К вещам</button>`}
+function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3 class="h3">Посвящение</h3><div class="item r"><div><b>${esc(T.n)}</b><div class="small mut">Карта «${esc(CARDS[T.card].n)}». Умение на карте: ${esc(T.act)} — ${esc(T.actd)}. ${esc(T.pas)}</div></div></div>`}

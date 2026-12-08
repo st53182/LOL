@@ -24,11 +24,15 @@ const A={
  cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&nbrs(h.pos).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
  peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&nbrs(h.pos).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
- next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}endTurn()},
+ next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}actDone()},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
- rest(){if(!myTurn()||G.enc||G.fight||G.tev)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
+ rest(){if(!myTurn()||G.enc||G.fight||G.tev||phase()==='done')return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);h.sta=staMax(h);
+  if(h.title==='priest')G.heroes.forEach(x=>{if(x!==h&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+2)});
+  log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья)':'')+', выносливость восстановлена.');actDone()},
+ titleact(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act')titleAct()},
+ craft(d){if(myTurn())craftItem(+d.k)},crafts(){UI.sheet={kind:'craft'}},
  retry(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act'&&canExplore(G.cells[act().pos]))enter(act().pos)},
  stay(){if(myTurn()&&!G.tev&&phase()==='move'){G.ph.s='act';commit()}},
  xstep(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act'&&!G.ph.noX){G.ph.s='extra';commit()}},

@@ -29,11 +29,12 @@ function gearHTML(h,can,useOk){
  return`<div class="gear"><div class="gcol">${SLOTS.slice(0,3).map(slot).join('')}</div>
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
- <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div>`}
+ <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h)}${titleHTML(h)}`}
 function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='tev')return tevHTML();
+ if(S.kind==='craft')return craftHTML();
  if(S.kind==='enc'&&G.enc.e.ep)return epHTML();
  if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
   const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
@@ -51,7 +52,7 @@ function sheetHTML(S){
    const dis=!mine||(o.cost&&h.gold<o.cost)||lock;
    return`<button class="opt ${o.special?'spec':''}" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
-  ${gearHTML(h,mine,mine)}${deckLine(h)}<button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+  ${gearHTML(h,mine,mine)}${deckLine(h)}<div class="ctl2"><button class="btn" data-a="crafts">Ремесло и рецепты</button><button class="btn" data-a="close">Закрыть</button></div>`}
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
