@@ -53,8 +53,9 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
  const deck=deckOf(h).concat(allies.map(x=>ARCH_ALLY[x.arch]).filter(Boolean));
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;
  const sc=foeScale(),bk=F.boss?0.75:1,zm=F.z.map(Z=>Z.t==='skl'?Z.n2+sc.n:Math.max(4,Math.round(Z.hp*sc.h*bk)));
+ if(G.tut)zm.forEach((v,j)=>{if(F.z[j].t!=='skl')zm[j]=Math.max(3,Math.round(v*.55))});
  const f={cell:i,k,round:1,over:null,redo:false,ini:0,res:null,log:[],allies:allies.map(x=>x.name),exh:[],
-  zm,am:+(sc.a*(F.boss?0.85:1)).toFixed(2),tl:sc.L,
+  zm,am:+(sc.a*(F.boss?0.85:1)*(G.tut?.6:1)).toFixed(2),tl:sc.L,
   foe:{z:F.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zm[j]):zm[j];return{v,done:v<=0}}),st:ST0()},
   me:{draw:shuffle(deck),hand:[],disc:[],energy:PLAYS,block:0,st:ST0()}};
  if(F.boss&&h.title==='priest'){const j=F.z.findIndex(Z=>Z.n==='Сердце');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Жрец Тумана усыпляет зону «Сердце».')}}

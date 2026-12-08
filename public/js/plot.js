@@ -45,7 +45,7 @@ const ACTN=['Пролог','Акт I · Зов','Акт II · Лица в тум
 
 /* ---------- наступление тумана ---------- */
 // Каждые 4 дня (после ориентира в днях — каждые 2) туман отвоёвывает открытые места, будит опасность и давит на рассудок.
-const fogDue=()=>{const n=G.camp&&G.camp.fogN||4;return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
+const fogDue=()=>{if(G.tut)return false;const n=G.camp&&G.camp.fogN||4;return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
 function fogAdvance(){const n=fogBack(3),dk=G.cells.filter(c=>c.t==='danger').map(c=>c.k);
  const cand=G.cells.map((c,i)=>c.t==='none'&&!c.wk&&c.dil==null&&!c.rev&&!G.heroes.some(h=>here(h)&&dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0);
  let woke=0;if(dk.length&&cand.length){const i=cand[Math.floor(Math.random()*cand.length)];Object.assign(G.cells[i],{t:'danger',k:dk[Math.floor(Math.random()*dk.length)],done:false});woke=1}
@@ -56,7 +56,7 @@ function fogAdvance(){const n=fogBack(3),dk=G.cells.filter(c=>c.t==='danger').ma
 /* ---------- сюжетные сцены ---------- */
 const echo=(k,t)=>hasKw(k)?' '+t:'';
 const pickK=a=>a.find(([k])=>hasKw(k));
-function plotCheck(){if(!G||G.enc||G.fight||G.over)return;const P=plotOf(),h=act();let key=null;
+function plotCheck(){if(!G||G.enc||G.fight||G.over||G.tut)return;const P=plotOf(),h=act();let key=null;
  if(P.act<1)key='act-1';
  else if(P.act<2&&((P.pg.length>=1&&G.day>=3)||G.day>=6||G.seals>=1))key='act-2';
  else if(P.act===2&&(P.pg.length>=pgNeed()||G.seals>=needS()||G.day>=14))key='act-3';
