@@ -85,7 +85,10 @@ function dynSVG(h,mine){
   const lab='Место '+num(i)+'. '+(c.rev?TER[c.tr].n+', '+TY[shownT(c)][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман');
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
  let labels='';const sty=inValley()&&STORY();if(sty&&sty.regions.length)regionsOf().forEach(r=>{const nm=(sty.regions.find(x=>x.id===r.id)||{}).name;if(!nm||!r.cells.some(i=>G.cells[i].rev))return;let sx=0,sy=0;r.cells.forEach(i=>{const[x,y]=xy(i);sx+=MG+x*TT+TT/2;sy+=MG+y*TT+TT/2});
-  labels+=`<text x="${f1(sx/r.cells.length)}" y="${f1(sy/r.cells.length-44)}" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="21" fill="#f7efd9" stroke="#1a1410" stroke-width="5" paint-order="stroke" stroke-linejoin="round" opacity=".92" pointer-events="none">${esc(nm)}</text>`});
+  // подпись области: над ближайшей к центру клеткой, между номером и значком, и не выходит за край карты
+  const cx0=sx/r.cells.length,cy0=sy/r.cells.length;let best=r.cells[0],bd=1e9;r.cells.forEach(i=>{const[x,y]=xy(i),d=(MG+x*TT+TT/2-cx0)**2+(MG+y*TT+TT/2-cy0)**2;if(d<bd){bd=d;best=i}});
+  const[bx,by]=xy(best),wl=nm.length*8.6+10,lx=Math.min(Math.max(MG+bx*TT+TT/2,MG+wl/2+4),MG+W*TT-wl/2-4),ly=MG+by*TT+TT-6;
+  labels+=`<text x="${f1(lx)}" y="${f1(ly)}" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="16" fill="#f7efd9" stroke="#1a1410" stroke-width="4" paint-order="stroke" stroke-linejoin="round" opacity=".88" pointer-events="none">${esc(nm)}</text>`});
  const by={};G.heroes.filter(here).forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
  const OFF={1:[30],2:[-30,30],3:[-34,0,34],4:[-39,-13,13,39]};
  for(const p in by){const list=by[p],[x,y]=xy(+p),X=MG+x*TT,Y=MG+y*TT;
