@@ -57,8 +57,8 @@ function makeGame(list,seed0,len){
  G.maps={desert:genSub(seed,'desert'),isles:genSub(seed,'isles')};
  G.sec={desert:[0,0],isles:[0,0,0],done:{desert:0,isles:0}};
  G.veh={airship:{hp:0,max:3,at:{valley:m.vc.airship,desert:G.maps.desert.start}},sub:{hp:0,max:3,at:{valley:m.vc.sub,isles:G.maps.isles.start}}};
- G.diff=DIFFS[UI.diff]?UI.diff:'normal';G.group=1;heroes.forEach(h=>{h.oil=Math.max(0,OIL_START+DIFFS[G.diff].oil)});
- placeGQ(seed);G.comp=[];campInit();agInit();bondInit();ch2Place();
+ G.diff=DIFFS[UI.diff]?UI.diff:'normal';G.group=1;heroes.forEach(h=>{h.oil=Math.min(OIL_MAX,Math.max(0,OIL_START+DIFFS[G.diff].oil+talB(h,'oil')))});
+ placeGQ(seed);G.comp=[];campInit();agInit();bondInit();ch2Place();startUnl();
  revealAround(m.start);startTurn();
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
  log('Экспедиция начинается. Путей домой три: печати и Врата, Ключ Спящего из Обсерватории или Радиомаяк.');
@@ -220,7 +220,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
  if(h.title&&!TITLES[h.title])delete h.title;h.played=Array.isArray(h.played)?h.played.filter(x=>typeof x==='string'&&/^[a-f0-9]{12}$/.test(x)).slice(-100):[];if('sta' in h)h.sta=int(h.sta,0,20,0);
  delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
- h.scars=int(h.scars,0,3,0);if(h.cmp)h.cmp=cleanCmp(h.cmp);if(h.chron)h.chron=cleanChron(h.chron);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
+ h.scars=int(h.scars,0,3,0);if(typeof cleanTal==='function'){h.tal=cleanTal(h);if(h.bd)h.bd=cleanBd(h.bd)}if(h.cmp)h.cmp=cleanCmp(h.cmp);if(h.chron)h.chron=cleanChron(h.chron);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
  return h}
@@ -317,7 +317,7 @@ function endGame(res){
  if(res==='watch')G.heroes.forEach(h=>{gainXP(h,10,[]);addItem(h,'r')});
  if(res==='escape')G.heroes.forEach(h=>gainXP(h,4,[]));
  G.enc=null;G.over=res;
- G.fin={res,seed:G.seed,day:G.day,seals:G.seals,need:needS(),max:G.maxDay,len:lenOf(G),prem,rep:{...(G.rep||{})},plog:(G.plot&&G.plot.log||[]).slice(-20),act:G.plot?G.plot.act:0,pages:G.plot?G.plot.pg.length:0,kws:[...new Set([...(G.kw||[]),...G.heroes.flatMap(h=>h.kw||[])])],watch:res==='watch'?G.watch||null:null,cmp:CF.cmp,season:CF.season,ag:AGR,camp:G.camp?{s:G.camp.s,n:G.camp.n}:null,comp:comps(),aw:awards(),mom:(G.mom||[]).slice(-12),trust:trustOf(),bonds:bondLines(),diff:diffOf(),heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
+ G.fin={res,seed:G.seed,day:G.day,seals:G.seals,need:needS(),max:G.maxDay,len:lenOf(G),prem,rep:{...(G.rep||{})},plog:(G.plot&&G.plot.log||[]).slice(-20),act:G.plot?G.plot.act:0,pages:G.plot?G.plot.pg.length:0,kws:[...new Set([...(G.kw||[]),...G.heroes.flatMap(h=>h.kw||[])])],watch:res==='watch'?G.watch||null:null,cmp:CF.cmp,season:CF.season,ag:AGR,camp:G.camp?{s:G.camp.s,n:G.camp.n}:null,comp:comps(),aw:awards(),atl:G.atl||{},mom:(G.mom||[]).slice(-12),trust:trustOf(),bonds:bondLines(),diff:diffOf(),heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
  statsSend(G.fin);commit();handleFin()}
 // прогресс экспедиции переходит в героев списка (только с аккаунтом)
 function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
@@ -325,7 +325,7 @@ function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
   if(online()&&fh.pid!==NET.pid)continue;
   const key=seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0});if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0});if(fh.bd)r.bd=cleanBd(fh.bd);if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR()}
 function handleFin(){

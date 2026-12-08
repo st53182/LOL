@@ -18,7 +18,7 @@ function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
   ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
-  <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}</div>
+  <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}${talPts(h)?'<span class="badge">талант</span>':''}</div>
   <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
   <button class="chkb" data-a="sel" data-id="${h.id}" aria-label="Взять в экспедицию на одном телефоне" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button></div>`}).join('');
  const net=!NET_OK?`<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>`
@@ -32,9 +32,10 @@ function renderHome(){
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
  <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
- ${lenPick()}${diffPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
+ ${lenPick()}${diffPick()}${startPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
+ <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button></div>
  <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>
  <details class="rules"><summary>Как играть</summary><ul>
  <li>Отряд путешествует вместе: все герои стоят на одной клетке. В свой ход игрок решает, куда группа идёт дальше и что исследовать, а в бою товарищи всегда рядом и приходят на подмогу. Трудную местность отряд проходит без потерь, если у кого-то есть нужный навык; иначе платит каждый, у кого нет снаряжения. Обессилевшего героя отряд выхаживает на месте.</li>
@@ -74,7 +75,7 @@ function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,s
  <div class="roster">${R.players.map(card).join('')}</div>
  ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} (ориентир ${g.maxDay||28}) · печатей ${g.seals} из ${LENS[lenOf(g)].seals} · сложность: ${esc(DIFFS[diffOf(g)].n.toLowerCase())}</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
  :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
- <div class="acts">${isHost()?lenPick()+diffPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
+ <div class="acts">${isHost()?lenPick()+diffPick()+startPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
  <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}
 
 // выбор длины экспедиции

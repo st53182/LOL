@@ -14,6 +14,7 @@ function init() {
     await pool.query(`create table if not exists tk_users (id serial primary key, login text not null, login_l text unique not null, salt text not null, hash text not null, created timestamptz default now())`);
     await pool.query(`create table if not exists tk_sessions (token_hash text primary key, user_id int not null references tk_users(id) on delete cascade, created timestamptz default now())`);
     await pool.query(`create table if not exists tk_heroes (user_id int not null references tk_users(id) on delete cascade, hero_id text not null, data jsonb not null, upd bigint not null default 0, primary key (user_id, hero_id))`);
+    await pool.query(`create table if not exists tk_profile (user_id int primary key references tk_users(id) on delete cascade, data jsonb not null, upd bigint not null default 0)`);
     await pool.query(`create table if not exists tk_portraits (id text primary key, img bytea not null, created timestamptz default now())`);
   })().catch(e => { console.warn('аккаунты: база недоступна —', e.message); pool = null; });
   return ready;
@@ -87,4 +88,12 @@ async function heroDel(uid, id) { await init(); if (pool) await pool.query('dele
 async function portraitSave(id, buf) { await init(); if (pool) await pool.query('insert into tk_portraits (id, img) values ($1,$2) on conflict (id) do nothing', [id, buf]); else mem.portraits.set(id, buf); }
 async function portraitGet(id) { await init(); if (pool) { const r = await pool.query('select img from tk_portraits where id=$1', [id]); return r.rows[0] ? r.rows[0].img : null; } return mem.portraits.get(id) || null; }
 const mode = async () => { await init(); return pool ? 'postgres' : (process.env.DATABASE_URL ? 'memory (Postgres недоступен)' : 'memory'); };
-module.exports = { mode, init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };
+// профиль игрока: атлас, открытия, письма, база отряда
+async function profileGet(uid) { await init(); if (pool) { const r = await pool.query('select data from tk_profile where user_id=$1', [uid]); return r.rows[0] ? r.rows[0].data : null; } return (mem.profile || (mem.profile = new Map())).get(uid) || null; }
+async function profilePut(uid, p) {
+  if (!p || typeof p !== 'object') throw Object.assign(new Error('Пустой профиль.'), { status: 400 });
+  const s = JSON.stringify(p); if (s.length > 120000) throw Object.assign(new Error('Профиль слишком большой.'), { status: 413 });
+  await init(); if (pool) await pool.query('insert into tk_profile (user_id, data, upd) values ($1, $2, $3) on conflict (user_id) do update set data = excluded.data, upd = excluded.upd', [uid, p, Date.now()]); else (mem.profile || (mem.profile = new Map())).set(uid, p);
+  return { ok: true };
+}
+module.exports = { profileGet, profilePut, mode, init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };

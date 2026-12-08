@@ -3,6 +3,7 @@
 
 /* ---------- связь героев ---------- */
 // В начале экспедиции каждый герой отвечает на вопрос о товарище. Ответы задают доверие и попадают в летопись.
+let bqOf=q=>BQ[q],bondQ=p=>BQ[p.q].q.replace('{B}',(heroById(p.t)||{}).name||'');
 const BQ=[
  {q:'{B}. Что вас связывает?',a:[['Долг жизни. Однажды в ледяной реке именно эта рука вытащила меня наверх.',1],['Просто работа. Пара общих экспедиций и общие счета за бензин.',0],['Старая обида. В прошлый раз этот человек ушёл с нашей долей и даже не извинился.',-1]]},
  {q:'{B}. Что вы знаете об этом человеке такого, чего не знают остальные?',a:[['Ночами этот человек не спит и пишет письма, которые никогда не отправляет.',1],['Ничего особенного. И это само по себе подозрительно.',0],['Когда-то этот человек работал на Консорциум. И, кажется, работает до сих пор.',-1]]},
@@ -17,17 +18,17 @@ const heroById=id=>G?G.heroes.find(h=>h.id===id):null;
 function bondNext(){if(!G||!G.bond||UI.scr!=='game'||G.fight||G.fin)return null;const open=G.bond.p.filter(p=>G.bond.a[p.h]==null);if(!open.length)return null;
  if(online()){const me=G.heroes.find(h=>h.pid===NET.pid),p=me&&open.find(x=>x.h===me.id);return p&&UI.bondSent!==G.seed+':'+p.h?p:null}
  return open[0]}
-function bondHTML(p){const A=heroById(p.h),B=heroById(p.t),Q=BQ[p.q];if(!A||!B||!Q)return'';
+function bondHTML(p){const A=heroById(p.h),B=heroById(p.t),Q=bqOf(p.q);if(!A||!B||!Q)return'';
  return`<div class="tag">Связь героев · до начала пути</div><h2>${esc(A.name)} и ${esc(B.name)}</h2>
- <p class="small mut">Отвечает ${esc(A.name)}.${online()?'':' Можно прочитать ответ вслух, а можно оставить при себе.'}</p><p>${esc(Q.q.replace('{B}',B.name))}</p>
+ <p class="small mut">Отвечает ${esc(A.name)}.${online()?'':' Можно прочитать ответ вслух, а можно оставить при себе.'}</p><p>${esc(bondQ(p))}</p>
  <div class="bondo">${Q.a.map((a,k)=>`<button class="btn" data-a="bond" data-h="${esc(p.h)}" data-k="${k}">${esc(a[0])}</button>`).join('')}</div>
  <p class="small mut">Ответы задают доверие в отряде. Летописец вспомнит их в эпилоге.</p>`}
-function bondAnswer(hid,k){const p=bondP(hid);k=+k;if(!p||G.bond.a[hid]!=null||!BQ[p.q].a[k])return;
+function bondAnswer(hid,k){const p=bondP(hid);k=+k;if(!p||G.bond.a[hid]!=null||!bqOf(p.q).a[k])return;
  if(online()){const h=heroById(hid);if(!h||h.pid!==NET.pid)return;if(!myTurn()){wsSend({t:'bond',k});UI.bondSent=G.seed+':'+hid;render();return}}
  bondApply(hid,k)}
-function bondApply(hid,k){const p=bondP(hid);if(!p||G.bond.a[hid]!=null||!BQ[p.q].a[k])return;G.bond.a[hid]=k;const A=heroById(hid),a=BQ[p.q].a[k];
+function bondApply(hid,k){const p=bondP(hid);if(!p||G.bond.a[hid]!=null||!bqOf(p.q).a[k])return;G.bond.a[hid]=k;const A=heroById(hid),a=bqOf(p.q).a[k];
  log('Связь: '+A.name+' — «'+a[0]+'»');if(a[1])trustAdd(a[1],a[1]>0?'старая дружба':'старая обида');commit();render()}
-const bondLines=()=>G&&G.bond?G.bond.p.filter(p=>G.bond.a[p.h]!=null).map(p=>({a:(heroById(p.h)||{}).name||'',b:(heroById(p.t)||{}).name||'',x:BQ[p.q].a[G.bond.a[p.h]][0]})):[];
+const bondLines=()=>G&&G.bond?G.bond.p.filter(p=>G.bond.a[p.h]!=null).map(p=>({a:(heroById(p.h)||{}).name||'',b:(heroById(p.t)||{}).name||'',x:bqOf(p.q).a[G.bond.a[p.h]][0]})):[];
 
 /* ---------- доверие ---------- */
 // От −3 до +3 на весь отряд. Крепкое доверие усиливает помощь в бою, трещина — товарищи не приходят на подмогу.
@@ -103,7 +104,7 @@ function debriefHTML(E){const aw=Array.isArray(E.aw)?E.aw:[],ms=Array.isArray(E.
 /* ---------- чистка общего состояния ---------- */
 function cleanParty(g){g.trust=int(g.trust,-3,3,0);g.group=g.group?1:0;g.diff=DIFFS[g.diff]?g.diff:'normal';g.cov=int(g.cov,0,1e5,0);g.tc=int(g.tc,0,999,0);
  const ids=new Set(g.heroes.map(h=>h.id));
- if(g.bond&&typeof g.bond==='object'&&Array.isArray(g.bond.p)){const p=g.bond.p.filter(x=>x&&ids.has(x.h)&&ids.has(x.t)).slice(0,4).map(x=>({h:x.h,t:x.t,q:int(x.q,0,BQ.length-1,0)})),a={};
+ if(g.bond&&typeof g.bond==='object'&&Array.isArray(g.bond.p)){const p=g.bond.p.filter(x=>x&&ids.has(x.h)&&ids.has(x.t)).slice(0,4).map(x=>({h:x.h,t:x.t,q:+x.q>=100?100+int(x.q-100,0,BQF.length-1,0):int(x.q,0,BQ.length-1,0)})),a={};
   for(const x of p){const v=g.bond.a&&g.bond.a[x.h];if(v!=null)a[x.h]=int(v,0,2,0)}g.bond=p.length?{p,a}:null}else g.bond=null;
  const st={};if(g.st&&typeof g.st==='object')for(const id of ids){const s=g.st[id];if(s&&typeof s==='object'){st[id]={};for(const k of ['ok','bad','fx','ex','help','sn'])if(s[k])st[id][k]=int(s[k],0,999,0)}}g.st=st;
  g.mom=(Array.isArray(g.mom)?g.mom:[]).slice(-14).map(m=>({d:int(m&&m.d,1,999,1),t:String(m&&m.t||'').slice(0,160)}));

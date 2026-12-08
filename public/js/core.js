@@ -10,11 +10,11 @@ const maxDay=n=>28;
 const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.max(Math.abs(ax-bx),Math.abs(ay-by))};
 const nbrs=i=>{const[x,y]=xy(i),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if((dx||dy)&&nx>=0&&nx<W&&ny>=0&&ny<H)r.push(at(nx,ny))}return r};
 const shuffle=(a,R=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const hpMax=h=>10+h.stats.str+2*h.lvl;
+const hpMax=h=>10+h.stats.str+2*h.lvl+(typeof talB==='function'?talB(h,'hp'):0);
 // Снаряжение: бонусы дают только надетые вещи, в сумме не больше +3 к характеристике.
 const BCAP=3;
 // выносливость: тратится на усиление карт в бою, восстанавливается только отдыхом
-const staMax=h=>3+(h.stats.agi+bonus(h,'agi')[0]>=3?1:0)+(h.title==='storm'?1:0)+Math.floor(((h.lvl||1)-1)/3);
+const staMax=h=>3+(h.stats.agi+bonus(h,'agi')[0]>=3?1:0)+(h.title==='storm'?1:0)+Math.floor(((h.lvl||1)-1)/3)+(typeof talB==='function'?talB(h,'sta'):0);
 const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
 // вещь «своего» призвания даёт дополнительный бонус (cb)
 const itB=(h,i,s)=>{const it=IT[i];if(!it)return 0;return(it.b?.[s]||0)+(it.cls&&h&&it.cls===h.arch?it.cb?.[s]||0:0)};
@@ -29,8 +29,8 @@ function normHero(h){if(!h||typeof h!=='object')return h;if(!Array.isArray(h.inv
  if(fresh){const pack=h.inv.slice().sort((a,b)=>itemScore(b)-itemScore(a));h.inv=[];for(const id of pack){const sl=IT[id].sl;if(sl&&!h.eq[sl])h.eq[sl]=id;else h.inv.push(id)}}
  return h}
 // Навыки и инициатива
-const skillOf=(h,k)=>((h.sk&&h.sk[k])||0)+(k==='lore'?Math.min(2,h.scars||0):0)+(typeof compSk==='function'&&G&&G.heroes&&G.heroes.includes(h)?compSk(k):0);
-const iniMax=h=>Math.min(5,3+Math.floor(((h.lvl||1)-1)/2));
+const skillOf=(h,k)=>((h.sk&&h.sk[k])||0)+(typeof talB==='function'?talB(h,k):0)+(k==='lore'?Math.min(2,h.scars||0):0)+(typeof compSk==='function'&&G&&G.heroes&&G.heroes.includes(h)?compSk(k):0);
+const iniMax=h=>Math.min(6,3+Math.floor(((h.lvl||1)-1)/2)+(typeof talB==='function'?talB(h,'ini'):0));
 const skNeed=lv=>3*(lv+1);
 function practice(h,k,out){if(!k||!SKN[k])return;h.skx=h.skx||{};h.sk=h.sk||{};if(skillOf(h,k)>=SK_MAX)return;h.skx[k]=(h.skx[k]||0)+1;
  if(h.skx[k]>=skNeed(skillOf(h,k))){h.skx[k]=0;h.sk[k]=skillOf(h,k)+1;out&&out.push({t:'Навык «'+SKN[k]+'» вырос до '+h.sk[k],c:'s'})}}

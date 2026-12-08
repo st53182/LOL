@@ -18,7 +18,7 @@ function repAdd(d,chips){if(!G.rep)G.rep={comp:0,set:0,v31:0};for(const[k,v]of O
 /* ---------- рассудок ---------- */
 // Рассудок тратится на правду, страх и тяжёлые решения. На двух и ниже — тревога: −1 ко всем проверкам.
 // На нуле герой получает шрам тумана навсегда (не больше одного за экспедицию): рассудка меньше, зато +1 к знаниям (до двух) — он видит больше.
-const snMax=h=>Math.max(3,4+h.stats.mind-(h.scars||0));
+const snMax=h=>Math.max(3,4+h.stats.mind-(h.scars||0)+(typeof talB==='function'?talB(h,'sn'):0));
 const snOf=h=>h.sn==null?snMax(h):h.sn;
 const anx=h=>G&&h&&h.sn!=null&&h.sn<=2?1:0;
 const SCARS=['слышит шёпот под землёй','не отбрасывает тени в тумане','помнит чужое детство'];

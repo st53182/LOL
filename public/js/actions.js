@@ -9,6 +9,7 @@ const A={
  del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
  start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G)newGame(ids)},
  len(d){if(LENS[d.v]){UI.len=d.v;LS.set('tk.len',d.v)}},
+ tal(d){talPick(d.id,d.t)},atlas(){UI.sheet={kind:'atlas'}},boon(d){UI.boon=d.v;LS.set('tk.boon',d.v)},comp0(d){UI.comp0=d.v;LS.set('tk.comp0',d.v)},
  diff(d){if(DIFFS[d.v]){UI.diff=d.v;LS.set('tk.diff',d.v)}},
  bond(d){bondAnswer(d.h,d.k)},cover(d){cover(d.h)},
  notif(){if('Notification' in window)Notification.requestPermission().then(()=>render()).catch(()=>{})},

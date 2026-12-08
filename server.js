@@ -70,9 +70,10 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/logout' && req.method === 'POST') { accounts.logout(bearer(req)).then(() => json(res, 200, { ok: true })).catch(() => json(res, 200, { ok: true })); return; }
   if (url.pathname === '/api/me' && req.method === 'GET') {
-    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, heroes: await accounts.heroesGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
+    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, heroes: await accounts.heroesGet(u.id), profile: await accounts.profileGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
     return;
   }
+  if (url.pathname === '/api/profile' && req.method === 'PUT') return bodyRoute(req, res, 160 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.profilePut(u.id, b && b.profile); });
   if (url.pathname === '/api/heroes' && req.method === 'PUT') return bodyRoute(req, res, 900 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.heroesPut(u.id, b && b.heroes); });
   if (url.pathname.startsWith('/api/heroes/') && req.method === 'DELETE') {
     accounts.auth(bearer(req)).then(async u => { if (!u) return json(res, 401, { error: 'Нужно войти.' }); await accounts.heroDel(u.id, decodeURIComponent(url.pathname.slice('/api/heroes/'.length))); json(res, 200, { ok: true }); }).catch(e => json(res, 500, { error: String(e.message || e) }));

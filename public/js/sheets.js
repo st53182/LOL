@@ -6,6 +6,7 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  $('#app').innerHTML=`<div class="home end"><p class="mut">${done?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${done?(E.day<=(E.max||28)?' — уложились в '+(E.max||28)+' дней':' — дольше ориентира в '+(E.max||28)+' дней'):''} · печатей ${E.seals} из ${E.need||3}${E.pages?' · страниц дневника '+E.pages:''}</p>
  <h1>${esc(epi&&epi.title||T[0])}</h1>
  ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
+ ${teaser(E)}
  <p class="small mut">${esc(rw)}</p>
  ${done?'<p><button class="btn" data-a="chshare">Поделиться летописью</button></p>':''}
  ${E.ag&&E.ag.length?`<div class="agend"><h3 class="h3">Тайные цели</h3>${E.ag.map(a=>`<p class="small">${esc(a.name)}: <b>${esc(AG[a.k].n)}</b> — ${esc(AG[a.k].d)} <b class="${a.ok?'okc':'badc'}">${a.ok?'Выполнена: +6 опыта, +3 золота':'Не выполнена'}</b></p>`).join('')}</div>`:''}
@@ -45,6 +46,7 @@ function gearHTML(h,can,useOk,give){
 function curSheet(){if(UI.sheet)return UI.sheet;{const b=bondNext();if(b)return{kind:'bond',p:b}}if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&pgUnseen()!=null)return{kind:'page',p:pgUnseen()};if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&nightUnseen())return{kind:'night'};if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='bond')return bondHTML(S.p);
+ if(S.kind==='atlas')return atlasHTML();
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();
  if(S.kind==='chron')return chronHTML(S.id);
@@ -88,7 +90,7 @@ function sheetHTML(S){
   <p class="small mut">Опыт ${h.xp} из ${h.lvl*10} · ${h.gold} золота · экспедиций ${h.runs}, побед ${h.wins}</p>
   ${h.pts?`<p><b>Свободных очков: ${h.pts}.</b> ${busy?'Распределить можно после экспедиции.':'Нажмите «+», чтобы усилить характеристику.'}</p>`:''}
   <div class="sgrid">${ST.map(s=>`<div class="st"><b>${h.stats[s]}</b><div>${SN[s]}</div>${h.pts&&!busy?`<button class="btn" data-a="pt" data-s="${s}" aria-label="Повысить: ${SN[s]}">+</button>`:''}</div>`).join('')}</div>
-  ${skillsHTML(h,busy)}
+  ${skillsHTML(h,busy)}${talHTML(h,busy)}
   ${(h.kw||[]).length?`<h3 class="h3">История героя</h3><p class="small mut">Кодовые слова, которые герой несёт из прошлых экспедиций. Они открывают особые варианты во встречах.</p><div class="chips">${h.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   <h3 class="h3">Снаряжение</h3>${busy?'<p class="small mut">Герой в экспедиции: переодеться можно в игре, в свой ход.</p>':''}${gearHTML(h,!busy,false)}${deckLine(h)}
   ${lookHTML(h,S)}
