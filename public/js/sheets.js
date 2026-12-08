@@ -7,6 +7,7 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  <h1>${esc(epi&&epi.title||T[0])}</h1>
  ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
  <p class="small mut">${esc(rw)}</p>
+ ${done?'<p><button class="btn" data-a="chshare">Поделиться летописью</button></p>':''}
  ${E.ag&&E.ag.length?`<div class="agend"><h3 class="h3">Тайные цели</h3>${E.ag.map(a=>`<p class="small">${esc(a.name)}: <b>${esc(AG[a.k].n)}</b> — ${esc(AG[a.k].d)} <b class="${a.ok?'okc':'badc'}">${a.ok?'Выполнена: +6 опыта, +3 золота':'Не выполнена'}</b></p>`).join('')}</div>`:''}
  ${E.season?`<div class="agend"><h3 class="h3">Конец сезона ${E.season.s}</h3><p class="small mut">${E.season.h.map(x=>esc(SEASON_T[x])).join(' → ')}</p><p>${esc(E.season.text)}</p><p class="small mut">Следующая экспедиция откроет новый сезон: мир начнётся заново, герои останутся с вами.</p></div>`:E.cmp?`<p class="small mut">Сезон ${E.cmp.s}: сыграно экспедиций ${E.cmp.n} из ${SEASON_N}. Мир запомнит этот исход: ${esc(CAMP_FX[E.res]||'')}</p>`:''}
  ${E.guest?`<div class="guestfin"><p><b>Прогресс не сохранён.</b> Без аккаунта базовые герои после экспедиции остаются прежними. Создайте аккаунт или войдите прямо сейчас — и опыт, золото и находки этой экспедиции сохранятся.</p>${typeof accountHTML==='function'?accountHTML():''}</div>`:''}
@@ -44,6 +45,7 @@ function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&!G.enc&&!
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();
+ if(S.kind==='chron')return chronHTML(S.id);
  if(S.kind==='page')return`<div class="tag">Дневник Халворсена · 1931</div><h2>Страница ${S.p+1} из ${PAGES.length}</h2><p class="diary">${esc(PAGES[S.p])}</p><p class="small mut">Все найденные страницы — в журнале. Правда стоит рассудка: нашедший теряет 1.</p><button class="btn pri" data-a="pgseen" data-k="${S.p}" style="width:100%">Закрыть дневник</button>`;
  if(S.kind==='tev')return tevHTML();
  if(S.kind==='craft')return craftHTML();

@@ -11,9 +11,10 @@ const story = require('./story');
 const portrait = require('./portrait');
 const modules = require('./modules');
 const accounts = require('./accounts');
+const chron = require('./chron');
 accounts.init().catch(() => {});
 portrait.setPersist(accounts.portraitSave);
-const authIp = new Map();
+const authIp = new Map(), chronIp = new Map();
 // номер сборки: им подписываются скрипты и стили, и открытая игра узнаёт об обновлении
 const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12);
 const bearer = req => String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -44,6 +45,12 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === '/api/story' && req.method === 'POST') return storyRoute(req, res);
+  // летопись отряда: сохранить эпилог и открыть его по ссылке
+  if (url.pathname === '/api/chron' && req.method === 'POST') return bodyRoute(req, res, 16 * 1024, (b, ip) => { limitIp(chronIp, ip, 30, 3600e3); return chron.add(b); });
+  if (/^\/c\/[a-f0-9]{10}$/.test(url.pathname) && req.method === 'GET') {
+    chron.get(url.pathname.slice(3)).then(d => { if (!d) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Летопись не найдена'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' }); res.end(chron.page(d)); }).catch(() => { res.writeHead(500); res.end(); });
+    return;
+  }
   // аккаунты и герои
   if (url.pathname === '/api/auth/register' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 20, 3600e3); return accounts.register(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });

@@ -124,3 +124,27 @@ const hazSafe=(h,Z)=>Z.it.some(id=>owned(h,id))||skillOf(h,Z.sk)>=1;
 function hazHint(c){const Z=hazOf(c);if(!Z)return'';const h=act();return hazSafe(h,Z)?' Местность трудная, но у '+h.name+' есть всё нужное.':' Трудная местность: '+Z.it.map(id=>IT[id].n.toLowerCase()).join(', ')+' или навык «'+SKN[Z.sk]+'» — иначе каждый вход стоит '+(-Z.r.hp)+' здоровья'+(Z.r.sn?' и '+(-Z.r.sn)+' рассудка':'')+'.'}
 function hazEnter(h,i){const c=G.cells[i],Z=hazOf(c);if(!Z||hazSafe(h,Z)||['start','camp','gate'].includes(c.t))return false;
  const out=apply(h,Z.r);log(h.name+': '+Z.x);toast(TER[c.tr].n+': '+out.map(x=>x.t).join(', '));if(h.hp<=0){checkDown(h);actDone();return true}return false}
+
+/* ---------- летопись отряда ---------- */
+// Каждая законченная экспедиция оставляет запись у героев отряда (до 12). Запись можно открыть ссылкой /c/<id>.
+const chronKey=(seed,res)=>String(seed)+':'+res;
+function chronEntry(F,seed){const T=END_T[F.res]||END_T.quit,epi=F.epi&&F.epi.text?F.epi:null;
+ return{id:chronKey(seed,F.res),t:epi&&epi.title||T[0],x:epi?epi.text:[T[1],...epiLines(F)].join(' '),res:F.res,days:F.day,season:F.camp?'Сезон '+F.camp.s+', экспедиция '+(F.camp.n+1):'',
+  party:F.heroes.map(h=>({name:h.name,calling:ARCH[h.arch]?ARCH[h.arch].n:''})),d:new Date().toISOString().slice(0,10),sh:null}}
+function cleanChron(a){return(Array.isArray(a)?a:[]).slice(0,12).filter(e=>e&&typeof e==='object').map(e=>({id:String(e.id||'').slice(0,40),t:String(e.t||'').slice(0,80),x:String(e.x||'').slice(0,3000),
+ res:String(e.res||'quit').slice(0,8),days:int(e.days,1,999,1),season:String(e.season||'').slice(0,40),party:(Array.isArray(e.party)?e.party:[]).slice(0,4).map(p=>({name:String(p&&p.name||'').slice(0,18),calling:String(p&&p.calling||'').slice(0,20)})),
+ d:String(e.d||'').slice(0,10),sh:/^[a-f0-9]{10}$/.test(e.sh||'')?e.sh:null}))}
+// новый эпилог от летописца заменяет черновик в записях героев
+function chronUpdate(seed,F){const key=chronKey(seed,F.res);let ch=false;for(const r of roster)for(const e of r.chron||[])if(e.id===key&&F.epi){e.t=F.epi.title||e.t;e.x=F.epi.text;e.sh=null;ch=true}if(ch)saveR()}
+function chronAll(){const m=new Map();for(const r of roster)for(const e of r.chron||[])if(!m.has(e.id))m.set(e.id,e);return[...m.values()].sort((a,b)=>b.d.localeCompare(a.d))}
+function chronHome(){const L=chronAll();if(!L.length)return'';
+ return`<section class="chron"><h2>Летопись отряда</h2><div class="items">${L.slice(0,6).map(e=>`<button class="item opt" data-a="chron" data-id="${esc(e.id)}"><div style="flex:1;text-align:left"><b>${esc(e.t)}</b><div class="small mut">${esc(e.d)} · ${esc(e.party.map(p=>p.name).join(', '))} · дней ${e.days}</div></div></button>`).join('')}</div></section>`}
+function chronHTML(id){const e=chronAll().find(x=>x.id===id);if(!e)return'';
+ return`<div class="tag">Летопись · ${esc(e.season||e.d)}</div><h2>${esc(e.t)}</h2><p class="small mut">${esc(e.party.map(p=>p.name+' ('+p.calling+')').join(', '))} · дней в тумане: ${e.days}</p><p class="epi">${esc(e.x)}</p>
+ <div class="ctl2"><button class="btn pri" data-a="chshare" data-id="${esc(e.id)}">Поделиться ссылкой</button><button class="btn" data-a="close">Закрыть</button></div>`}
+async function chronShare(id,E){let e=id?chronAll().find(x=>x.id===id):null;if(!e&&E)e=chronEntry(E,E.seed);if(!e)return;
+ try{if(!e.sh){const r=await fetch('/api/chron',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)});const j=await r.json();if(!r.ok||!j.id)throw new Error(j.error||'');e.sh=j.id;if(id)saveR()}
+  const url=location.origin+'/c/'+e.sh;
+  if(navigator.share){try{await navigator.share({title:e.t,text:'Летопись экспедиции «Туманный Компас»',url});return}catch(x){if(x&&x.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована: '+url)}catch(x){prompt('Ссылка на летопись:',url)}}
+ catch(x){toast('Не удалось сохранить летопись'+(x.message?': '+x.message:''))}}

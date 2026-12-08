@@ -34,6 +34,7 @@ function renderHome(){
  <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
  ${lenPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
+ ${typeof chronHome==='function'?chronHome():''}
  <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>
  <details class="rules"><summary>Как играть</summary><ul>
  <li>Игроки ходят по очереди. Ход из трёх шагов: 1) событие дня — хорошее, плохое или с выбором, иногда задевает товарища или весь отряд; 2) шаг на одну-две клетки (и по диагонали) или остаться; 3) исследовать клетку, сделать ещё шаг, отдохнуть или закончить ход. Шаг на опасность — засада, бой начинается сразу.</li>
