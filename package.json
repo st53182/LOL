@@ -1,0 +1,16 @@
+{
+  "name": "tumanny-kompas",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Туманный Компас: кооперативное приключение на 1–4 игроков с онлайн-комнатами",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

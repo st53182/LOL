@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Туманный Компас</title>
+<meta name="claude:search" content="Кооперативная настольная игра-приключение для телефона на 1–4 игроков: по очереди на одном устройстве или по сети, каждый на своём телефоне через комнату с кодом. Герои исследуют случайную карту 6 на 8 под туманом: встречи, загадки, раскопки, артефакты, опасности и связанные между собой задания, собирают три печати и открывают Врата. Созданные герои, опыт, золото и предметы сохраняются между экспедициями. Похоже на сюжетные приключенческие настольные игры и рогалики.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a quiet expedition game, atmospheric but legible on a phone
+   IDEA   an explorer's map table at night: tiles of land under drifting fog, brass compass, wax seals
+   PICTURE the 6x8 board itself, terrain fields with drawn markers, hero tokens like painted meeples
+   COLOUR deep sea-ink ground, terrain greens/ochres/slate, coral accent, sea-glass and seal gold
+   TYPE   Alegreya SC for titles, Alegreya Sans for text (both with Cyrillic)
+   LAYOUT phone: top bar, board, dock; laptop: board left, dock right */
+:root{color-scheme:dark;--bg:#0c1317;--panel:#141f25;--panel2:#1c2b33;--line:#2a3d47;--ink:#eef2ea;--mut:#a3b5b1;--coral:#ff6b4a;--sea:#3ad0c0;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow:hidden}
+#app{height:100%;overflow:auto}
+h1,h2,h3,.disp{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+p{margin:.4em 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:9px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
+.btn:hover{border-color:#3f5a66}
+.btn.pri{background:var(--coral);border-color:var(--coral);color:#1d0d07}
+.btn.pri:hover{background:#ff8466}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.warn{border-color:#7a3426;color:#ffb3a1}
+:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* home */
+.home{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.mast{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:center;padding:8px 0 20px}
+.mast h1{font-size:clamp(36px,8vw,52px)}
+.mast p{color:var(--mut);max-width:46ch}
+.rose{width:100%;height:auto}
+.cont{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:#1d3330;border:1px solid #2f5a52;margin-bottom:20px}
+.rhead{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 10px}
+.rhead h2{font-size:28px}
+.roster{display:grid;gap:10px}
+.hc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel);border:2px solid transparent;text-align:left;width:100%}
+.hc.sel{border-color:var(--hc);background:color-mix(in srgb,var(--hc) 10%,var(--panel))}
+.hbtn{background:none;border:0;padding:4px 0;text-align:left;display:block;width:100%;border-radius:8px}
+.chkb{min-width:44px;min-height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+.chkb:disabled{opacity:.35}
+.hc .nm{font-weight:700;font-size:18px}
+.hc .chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.hc.sel .chk{background:var(--hc);border-color:var(--hc);color:#10161a}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--gold);color:#1a1405;margin-left:6px;vertical-align:2px}
+.tok{width:46px;height:46px;flex:none;border-radius:50%;background:var(--hc);display:grid;place-items:center;font-weight:700;font-size:20px;color:#10161a;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),inset 0 3px 0 rgba(255,255,255,.3),0 2px 0 rgba(0,0,0,.45)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.acts .pri{flex:1 1 220px}
+details.rules{background:var(--panel);border-radius:14px;padding:4px 16px;margin-top:8px}
+details.rules summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.rules li{margin:6px 0}
+.note{font-size:14px;color:var(--mut);margin-top:14px}
+/* game */
+.game{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:10px;padding:8px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left))}
+.top .disp{font-size:20px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .btn{min-height:40px;padding:6px 12px}
+.day{white-space:nowrap;font-size:15px}
+.day b{font-size:18px}
+.seals{display:flex;gap:4px}
+.seal{width:16px;height:16px;transform:rotate(45deg);border:2px solid #6b5a2a;border-radius:3px}
+.seal.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(242,193,78,.6)}
+.stage{position:relative;display:grid;place-items:center;padding:4px 8px}
+.board{display:grid;grid-template-columns:repeat(6,var(--cs,52px));grid-auto-rows:var(--cs,52px);gap:3px;padding:6px;background:#071014;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(0,0,0,.4)}
+.cell{position:relative;border:0;border-radius:7px;padding:0;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--tc),#fff 14%),var(--tc) 55%,color-mix(in srgb,var(--tc),#000 28%));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.cell.fog{background:repeating-linear-gradient(135deg,#16222a 0 5px,#121c22 5px 10px);box-shadow:inset 0 0 0 1px #1c2a32}
+.em{width:60%;aspect-ratio:1;border-radius:50%;background:rgba(6,12,15,.55);display:grid;place-items:center;color:var(--ic,#fff)}
+.em svg{width:66%;height:66%}
+.cell.done .em{opacity:.38}
+.cell.gate .em{background:rgba(242,193,78,.22);box-shadow:0 0 0 2px var(--gold)}
+.cell.reach{box-shadow:inset 0 0 0 3px var(--ac),0 0 12px color-mix(in srgb,var(--ac) 50%,transparent)}
+.cell.reach::after{content:"";position:absolute;inset:0;border-radius:7px;background:var(--ac);opacity:.14;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.02}}
+.qb{position:absolute;top:2px;left:2px;font:700 12px/1 "Alegreya Sans",sans-serif;padding:3px 5px;border-radius:5px;background:var(--qc);color:#14110a}
+.toks{position:absolute;right:2px;bottom:2px;display:flex}
+.tk{width:calc(var(--cs,52px)*.38);height:calc(var(--cs,52px)*.38);border-radius:50%;background:var(--hc);border:2px solid #071014;margin-left:calc(var(--cs,52px)*-.12);display:grid;place-items:center;font:700 calc(var(--cs,52px)*.2)/1 "Alegreya Sans",sans-serif;color:#10161a}
+.tk.on{outline:2px solid #fff;outline-offset:0;z-index:1}
+.dock{background:var(--panel);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:8px}
+.who{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.who .nm{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .nm span{font-weight:400;color:var(--mut);font-size:15px}
+.hp{height:8px;border-radius:9px;background:#2b1c1a;overflow:hidden;margin:4px 0 2px}
+.hp i{display:block;height:100%;background:linear-gradient(90deg,#e2553a,#ff8a5c);border-radius:9px}
+.gold{white-space:nowrap;font-weight:700;color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px}
+.st{background:var(--panel2);border-radius:10px;padding:4px 6px;text-align:center;line-height:1.15}
+.st b{font-size:18px}
+.st sup{color:var(--sea);font-weight:700;font-size:13px}
+.st div{font-size:13px;color:var(--mut)}
+.stats .btn{min-height:0;padding:4px 12px;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.party{display:flex;gap:6px;margin-left:auto}
+.party .tok{width:34px;height:34px;font-size:15px;position:relative}
+.party .tok i{position:absolute;left:3px;right:3px;bottom:-5px;height:4px;border-radius:3px;background:#2b1c1a;overflow:hidden}
+.party .tok i b{display:block;height:100%;background:#ff7a55}
+.log{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+.log li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log li:first-child{color:var(--ink)}
+.log li:nth-child(n+2){display:none}
+@media(min-width:900px){
+.game{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1}
+.dock{border-top:0;border-left:1px solid var(--line);align-content:start;overflow:auto;padding:18px}
+.log li{white-space:normal}
+.log li:nth-child(n+2){display:list-item;border-top:1px solid var(--line);padding-top:6px;margin-top:6px}
+}
+.net{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.net h2{font-size:28px}
+.netrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.join{display:flex;gap:8px;flex:1 1 240px}
+.join input{width:auto;flex:1;min-width:0;letter-spacing:.2em;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.code{font:700 clamp(56px,16vw,84px)/1 "Alegreya SC",Georgia,serif;letter-spacing:.08em;color:var(--gold);margin:4px 0 12px}
+.badge.h{background:var(--sea);color:#06201c}
+.live{color:#7ff0d4;font-weight:700}
+.h3{font-size:22px;margin:20px 0 8px}
+.wait{display:flex;gap:14px;align-items:center;padding:18px;border-radius:14px;background:var(--panel);margin:12px 0}
+.spin{width:28px;height:28px;flex:none;border-radius:50%;border:3px solid var(--line);border-top-color:var(--sea);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.netbar{padding:8px 12px;border-radius:10px;background:#4d2219;color:#ffd2c6;font-weight:700;font-size:15px}
+.waitline{font-weight:700;color:var(--mut);flex:1 1 160px}
+.party .tok.off{opacity:.4}
+.party .tok.me{outline:2px solid #fff}
+/* sheet */
+#sheet{position:fixed;inset:0;display:none;background:rgba(3,7,9,.62);align-items:flex-end;justify-content:center;z-index:5}
+#sheet.on{display:flex}
+.sh{width:min(560px,100%);max-height:90%;overflow:auto;background:var(--panel);border-radius:20px 20px 0 0;padding:20px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border-top:4px solid var(--tg,var(--sea))}
+@media(min-width:700px){#sheet{align-items:center}.sh{border-radius:20px;border:1px solid var(--line);border-top:4px solid var(--tg,var(--sea))}}
+.sh h2{font-size:32px;margin:4px 0 8px}
+.tag{font-size:14px;font-weight:700;color:var(--tg,var(--sea))}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.opt:hover:not(:disabled){border-color:var(--tg,var(--sea))}
+.opt:disabled{opacity:.4;cursor:default}
+.opt .ch{font-size:14px;color:var(--mut);white-space:nowrap;text-align:right}
+.opt .ch b{color:var(--ink)}
+.roll{display:flex;gap:14px;align-items:center;margin:14px 0 6px}
+.die{width:64px;height:64px;flex:none;border-radius:14px;background:#f3eee0;color:#14191c;display:grid;place-items:center;font:700 34px "Alegreya SC",serif;box-shadow:inset 0 -5px 0 #cfc6ad;animation:roll .55s cubic-bezier(.3,1.4,.6,1)}
+@keyframes roll{from{transform:rotate(-220deg) scale(.5)}to{transform:none}}
+.ok{color:#7ff0d4;font-weight:700;font-size:20px}
+.bad{color:#ff9b82;font-weight:700;font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.chip{padding:4px 10px;border-radius:99px;background:var(--panel2);font-size:14px;font-weight:500}
+.chip.g{background:#1d4a40;color:#c4f7e8}
+.chip.b{background:#4d2219;color:#ffd2c6}
+.chip.s{background:var(--gold);color:#1a1405;font-weight:700}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-weight:700;font-size:15px}
+input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid #3a525e;background:#0f191e;color:var(--ink);width:100%}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pk{text-align:left;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);min-height:44px}
+.pk.on{border-color:var(--coral);background:#2b211f}
+.pk b{display:block}
+.pk span{font-size:14px;color:var(--mut)}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;background:var(--hc)}
+.sw.on{border-color:#fff}
+.items{display:grid;gap:6px;margin:8px 0}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--panel2)}
+.item.r{box-shadow:inset 3px 0 0 #b48cff}
+.item .btn{min-height:36px;padding:4px 12px}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.sgrid .st b{font-size:22px}
+.sgrid .btn{min-height:32px;padding:2px 0;width:100%;margin-top:4px}
+.end h1{font-size:clamp(40px,9vw,60px);margin:10px 0}
+.sum{display:grid;gap:10px;margin:18px 0}
+.sum .hc{grid-template-columns:auto minmax(0,1fr)}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-140%);background:#f3eee0;color:#14191c;font-weight:700;padding:10px 18px;border-radius:99px;z-index:9;transition:transform .25s;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#toast.on{transform:translate(-50%,0)}
+@media(max-width:600px){.mast{grid-template-columns:minmax(0,1fr) 96px}.sh h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-dialog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v10h-9l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></symbol>
+<symbol id="i-riddle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></symbol>
+<symbol id="i-dig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10l6-6M17 3l4 4"/><path d="M14 10l-2-2-7 7a3 3 0 0 0 4 4l7-7z"/></symbol>
+<symbol id="i-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M10 4l-2 5 4 11 4-11-2-5"/></symbol>
+<symbol id="i-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4l11 11M20 4L9 15M13 17l4-4M7 13l4 4M4 20l3-3M20 20l-3-3"/></symbol>
+<symbol id="i-event" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6-4.5-4.1 6-.7z"/></symbol>
+<symbol id="i-camp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 5 6 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/><path d="M4 21l16-3M4 18l16 3"/></symbol>
+<symbol id="i-start" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 4h12l-3 4 3 4H6"/></symbol>
+<symbol id="i-gate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21V11a8 8 0 0 1 16 0v10M9 21v-7a3 3 0 0 1 6 0v7M2 21h20"/></symbol>
+<symbol id="i-quest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 8v5"/><circle cx="12" cy="16.3" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</defs>
+</svg>
+<div id="app"></div>
+<div id="sheet"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const KR='tk.roster.v1',KG='tk.game.v1',W=6,H=8,QL=['А','Б','В'];
+const ST=['str','agi','mind','cha'],SN={str:'Сила',agi:'Ловкость',mind:'Разум',cha:'Обаяние'},SS={str:'Сила',agi:'Ловк.',mind:'Разум',cha:'Обаян.'};
+const ARCH={
+ blade:{n:'Клинок',d:'Прорубает путь там, где другие ищут обход.',s:{str:3,agi:2,mind:1,cha:1}},
+ ranger:{n:'Следопыт',d:'Видит тропы в траве и слышит шаги за холмом.',s:{str:1,agi:3,mind:2,cha:1}},
+ seer:{n:'Звездочёт',d:'Читает руны, карты и небо.',s:{str:1,agi:1,mind:3,cha:2}},
+ bard:{n:'Сказитель',d:'Договорится с троллем и перепоёт сирену.',s:{str:1,agi:2,mind:1,cha:3}}};
+const COLORS=['#ff6b4a','#3ad0c0','#f2c14e','#b48cff'];
+const NAMES=['Ярина','Тихон','Велимира','Остап','Злата','Радомир','Ива','Гордей'];
+const IT={
+ compass:{n:'Латунный компас',b:{mind:1}},rope:{n:'Плетёная верёвка',b:{agi:1}},fang:{n:'Амулет из клыка',b:{str:1}},flute:{n:'Костяная флейта',b:{cha:1}},
+ lantern:{n:'Фонарь светлячков',b:{mind:1}},boots:{n:'Сапоги болотника',b:{agi:1}},gauntlet:{n:'Кованая перчатка',b:{str:1}},ring:{n:'Медное кольцо',b:{cha:1}},
+ potion:{n:'Целебный отвар',use:4},berries:{n:'Сушёные ягоды',use:2},
+ mirror:{n:'Осколок небесного зеркала',b:{mind:2},r:1},windblade:{n:'Клинок шепчущего ветра',b:{str:2},r:1},owlcloak:{n:'Плащ сумеречной совы',b:{agi:2},r:1},
+ crown:{n:'Корона тихого короля',b:{cha:2},r:1},heart:{n:'Сердце колосса',b:{str:1,mind:1},r:1},feather:{n:'Перо странствующей звезды',b:{agi:1,cha:1},r:1},
+ north:{n:'Компас утраченного севера',b:{mind:1,agi:1},r:1},selfmap:{n:'Карта, что рисует себя',b:{mind:1},r:1,fx:'в начале экспедиции открывает 4 клетки'}};
+const COMMON=['compass','rope','fang','flute','lantern','boots','gauntlet','ring','potion','berries'];
+const RARE=Object.keys(IT).filter(k=>IT[k].r);
+const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'}];
+const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Артефакт','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Святилище','i-camp','#ffb36b'],start:['Лагерь экспедиции','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
+const O=(l,s,dc,wx,wr,fx,fr,cost)=>({l,s,dc,win:{x:wx,r:wr||{}},fail:{x:fx||'',r:fr||{}},cost:cost||0});
+const DLG=[
+ {t:'Слепой лодочник',x:'Старик сидит в лодке посреди сухой травы и просит рассказать, какие сегодня звёзды.',o:[
+  O('Описать созвездия','mind',7,'«Значит, север всё там же», — кивает он и отдаёт вам свой компас.',{xp:3,item:'compass'},'Старик хмурится: таких звёзд не бывает.',{}),
+  O('Сочинить историю о звёздах','cha',6,'Лодочник смеётся до слёз и рассказывает, где в округе тропы.',{xp:2,reveal:3},'История выходит скучной. Старик засыпает.',{})]},
+ {t:'Торговка грибами',x:'Женщина в шляпе из гриба раскладывает склянки на пне. «Отвар — три монеты. Или удиви меня».',o:[
+  O('Купить отвар — 3 золота',null,0,'Склянка тёплая и пахнет мятой.',{item:'potion'},'',{},3),
+  O('Поторговаться','cha',7,'Она фыркает, но отдаёт отвар даром — за дерзость.',{xp:1,item:'potion'},'«Ступай, ступай». Вы уходите ни с чем.',{})]},
+ {t:'Отшельник у костра',x:'Человек в плаще из мха варит что-то, пахнущее железом. Он готов спорить о природе тумана с любым.',o:[
+  O('Спорить о тумане','mind',8,'Он признаёт поражение и отдаёт реликвию, которую хранил под котлом сорок лет.',{xp:4,item:'r'},'Его доводы стройнее. Вы уходите с головной болью.',{hp:-1}),
+  O('Разделить с ним ужин','cha',6,'Похлёбка странная, но силы возвращаются.',{xp:2,hp:3},'Похлёбка оказывается слишком странной.',{hp:-1})]},
+ {t:'Рыцарь без доспехов',x:'Рыцарь в одной рубахе загораживает мост. «Мои латы украли, но честь при мне. Сразимся?»',o:[
+  O('Принять поединок','str',8,'Вы побеждаете. Рыцарь со смехом отдаёт последнее, что у него осталось.',{xp:4,item:'gauntlet'},'Он не зря носил латы. Синяки будут долго.',{hp:-2}),
+  O('Расспросить о дороге','cha',7,'Рыцарь чертит на земле путь через туман.',{xp:2,reveal:4},'Он слишком горд, чтобы помогать.',{})]},
+ {t:'Девочка с совой',x:'Девочка плачет: её сова улетела в кусты и не отзывается.',o:[
+  O('Догнать сову','agi',6,'Сова у вас на руке. Девочка дарит вам медное кольцо.',{xp:2,item:'ring'},'Сова ловчее вас. Вы в колючках.',{hp:-1}),
+  O('Найти по перьям','mind',7,'Вы находите сову по пёрышкам на ветках. Девочка дарит вам кольцо.',{xp:2,item:'ring'},'Следы обрываются у ручья.',{})]},
+ {t:'Сборщик пошлины',x:'Тощий человек с печатью на шее требует две монеты «за проход по туману».',o:[
+  O('Заплатить — 2 золота',null,0,'Он ставит оттиск вам на ладонь и исчезает.',{xp:1},'',{},2),
+  O('Притвориться ревизором','cha',8,'Он бледнеет и сам платит вам «штраф».',{xp:2,gold:3},'Он не верит и зовёт друзей.',{hp:-2,gold:-1}),
+  O('Пригрозить','str',7,'Он убегает, роняя кошель.',{xp:2,gold:2},'Его друзья тоже умеют грозить.',{hp:-2})]},
+ {t:'Говорящий ворон',x:'Ворон на сухом дереве: «Сыграем в слова. Выиграешь — покажу дорогу».',o:[
+  O('Сыграть в слова','mind',7,'Ворон доволен и облетает округу, показывая тропы.',{xp:2,reveal:5},'«Карр!» Вам вслед летит шишка.',{hp:-1}),
+  O('Выхватить перо из хвоста','agi',8,'Перо у вас. Ворон ругается, а из пера выходит отличная дудочка.',{xp:2,item:'flute'},'Ворон уворачивается и хохочет.',{})]},
+ {t:'Бродячие музыканты',x:'Трое с лютнями греются у телеги и зовут подпеть.',o:[
+  O('Спеть с ними','cha',6,'Песня согревает кости. Музыканты угощают ягодами.',{xp:2,hp:2,item:'berries'},'Вы фальшивите. Музыканты вежливо молчат.',{}),
+  O('Отбивать ритм ложками','agi',7,'Музыканты в восторге и делятся монетами.',{xp:2,gold:3},'Ложки разлетаются в стороны.',{})]},
+ {t:'Игрок в напёрстки',x:'Человек в шляпе с пером двигает три напёрстка. «Ставка — две монеты».',o:[
+  O('Сыграть — 2 золота','agi',7,'Вы следите за руками и выигрываете.',{xp:1,gold:6},'Горошины не оказалось ни под одним.',{},2),
+  O('Разгадать его трюк','mind',8,'Вы шёпотом объясняете ему фокус. Он платит за молчание сапогами.',{xp:3,item:'boots'},'Трюк остаётся тайной.',{})]},
+ {t:'Дух смотрительницы',x:'Полупрозрачная старушка поливает несуществующие цветы. Ей одиноко уже триста лет.',o:[
+  O('Выслушать её историю','cha',7,'Она улыбается впервые за века и оставляет вам свою реликвию.',{xp:3,item:'r'},'Вы зеваете, и она обиженно тает.',{}),
+  O('Понять, что её держит','mind',8,'Вы находите забытое письмо. Дух уходит с миром, а письмо оказывается картой.',{xp:4,reveal:4,item:'r'},'Загадка слишком стара.',{hp:-1})]}];
+const ASK=['Каменная голова в стене','Лиса в очках','Надпись на арке','Барсук-сфинкс'];
+const RID=[
+ {q:'Без рук, без ног, а ворота отворяет.',a:['Ветер','Ключ','Вода']},{q:'Чем больше из неё берёшь, тем больше она становится.',a:['Яма','Тень','Река']},
+ {q:'Не огонь, а жжётся.',a:['Крапива','Перо','Камень']},{q:'Его можно сломать, даже не коснувшись.',a:['Обещание','Стекло','Ветка']},
+ {q:'Всегда идёт, но никогда не приходит.',a:['Завтра','Река','Путник']},{q:'Сто одёжек — и все без застёжек.',a:['Капуста','Книга','Сундук']},
+ {q:'Чем больше сохнет, тем мокрее становится.',a:['Полотенце','Солнце','Песок']},{q:'Принадлежит тебе, а пользуются им другие.',a:['Имя','Дом','Тень']},
+ {q:'Одноглазая старушка узоры вышивает.',a:['Игла','Сова','Луна']},{q:'Летит — молчит, лежит — молчит, умрёт — тогда заревёт.',a:['Снег','Птица','Лист']}];
+const DIG=[
+ {t:'Курган с черепками',x:'Под дёрном — битая посуда, а глубже звякает металл.'},{t:'Обвалившаяся шахта',x:'Из штольни тянет холодом. На стенах — следы старых кирок.'},
+ {t:'Затопленный подвал',x:'Ступени уходят в чёрную воду. На дне что-то блестит.'},{t:'Кости древнего зверя',x:'Из земли торчит огромный хребет, а между рёбер — чей-то тайник.'},
+ {t:'Колонна в песке',x:'Над дюной — верхушка колонны с полустёртыми знаками.'},{t:'Старое кострище',x:'Здесь стояли лагерем. Под пеплом — плоские камни.'}];
+const ART=[
+ {t:'Алтарь в корнях',x:'Корни старого дуба сжимают каменный ларец с рунами.',o:[['Прочитать руны','mind',8],['Выдернуть ларец рывком','agi',8]]},
+ {t:'Статуя с сомкнутыми ладонями',x:'В ладонях статуи что-то светится.',o:[['Поклониться и попросить','cha',8],['Разжать каменные пальцы','str',9]]},
+ {t:'Сундук на дне колодца',x:'Цепь уходит вниз, на конце — сундук, обросший тиной.',o:[['Спуститься по стенкам','agi',7],['Вытянуть цепь','str',8]]},
+ {t:'Ковчег в светящемся мхе',x:'Мох вспыхивает там, где к нему прикасаются. Под ним — ковчег.',o:[['Понять узор свечения','mind',7],['Уговорить мох расступиться','cha',8]]},
+ {t:'Гнездо медной птицы',x:'Механическая птица высиживает что-то драгоценное.',o:[['Подменить вещь камнем','agi',8],['Насвистеть ей колыбельную','cha',7]]},
+ {t:'Застывший рыцарь',x:'Каменный рыцарь держит в руке вовсе не каменный предмет.',o:[['Сдвинуть каменную руку','str',8],['Найти слово-ключ на щите','mind',8]]}];
+const DNG=[
+ {t:'Туманные волки',x:'Из тумана выходят волки, сотканные из тумана. Глаза — как фонари.',o:[['Отбиться','str',8],['Обойти по камням','agi',7],['Напугать огнём и криком','cha',9]],xp:3,g:2,d:2},
+ {t:'Тролль на мосту',x:'Тролль требует плату — или поединок.',o:[['Сразиться','str',9],['Заговорить ему зубы','cha',7],['Проскочить под мостом','agi',8]],xp:4,g:3,d:3},
+ {t:'Рой стеклянных ос',x:'Над поляной звенят осы из стекла.',o:[['Проскочить','agi',7],['Найти и закрыть гнездо','mind',8]],xp:3,g:1,d:2},
+ {t:'Болотный огонёк',x:'Огонёк зовёт в трясину. Шаг не туда — и по пояс в иле.',o:[['Не поддаться зову','mind',7],['Прыгать по кочкам','agi',8]],xp:3,g:1,d:2},
+ {t:'Разбойники в овраге',x:'Пятеро в масках преграждают тропу.',o:[['Дать бой','str',8],['Убедить, что вы с ними','cha',8],['Уйти по склону','agi',7]],xp:3,g:3,d:2},
+ {t:'Зыбучие пески',x:'Земля под ногами начинает течь.',o:[['Выбраться рывком','str',7],['Лечь и ползти, как учили','mind',7]],xp:2,g:0,d:2},
+ {t:'Голем-страж',x:'Каменный голем просыпается от ваших шагов.',o:[['Ударить в трещину','str',9],['Назвать пароль с его груди','mind',8]],xp:4,g:2,d:3},
+ {t:'Гроза над холмами',x:'Молнии бьют в одинокие деревья вокруг.',o:[['Бежать к укрытию','agi',7],['Рассчитать, где безопасно','mind',7]],xp:2,g:1,d:2}];
+const EVT=[
+ {t:'Звездопад',x:'Небо осыпается искрами, и туман на миг редеет.',o:[O('Запомнить местность',null,0,'Вы видите округу как на ладони.',{xp:1,reveal:6})]},
+ {t:'Брошенная телега',x:'Колесо сломано, но в ящиках что-то осталось.',o:[O('Взять кошель',null,0,'В кошеле три монеты.',{gold:3}),O('Взять склянку',null,0,'Целебный отвар уцелел.',{item:'potion'})]},
+ {t:'Целебный родник',x:'Вода светится голубым и пахнет снегом.',o:[O('Напиться',null,0,'Раны затягиваются.',{xp:1,full:1})]},
+ {t:'Ядовитый туман',x:'Из низины ползёт жёлтая дымка.',o:[O('Задержать дыхание и бежать','agi',6,'Вы проскакиваете.',{xp:2},'Вы надышались, кашель не отпускает.',{hp:-2}),O('Намочить платок и идти медленно','mind',6,'Мудро. Вы проходите без вреда.',{xp:2},'Платок не помог.',{hp:-2})]},
+ {t:'Указатель на перекрёстке',x:'Три стрелки, на каждой — полустёртое имя.',o:[O('Прочитать надписи','mind',6,'Стрелки указывают на важные места.',{xp:2,reveal:4},'Надписи не разобрать.',{})]},
+ {t:'Знак предков',x:'На камне — отпечаток ладони. Ваша ладонь совпадает.',o:[O('Приложить руку',null,0,'Вы слышите голоса тех, кто шёл здесь раньше.',{xp:3})]},
+ {t:'Ночная буря',x:'Ветер срывает плащи и гасит огонь.',o:[O('Укрыться под скалой','mind',6,'Вы пережидаете бурю в тепле.',{xp:1},'Буря находит вас и под скалой.',{hp:-2}),O('Идти сквозь бурю','str',7,'Вы прорываетесь и выходите закалённым.',{xp:3},'Ветер бросает вас на камни.',{hp:-3})]},
+ {t:'Ярмарка кочевников',x:'Пёстрые шатры появились из ниоткуда.',o:[O('Купить амулет — 4 золота',null,0,'Амулет из клыка — на удачу и силу.',{item:'fang'},'',{},4),O('Купить ягоды — 1 золото',null,0,'Кулёк сушёных ягод.',{item:'berries'},'',{},1)]}];
+const QT=[
+ {n:'Потерянный картограф',c:'#f2c14e',g:{t:'Ученица картографа',x:'Девушка с пятнами чернил на пальцах: её учитель ушёл за край карты и не вернулся. Найдите его лагерь.'},
+  st:[{t:'Брошенный лагерь картографа',x:'Палатка порвана, но внутри сундучок с дневником. Замок проржавел, вокруг шуршат змеи.',o:[['Вскрыть замок','agi',7],['Разгадать шифр замка','mind',7]],w:'Дневник у вас. Внутри — набросок печати Врат.',f:'Змея кусает за руку. Придётся попробовать ещё раз.',fr:{hp:-2}}],
+  back:'Ученица листает дневник: учитель жив и ушёл на восток. Она отдаёт вам печать, спрятанную между страниц.',r:{xp:5,gold:3}},
+ {n:'Звери без сна',c:'#ff9e7a',g:{t:'Пастух без стада',x:'Его овец разогнали звери, которые не спят третьи сутки. Что-то в их логове не даёт им уснуть.'},
+  st:[{t:'Логово бессонных зверей',x:'В пещере мерцает камень, и звери мечутся вокруг него.',o:[['Прогнать зверей','str',8],['Спеть колыбельную','cha',8],['Подкрасться и забрать камень','agi',8]],w:'Камень у вас, и звери тут же засыпают.',f:'Звери замечают вас. Отступайте и пробуйте снова.',fr:{hp:-2}}],
+  back:'Пастух разбивает камень — внутри печать Врат. «Забирайте, мне хватит и овец».',r:{xp:5,gold:2}},
+ {n:'Песнь камня',c:'#8fe3d4',noBack:1,g:{t:'Каменный страж',x:'Голова в скале говорит: «Мой брат-камень замолчал. Спой ему — и он отдаст то, что хранит».'},
+  st:[{t:'Поющий камень',x:'Камень в отверстиях, как флейта. Ветер гудит в нём фальшиво.',o:[['Спеть в тон ветру','cha',7],['Подобрать ноты, прикрывая отверстия','mind',8]],w:'Камень подхватывает мелодию и раскрывается.',f:'Камень визжит так, что звенит в ушах.',fr:{hp:-1}}],
+  back:'В сердцевине камня лежит печать Врат.',r:{xp:5}},
+ {n:'Долг контрабандистки',c:'#e0a8ff',g:{t:'Контрабандистка Ила',x:'«Спрятала добычу под дубом с тремя стволами и потеряла карту. Найдёте — поделюсь честно».'},
+  st:[{t:'Тайник под трёхствольным дубом',x:'Корни переплелись поверх тайника, а на коре — зарубки.',o:[['Копать между корней','str',7],['Найти тайник по зарубкам','mind',7]],w:'Тяжёлый мешок у вас.',f:'Корни не поддаются, вы сбиваете руки.',fr:{hp:-1}}],
+  back:'Ила высыпает добычу: среди монет — печать Врат. «Мне она ни к чему».',r:{xp:4,gold:5}},
+ {n:'Затонувший колокол',c:'#7fb8ff',noBack:1,g:{t:'Рыбак без лодки',x:'«В озере звонит колокол затонувшей часовни. Достаньте его язык и повесьте на место — и туман отступит».'},
+  st:[{t:'Тёмное озеро',x:'Под водой видна колокольня. Язык колокола лежит на дне.',o:[['Нырнуть','agi',8],['Вытянуть цепью','str',8]],w:'Язык колокола у вас.',f:'Холодная вода выталкивает вас на берег.',fr:{hp:-1}},
+      {t:'Часовня на холме',x:'Пустая колокольня. Крепление для языка проржавело.',o:[['Починить крепление','mind',7],['Звонить, читая старую молитву','cha',6]],w:'Звон катится над холмами, и туман редеет.',f:'Крепление ломается снова.',fr:{hp:-1}}],
+  back:'Под колоколом лежит печать Врат.',r:{xp:6}}];
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const xy=i=>[i%W,Math.floor(i/W)],at=(x,y)=>y*W+x;
+const maxDay=n=>n===1?28:22;
+const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.max(Math.abs(ax-bx),Math.abs(ay-by))};
+const nbrs=i=>{const[x,y]=xy(i),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if((dx||dy)&&nx>=0&&nx<W&&ny>=0&&ny<H)r.push(at(nx,ny))}return r};
+const shuffle=(a,R=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hpMax=h=>6+h.stats.str+h.lvl;
+const bonus=(h,s)=>{let b=0,n='';for(const i of h.inv){const v=IT[i]?.b?.[s]||0;if(v>b){b=v;n=IT[i].n}}return[b,n]};
+const chance=(h,s,dc)=>Math.max(0,Math.min(6,7-(dc-h.stats[s]-bonus(h,s)[0])))/6;
+
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let roster=LS.get(KR,null);
+function mkHero(name,arch,ci,free){const s={...ARCH[arch].s};if(free)s[free]++;return{id:'h'+rid(),name,arch,color:COLORS[ci],stats:s,lvl:1,xp:0,pts:0,gold:3,inv:[],runs:0,wins:0}}
+if(!roster){const a=mkHero('Мира','ranger',1,'mind'),b=mkHero('Борислав','blade',0,'str');a.inv=['rope','potion'];b.inv=['gauntlet'];a.sample=b.sample=1;roster=[a,b]}
+const saveR=()=>LS.set(KR,roster);
+saveR();
+const fixG=g=>{if(g&&!g.maxDay)g.maxDay=maxDay(g.heroes.length);return g};
+
+/* ---------- network ---------- */
+const NET_OK=/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.ai$|claudeusercontent\.com$/.test(location.hostname);
+const NET={ws:null,pid:LS.get('tk.pid',null),room:null,online:[],status:'off',code:null,want:null,retry:0,timer:null};
+if(!NET.pid){NET.pid='p'+rid();LS.set('tk.pid',NET.pid)}
+let UI={scr:'home',mode:'local',sel:roster.slice(0,2).map(h=>h.id),sheet:null,myHero:LS.get('tk.myhero',null),codeDraft:'',hideEnc:null,finSeen:null};
+let G=fixG(LS.get(KG,null));
+if(G)UI.scr='game';
+const online=()=>UI.mode==='online';
+const localGame=()=>online()?fixG(LS.get(KG,null)):G;
+const act=()=>G.heroes[G.turn];
+const connected=()=>NET.status==='ok'&&!!NET.room;
+const myTurn=()=>!online()||(connected()&&act().pid===NET.pid);
+const isHost=()=>online()&&NET.room&&NET.room.host===NET.pid;
+const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),runs:h.runs,wins:h.wins});
+const myHero=()=>roster.find(h=>h.id===UI.myHero)||roster.find(h=>UI.sel.includes(h.id))||roster[0];
+function saveSnap(){if(NET.room)LS.set('tk.snap',NET.room)}
+function commit(start){
+ if(!online()){G?LS.set(KG,G):LS.del(KG);return}
+ if(!NET.room||!G)return;
+ NET.room.G=G;
+ if(NET.ws&&NET.ws.readyState===1){NET.ws.send(JSON.stringify({t:'state',v:NET.room.v,G,start:!!start}));NET.room.v++}
+ saveSnap()}
+function wsSend(m){if(NET.ws&&NET.ws.readyState===1){NET.ws.send(JSON.stringify(m));return true}return false}
+function joinMsg(code){const s=LS.get('tk.snap',null),h=myHero();return{t:'join',code,pid:NET.pid,hero:h?strip(h):null,snap:s&&s.code===code?s:null}}
+function connect(){
+ if(!NET_OK||(NET.ws&&NET.ws.readyState<2))return;
+ NET.status=NET.retry?'retry':'connecting';
+ let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)}catch(e){NET.status='off';return}
+ NET.ws=ws;
+ ws.onopen=()=>{NET.status='ok';NET.retry=0;if(NET.want){ws.send(JSON.stringify(NET.want));NET.want=null}else if(NET.code)ws.send(JSON.stringify(joinMsg(NET.code)));render()};
+ ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}onMsg(m)};
+ ws.onclose=()=>{if(NET.ws!==ws)return;NET.ws=null;
+  if(NET.code||NET.want){NET.status='retry';clearTimeout(NET.timer);NET.timer=setTimeout(connect,Math.min(8000,800*2**NET.retry++))}else NET.status='off';
+  if(online())render()};
+}
+setInterval(()=>wsSend({t:'ping'}),25000);
+function goOnline(want){if(!NET_OK){toast('Игра по сети работает на сайте игры');return}
+ const h=myHero();if(!h){toast('Сначала создайте героя');return}
+ UI.mode='online';UI.scr='room';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;
+ if(want){NET.want=want;if(NET.ws&&NET.ws.readyState===1){NET.ws.send(JSON.stringify(want));NET.want=null}else connect()}else connect();
+ render()}
+function leftRoom(why){NET.room=null;NET.code=null;NET.want=null;LS.del('tk.net');LS.del('tk.snap');
+ if(online()){UI.mode='local';G=fixG(LS.get(KG,null));UI.scr='home';UI.sheet=null}
+ if(why)toast(why);render()}
+function onMsg(m){
+ if(m.t==='room'){
+  const wasMine=online()&&G&&!G.fin&&connected()&&act().pid===NET.pid,hadGame=NET.room&&NET.room.G&&!NET.room.G.fin;
+  NET.room=cleanRoom(m.room);if(!NET.room)return;NET.online=m.online||[];NET.code=m.room.code;LS.set('tk.net',{code:NET.code});saveSnap();
+  if(!online())return;
+  G=NET.room.G;
+  if(m.conflict)toast('Ход другого игрока пришёл раньше. Карта обновлена.');
+  if(G&&G.fin){if(UI.finSeen!==G.seed){handleFin();return}}
+  else if(G&&!hadGame&&(UI.scr==='room'||UI.scr==='end')){UI.scr='game';UI.end=null;UI.sheet=null;toast('Хозяин начал новую экспедицию')}
+  if(G&&!G.fin&&act().pid===NET.pid&&!wasMine&&UI.scr==='game'){toast('Ваш ход!');navigator.vibrate?.(60)}
+  if(!G&&UI.scr==='game')UI.scr='room';
+  render();return}
+ if(m.t==='online'){NET.online=m.online||[];if(online()&&!UI.sheet)render();return}
+ if(m.t==='ack'){if(NET.room)NET.room.v=m.v;saveSnap();return}
+ if(m.t==='error'){toast(m.why||'Ошибка сервера');if(m.op==='join'||m.op==='create'){if(!NET.room||NET.room.code!==NET.code||m.op==='create')leftRoom()}return}
+ if(m.t==='left'){leftRoom();return}
+ if(m.t==='kicked'){leftRoom(m.why);return}
+}
+
+/* ---------- game ---------- */
+function log(t){G.log.unshift(t);G.log.length=Math.min(G.log.length,30)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function genMap(seed){
+ const R=mulberry(seed),ri=n=>Math.floor(R()*n);
+ const tt=shuffle(TER.map((_,i)=>i),R),pts=Array.from({length:8},(_,k)=>({x:R()*W,y:R()*H,t:tt[k%tt.length]}));
+ const cells=[];
+ for(let i=0;i<W*H;i++){const[x,y]=xy(i);let b=0,bd=1e9;pts.forEach((p,k)=>{const d=(p.x-x-.5)**2+(p.y-y-.5)**2;if(d<bd){bd=d;b=k}});cells.push({tr:pts[b].t,t:null,k:0,rev:false,done:false})}
+ const start=at(ri(W),H-1),gate=at(ri(W),0);
+ Object.assign(cells[start],{t:'start',done:true,rev:true});Object.assign(cells[gate],{t:'gate',rev:true});
+ const free=()=>cells.map((c,i)=>c.t?-1:i).filter(i=>i>=0);
+ const quests=shuffle(QT.map((_,i)=>i),R).slice(0,3).map((tpl,n)=>{
+  const fg=free().filter(i=>xy(i)[1]>=3&&dist(i,start)>=2),giver=fg[ri(fg.length)];
+  Object.assign(cells[giver],{t:'qg',q:n,rev:true});
+  let prev=giver;const steps=[];
+  QT[tpl].st.forEach((_,si)=>{let f=free().filter(i=>dist(i,prev)>=3);if(!f.length)f=free();const c=f[ri(f.length)];Object.assign(cells[c],{t:'qs',q:n,s:si});steps.push(c);prev=c});
+  return{tpl,giver,steps,step:-1,done:false}});
+ const bag={dialog:7,riddle:6,dig:6,art:4,danger:8,event:6,camp:2},list=[];
+ for(const k in bag)for(let j=0;j<bag[k];j++)list.push(k);
+ const order=shuffle(list,R),pools={dialog:DLG,riddle:RID,dig:DIG,art:ART,danger:DNG,event:EVT},sp={},used={};
+ for(const k in pools)sp[k]=shuffle(pools[k].map((_,i)=>i),R);
+ free().forEach((i,n)=>{const t=order[n%order.length];cells[i].t=t;if(sp[t]){used[t]=used[t]||0;cells[i].k=sp[t][used[t]++%sp[t].length]}});
+ return{cells,start,gate,quests};
+}
+function revealAround(i){G.cells[i].rev=true;nbrs(i).forEach(n=>G.cells[n].rev=true)}
+function revealRandom(n){const f=shuffle(G.cells.map((c,i)=>c.rev?-1:i).filter(i=>i>=0)).slice(0,n);f.forEach(i=>G.cells[i].rev=true);return f.length}
+function makeGame(list){
+ const seed=Math.floor(Math.random()*2**31),m=genMap(seed),usedC=new Set();
+ const heroes=list.map(({hero,pid})=>{const h=JSON.parse(JSON.stringify(hero));if(pid)h.pid=pid;
+  if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
+  h.pos=h.prev=m.start;h.hp=hpMax(h);h.gain={xp:0,gold:0,items:[]};return h});
+ G={seed,day:1,turn:0,maxDay:maxDay(heroes.length),heroes,...m,seals:0,log:[],enc:null,fin:null};
+ revealAround(m.start);
+ if(heroes.some(h=>h.inv.includes('selfmap')))revealRandom(4);
+ log('Экспедиция начинается. Найдите три печати и дойдите до Врат.');
+ UI.scr='game';UI.sheet=null;UI.hideEnc=null}
+function newGame(ids){makeGame(ids.map(id=>({hero:roster.find(x=>x.id===id)})));commit();render();toast('Первым ходит '+act().name)}
+function newGameOnline(){if(!isHost()||!connected())return;makeGame(NET.room.players);commit(true);render();toast('Экспедиция началась. Первым ходит '+act().name)}
+function gainXP(h,n,out){h.xp+=n;h.gain.xp+=n;out.push({t:'+'+n+' опыта',c:'g'});while(h.xp>=h.lvl*10){h.xp-=h.lvl*10;h.lvl++;h.pts++;h.hp++;out.push({t:'Новый уровень: '+h.lvl,c:'s'})}}
+function addItem(h,id,out){if(id==='r')id=RARE[Math.floor(Math.random()*RARE.length)];else if(id==='c')id=COMMON[Math.floor(Math.random()*COMMON.length)];h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n,c:IT[id].r?'s':'g'})}
+function apply(h,r){const out=[];if(!r)return out;
+ if(r.xp)gainXP(h,r.xp,out);
+ if(r.gold){const g=Math.max(-h.gold,r.gold);h.gold+=g;h.gain.gold+=g;if(g)out.push({t:(g>0?'+':'−')+Math.abs(g)+' золота',c:g>0?'g':'b'})}
+ if(r.hp){const before=h.hp;h.hp=Math.max(0,Math.min(hpMax(h),h.hp+r.hp));const d=h.hp-before;if(d||r.hp<0)out.push({t:(r.hp>0?'+':'−')+Math.abs(r.hp)+' здоровья',c:r.hp>0?'g':'b'})}
+ if(r.full){h.hp=hpMax(h);out.push({t:'Здоровье восстановлено',c:'g'})}
+ if(r.item)addItem(h,r.item,out);
+ if(r.reveal){const n=revealRandom(r.reveal);if(n)out.push({t:'Туман рассеян: '+n+' кл.',c:'g'})}
+ if(r.seal){G.seals++;out.push({t:'Печать Врат '+G.seals+' из 3',c:'s'})}
+ return out}
+function checkDown(h){if(h.hp>0)return;h.hp=Math.ceil(hpMax(h)/2);h.pos=h.prev=G.start;const g=Math.min(2,h.gold);h.gold-=g;h.gain.gold-=g;log(h.name+' без сил и возвращается в лагерь экспедиции.');toast(h.name+' без сил — возвращение в лагерь')}
+
+function encFor(i){
+ const c=G.cells[i],leave={l:'Уйти',leave:1};
+ switch(c.t){
+ case 'dialog':{const d=DLG[c.k];return{tag:'Встреча',col:TY.dialog[2],title:d.t,text:d.x,opts:[...d.o.map(o=>({...o})),leave]}}
+ case 'riddle':{const r=RID[c.k];const ans=shuffle(r.a.map((a,j)=>({l:a,ans:j===0,win:{x:'Верно! В стене открывается тайник.',r:{xp:3,item:Math.random()<.3?'r':'c'}},fail:{x:'Неверно. Камень недовольно скрежещет и осыпает вас крошкой. Правильный ответ: '+r.a[0]+'.',r:{hp:-1}}})));
+  return{tag:'Загадка',col:TY.riddle[2],title:ASK[c.k%ASK.length],text:'«'+r.q+'»',opts:[...ans,{l:'Подумать подольше',s:'mind',dc:6,hint:1}]}}
+ case 'dig':{const d=DIG[c.k];const w=x=>({x:'Вы бережно извлекаете находку.',r:{xp:2,item:Math.random()<x?'r':'c'}}),f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2}};
+  return{tag:'Раскопка',col:TY.dig[2],title:d.t,text:d.x,opts:[{l:'Копать вглубь',s:'str',dc:7,win:w(.25),fail:f},{l:'Изучить слои и знаки',s:'mind',dc:7,win:w(.25),fail:f},{l:'Разбирать по камешку — шанс на артефакт',s:'agi',dc:8,win:w(.6),fail:f},leave]}}
+ case 'art':{const a=ART[c.k];return{tag:'Артефакт',col:TY.art[2],title:a.t,text:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
+ case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
+ case 'event':{const e=EVT[c.k];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
+ case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Лагерь экспедиции':'Святилище путников',text:'Тёплый огонь, сухие одеяла и сундук с припасами, которые оставляют друг другу странники.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4}}},{l:'Купить целебный отвар — 3 золота',cost:3,wd:0,win:{x:'Склянка ложится в сумку.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
+ case 'gate':return G.seals>=3?{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Три печати в ваших руках начинают светиться. Камень Врат дышит.',opts:[{l:'Вложить печати и открыть Врата',final:1,win:{x:'Колосс открывает глаза. Туман уходит в землю, а дорога домой лежит перед вами, ясная и короткая.',r:{}}}]}
+  :{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей. Нужно ещё '+(3-G.seals)+'. Печати дают задания — ищите клетки со щитом.',opts:[{l:'Вернуться к поискам',leave:1}]};
+ case 'qg':{const q=G.quests[c.q],T=QT[q.tpl];
+  if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
+  if(q.step<q.steps.length)return{tag:'Задание · '+T.n,col:T.c,title:T.g.t,text:'«Ну что? Я жду вестей». Цель: '+T.st[q.step].t+' (буква '+QL[c.q]+').',opts:[{l:'Идти дальше',leave:1}]};
+  return{tag:'Задание · '+T.n,col:T.c,title:T.g.t,text:'Вы возвращаетесь с находкой.',opts:[{l:'Рассказать, что нашли',complete:1,win:{x:T.back,r:{...T.r,seal:1}}}]}}
+ case 'qs':{const q=G.quests[c.q],T=QT[q.tpl];
+  if(q.step===c.s){const S=T.st[c.s];return{tag:'Задание · '+T.n,col:T.c,title:S.t,text:S.x,opts:[...S.o.map(([l,s,dc])=>({l,s,dc,fd:0,qstep:1,win:{x:S.w,r:{xp:2}},fail:{x:S.f,r:S.fr}})),leave]}}
+  return{tag:q.step<0?'Тайна':'Задание · '+T.n,col:T.c,title:q.step<0?'Странное место':T.st[c.s].t,text:q.step<0?'Здесь явно что-то важное, но непонятно, что искать. Кто-то в этих краях знает об этом месте больше.':'Сначала нужно разобраться с другим местом этого задания: '+T.st[q.step].t+'.',opts:[{l:'Идти дальше',leave:1}]}}}
+}
+/* ---------- данные от других игроков: только чистые значения ---------- */
+const col=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#9db0ac';
+const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+function cleanHero(h){if(!h||typeof h!=='object')return null;
+ h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
+ const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));
+ h.lvl=int(h.lvl,1,99,1);h.xp=int(h.xp,0,99999,0);h.pts=int(h.pts,0,99,0);h.gold=int(h.gold,0,99999,0);h.runs=int(h.runs,0,99999,0);h.wins=int(h.wins,0,99999,0);
+ h.inv=Array.isArray(h.inv)?h.inv.filter(i=>typeof i==='string'&&IT[i]):[];
+ if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
+ if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
+ return h}
+function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.length!==W*H)return null;
+ g.heroes=(Array.isArray(g.heroes)?g.heroes:[]).map(cleanHero).filter(Boolean);if(!g.heroes.length)return null;
+ g.cells.forEach(c=>{if(!TY[c.t])c.t='event';c.tr=int(c.tr,0,TER.length-1,0);c.k=int(c.k,0,99,0)});
+ g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);g.maxDay=int(g.maxDay,1,99,maxDay(g.heroes.length));
+ g.start=int(g.start,0,W*H-1,0);g.log=Array.isArray(g.log)?g.log.slice(0,30).map(String):[];
+ if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
+ if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
+ return g}
+function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.code||'').replace(/\D/g,'').slice(0,4);r.v=int(r.v,0,1e9,0);
+ r.players=(Array.isArray(r.players)?r.players:[]).filter(p=>p&&typeof p.pid==='string').map(p=>({pid:p.pid,hero:cleanHero(p.hero)})).filter(p=>p.hero);
+ r.G=cleanG(r.G);return r}
+
+/* ---------- ход ---------- */
+function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.phase,G.enc.e.opts.length].join('.'):''}
+function enter(i){const c=G.cells[i];
+ if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
+ log(act().name+': здесь уже всё исследовано.');endTurn()}
+function moveTo(i){const h=act();h.prev=h.pos;h.pos=i;revealAround(i);enter(i)}
+function choose(k){
+ const S=G.enc,e=S.e,o=e.opts[k],h=act(),c=G.cells[S.cell];
+ if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
+ if(o.leave){endTurn();return}
+ if(o.retreat){h.pos=h.prev;log(h.name+' отступает.');endTurn();return}
+ let ok=true,roll=null;
+ if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]>=o.dc}
+ if('ans' in o)ok=o.ans;
+ if(o.hint){e.opts.splice(k,1);if(ok){const w=e.opts.findIndex(x=>x.ans===false);if(w>=0)e.opts.splice(w,1);e.note='Кубик '+roll+': один ответ точно неверный, вы его отбрасываете.'}else e.note='Кубик '+roll+': мысли путаются. Придётся выбирать так.';commit();render();return}
+ if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
+ const res=ok?o.win:o.fail,chips=apply(h,res.r);let x=res.x;
+ if(ok&&o.accept){const q=G.quests[c.q];q.step=0;q.steps.forEach(n=>G.cells[n].rev=true);log(h.name+' берётся за задание «'+QT[q.tpl].n+'».')}
+ else if(ok&&o.complete){const q=G.quests[c.q];q.done=true;c.done=true;log('Задание «'+QT[q.tpl].n+'» выполнено. Печатей: '+G.seals+'.')}
+ else if(ok&&o.qstep){const q=G.quests[c.q],T=QT[q.tpl];q.step++;c.done=true;
+  if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));x+=' '+T.back;log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else x+=' Возвращайтесь: '+T.g.t+' (буква '+QL[c.q]+').'}
+  else x+=' Следующая цель: '+T.st[q.step].t+'.'}
+ else if(ok&&o.final)G.over='win';
+ else if(ok?o.wd!==0:o.fd!==0)c.done=true;
+ if(!ok&&o.push)h.pos=h.prev;
+ e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,dc:o.dc,x,chips,l:o.l};
+ log(h.name+' · '+e.title+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');
+ commit();render()}
+function endTurn(){const n=G.heroes.length;G.enc=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
+ if(G.day>G.maxDay){endGame('lose');return}
+ commit();render();
+ if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
+function endGame(res){
+ if(res==='win')G.heroes.forEach(h=>{gainXP(h,8,[]);addItem(h,'r')});
+ G.enc=null;G.over=res;
+ G.fin={res,day:Math.min(G.day,G.maxDay),seals:G.seals,heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
+ commit();handleFin()}
+function handleFin(){
+ const F=G.fin,applied=LS.get('tk.applied',[]);
+ for(const fh of F.heroes){
+  if(online()&&fh.pid!==NET.pid)continue;
+  const key=G.seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
+  if(!r||applied.includes(key))continue;
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice()});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
+  if(online())wsSend({t:'pick',hero:strip(r)})}
+ LS.set('tk.applied',applied.slice(-200));saveR();
+ UI.finSeen=G.seed;UI.end=F;UI.scr='end';UI.sheet=null;
+ if(!online()){G=null;commit()}
+ render()}
+
+/* ---------- экраны ---------- */
+const tok=(h,cls='')=>`<div class="tok ${cls}" style="--hc:${col(h.color)}">${esc((h.name||'?')[0])}</div>`;
+const heroesWord=n=>n===1?'герой':n<5?'героя':'героев';
+const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#13222a" stroke="#2f4d59" stroke-width="2"/><circle cx="100" cy="100" r="76" fill="none" stroke="#2f4d59" stroke-width="2" stroke-dasharray="2 7"/>';
+ for(let k=0;k<8;k++){const L=k%2?52:84,w=k%2?8:13,a=k*45;s+=`<g transform="rotate(${a} 100 100)"><path d="M100 ${100-L}L${100+w} 100H100Z" fill="${k===0?'#ff6b4a':k%2?'#4f6d78':'#d9e2dc'}"/><path d="M100 ${100-L}L${100-w} 100H100Z" fill="${k===0?'#b8432c':k%2?'#33505a':'#93a6a0'}"/></g>`}
+ return s+'<circle cx="100" cy="100" r="11" fill="#f2c14e" stroke="#13222a" stroke-width="3"/><ellipse cx="62" cy="150" rx="58" ry="14" fill="#cfe3e0" opacity=".1"/><ellipse cx="146" cy="52" rx="46" ry="11" fill="#cfe3e0" opacity=".08"/></svg>'})();
+
+function renderHome(){
+ const LG=localGame(),me=myHero();
+ const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
+  ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
+  <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}</div>
+  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · предметов: ${h.inv.length}${h.sample?' · пример':''}</div></button>
+  <button class="chkb" data-a="sel" data-id="${h.id}" aria-label="Взять в экспедицию на одном телефоне" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button></div>`}).join('');
+ const net=!NET_OK?`<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>`
+  :NET.code?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b><div class="small mut">${NET.room&&NET.room.G&&!NET.room.G.fin?'Экспедиция идёт, день '+NET.room.G.day:'Ждём начала экспедиции'}</div></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
+  :`<div class="netrow"><button class="btn pri" data-a="mkroom" ${me?'':'disabled'}>Создать комнату</button>
+   <div class="join"><label class="sr" for="rcode">Код комнаты</label><input type="text" id="rcode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Код из 4 цифр" value="${esc(UI.codeDraft)}"><button class="btn" data-a="joinroom" ${me?'':'disabled'}>Войти</button></div></div>
+   <p class="small mut">${me?'Ваш герой: <b>'+esc(me.name)+'</b>. Сменить можно в комнате.':'Сначала создайте героя.'}</p>`;
+ $('#app').innerHTML=`<div class="home"><header class="mast"><div><h1>Туманный Компас</h1>
+ <p>Кооперативное приключение для 1–4 героев. Каждая экспедиция — новая карта 6×8 под туманом. Герои и найденные вещи остаются с вами.</p></div>${ROSE}</header>
+ ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} из ${LG.maxDay} · печатей ${LG.seals} из 3 · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
+ <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
+ <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>Создать героя</button>
+ <button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
+ <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>
+ <details class="rules"><summary>Как играть</summary><ul>
+ <li>Игроки ходят по очереди. За ход герой шагает на любую соседнюю клетку (и по диагонали) или отдыхает.</li>
+ <li>На новой клетке происходит её событие. Проверка: кубик d6 + характеристика + лучший бонус предмета к ней, нужно набрать сложность. Шанс виден на кнопке.</li>
+ <li>Щиты — заказчики трёх заданий, их видно сразу. Взявшись за задание, вы увидите на карте связанные места с той же буквой. Каждое выполненное задание даёт печать.</li>
+ <li>Соберите 3 печати и войдите во Врата, пока не кончились дни: 22 дня для отряда, 28 для одиночки. Иначе туман закроет тропы.</li>
+ <li>Опасность при неудаче отбрасывает назад, артефакт и задание можно пробовать снова. Без сил герой возвращается в лагерь и теряет 2 золота.</li>
+ <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
+ <li>Опыт, золото и предметы сохраняются после экспедиции, даже неудачной. Новый уровень даёт очко характеристики.</li></ul></details>
+ <p class="note">Мира и Борислав — герои-примеры, их можно удалить. Герои хранятся в этом браузере.</p></div>`;
+ if(UI.focusCode){UI.focusCode=0;$('#rcode')?.focus()}}
+function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,st=NET.status;
+ const back='<div class="row" style="margin-bottom:12px"><button class="btn ghost" data-a="tohome">К героям</button></div>';
+ if(!R){$('#app').innerHTML=`<div class="home">${back}<p class="mut">${NET.code?'Комната '+esc(NET.code):'Новая комната'}</p>
+  <div class="wait"><span class="spin" aria-hidden="true"></span><div><b>${st==='retry'?'Связь пропала, переподключаемся…':'Подключаемся к серверу…'}</b><div class="small mut">Если сервер спал, первое подключение займёт до минуты.</div></div></div>
+  <div class="acts"><button class="btn" data-a="leave">Отмена</button></div></div>`;return}
+ const g=R.G&&!R.G.fin?R.G:null,me=myHero(),inGame=g&&g.heroes.some(h=>h.pid===NET.pid);
+ const card=p=>{const on=NET.online.includes(p.pid),h=p.hero;return`<div class="hc" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)}${p.pid===NET.pid?'<span class="badge">вы</span>':''}${p.pid===R.host?'<span class="badge h">хозяин</span>':''}</div>
+  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${on?'<span class="live">в сети</span>':'не в сети'}</div></div>
+  ${isHost()&&p.pid!==NET.pid&&!g?`<button class="btn ghost" data-a="kick" data-pid="${esc(p.pid)}" aria-label="Убрать игрока ${esc(h.name)}">Убрать</button>`:'<span></span>'}</div>`};
+ $('#app').innerHTML=`<div class="home">${back}<p class="mut" style="margin:0">Комната</p><div class="code">${esc(R.code)}</div>
+ <div class="row"><button class="btn" data-a="invite">Скопировать приглашение</button><span class="small mut">или продиктуйте код друзьям</span></div>
+ ${st!=='ok'?'<p class="netbar">Нет связи с сервером, переподключаемся…</p>':''}
+ <div class="rhead"><h2>Игроки</h2><span class="mut small">${R.players.length} из 4</span></div>
+ <div class="roster">${R.players.map(card).join('')}</div>
+ ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} из ${g.maxDay} · печатей ${g.seals} из 3</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
+ :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
+ <div class="acts">${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
+ <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}
+function cellHTML(c,i,reach,h){
+ const ty=TY[c.t],here=G.heroes.filter(x=>x.pos===i);
+ let inner='';
+ if(c.rev){let icn=ty[1],cl=ty[2];if(c.t==='qs'||c.t==='qg'){const q=G.quests[c.q];cl=QT[q.tpl].c;if(c.t==='qs'&&q.step<0)cl='#ffffff'}
+  inner=`<span class="em" style="--ic:${cl}"><svg><use href="#${icn}"/></svg></span>`;
+  if((c.t==='qg'||(c.t==='qs'&&G.quests[c.q].step>=0)))inner+=`<span class="qb" style="--qc:${QT[G.quests[c.q].tpl].c}">${QL[c.q]}</span>`}
+ if(here.length)inner+=`<span class="toks">${here.map(x=>`<span class="tk ${x===h?'on':''}" style="--hc:${col(x.color)}">${esc(x.name[0])}</span>`).join('')}</span>`;
+ const lab=c.rev?TER[c.tr].n+', '+ty[0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
+ return`<button class="cell ${c.rev?'':'fog'} ${c.done?'done':''} ${c.t==='gate'&&c.rev?'gate':''} ${reach?'reach':''}" style="--tc:${TER[c.tr].c}" data-a="cell" data-i="${i}" aria-label="${esc(lab+(here.length?'. Здесь: '+here.map(x=>x.name).join(', '):''))}">${inner}</button>`}
+function renderGame(){
+ const h=act(),mine=myTurn(),reach=new Set(mine?nbrs(h.pos):[]),c=G.cells[h.pos];
+ const canRetry=c.t!=='gate'&&(c.t==='camp'||c.t==='start'||!c.done);
+ const away=online()&&!NET.online.includes(h.pid);
+ const stats=ST.map(s=>{const b=bonus(h,s)[0];return`<div class="st"><b>${h.stats[s]}</b>${b?`<sup>+${b}</sup>`:''}<div>${SS[s]}</div></div>`}).join('');
+ let ctl;
+ if(mine)ctl=`<button class="btn" data-a="rest">Отдохнуть +2</button>${canRetry?'<button class="btn" data-a="retry">Исследовать</button>':''}`;
+ else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${G.enc&&UI.hideEnc===encKey()?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
+ const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
+ const hint=mine?(online()?'Ваш ход, '+h.name+': выберите соседнюю клетку.':'Ходит '+h.name+': выберите соседнюю клетку.'):'Ходит '+h.name+'.';
+ $('#app').innerHTML=`<div class="game"><div class="top"><button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
+ <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div></div>
+ <div class="stage" id="stage"><div class="board" id="board" style="--ac:${col(h.color)}">${G.cells.map((c,i)=>cellHTML(c,i,reach.has(i),h)).join('')}</div></div>
+ <div class="dock"><div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
+ <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.</div></div>
+ <div class="stats">${stats}<button class="btn" data-a="bag">Сумка ${h.inv.length}</button></div>
+ <div class="ctl">${ctl}${party}</div>
+ <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
+ ro.disconnect();ro.observe($('#stage'));fit()}
+function fit(){const st=$('#stage'),b=$('#board');if(!st||!b)return;const w=st.clientWidth-16-12-15,hh=st.clientHeight-8-12-21;const cs=Math.floor(Math.min(w/6,hh/8));b.style.setProperty('--cs',Math.max(30,Math.min(cs,92))+'px')}
+const ro=new ResizeObserver(fit);
+function renderEnd(){const E=UI.end,win=E.res==='win',list=online()?E.heroes:E.heroes;
+ $('#app').innerHTML=`<div class="home end"><p class="mut">${win?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day} · печатей ${E.seals} из 3</p>
+ <h1>${win?'Врата открыты':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
+ <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
+ <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
+ <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
+ ${s.gain.items.length?`<div class="chips">${s.gain.items.map(i=>`<span class="chip ${IT[i].r?'s':'g'}">${esc(IT[i].n)}</span>`).join('')}</div>`:''}</div></div>`).join('')}</div>
+ ${online()?'<button class="btn pri" data-a="endroom">В комнату</button>':'<button class="btn pri" data-a="home">К героям</button>'}</div>`}
+
+function itemRow(id,k,use){const it=IT[id],b=it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):'восстанавливает '+it.use+' здоровья';
+ return`<div class="item ${it.r?'r':''}"><div><b>${esc(it.n)}</b><div class="small mut">${b}${it.fx?'; '+it.fx:''}</div></div>${use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Выпить</button>`:''}</div>`}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function sheetHTML(S){
+ if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
+  const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
+  const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
+  if(e.phase==='res'){const r=e.res;return`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p class="mut">${esc(r.l)}</p>
+   ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + предмет '+(+r.b):''} = ${(+r.roll)+(+r.st)+(+r.b)}, нужно ${+r.dc}</div></div></div>`:''}
+   <p>${esc(r.x)}</p>${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span class="chip ${c.c==='g'||c.c==='b'||c.c==='s'?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
+   ${mine?`<button class="btn pri" data-a="next" style="width:100%">${G.over==='win'?'Завершить экспедицию':'Дальше'}</button>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
+  return`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}
+  <div class="opts">${e.opts.map((o,k)=>{let ch='';if(o.s&&SN[o.s])ch=`${SN[o.s]} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc)*100)}%</b>`;const dis=!mine||(o.cost&&h.gold<o.cost);
+   return`<button class="opt" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
+ if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Сумка</div><h2>${esc(h.name)}</h2><p class="small mut">Бонусы не складываются: к каждой характеристике идёт лучший предмет. Выпить отвар можно в любой момент своего хода.</p>
+  <div class="items">${h.inv.map((id,k)=>itemRow(id,k,mine)).join('')||'<p class="mut">Пусто.</p>'}</div><button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+ if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>
+  <div class="opts">${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
+  ${canQuit?`<button class="opt" data-a="quit" style="${S.q?'border-color:#ff6b4a':''}">${S.q?'Точно? Нажмите ещё раз':'Завершить экспедицию досрочно'}<span class="ch">находки сохранятся</span></button>`:''}
+  <button class="opt" data-a="close">Вернуться к игре</button></div>`}
+ if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h)return'';const LG=localGame(),busy=(LG&&LG.heroes.some(x=>x.id===h.id))||(NET.room&&NET.room.G&&!NET.room.G.fin&&NET.room.G.heroes.some(x=>x.id===h.id&&x.pid===NET.pid));
+  return`<div class="tag" style="color:${col(h.color)}">${ARCH[h.arch].n} · уровень ${h.lvl}</div><h2>${esc(h.name)}</h2>
+  <p class="small mut">Опыт ${h.xp} из ${h.lvl*10} · ${h.gold} золота · экспедиций ${h.runs}, побед ${h.wins}</p>
+  ${h.pts?`<p><b>Свободных очков: ${h.pts}.</b> ${busy?'Распределить можно после экспедиции.':'Нажмите «+», чтобы усилить характеристику.'}</p>`:''}
+  <div class="sgrid">${ST.map(s=>`<div class="st"><b>${h.stats[s]}</b><div>${SN[s]}</div>${h.pts&&!busy?`<button class="btn" data-a="pt" data-s="${s}" aria-label="Повысить: ${SN[s]}">+</button>`:''}</div>`).join('')}</div>
+  <h3 style="font-size:22px;margin-top:14px">Снаряжение</h3><div class="items">${h.inv.map((id,k)=>itemRow(id,k,0)).join('')||'<p class="mut">Пока ничего.</p>'}</div>
+  <div class="acts"><button class="btn" data-a="close">Закрыть</button>${busy?'':`<button class="btn warn" data-a="del">${S.d?'Удалить навсегда?':'Удалить героя'}</button>`}</div>`}
+ if(S.kind==='create'){const d=S.dr;return`<div class="tag">Новый герой</div><h2>Кто отправится в туман?</h2>
+  <div class="field"><label for="hname">Имя</label><input type="text" id="hname" maxlength="18" value="${esc(d.name)}" placeholder="${esc(d.ph)}"></div>
+  <div class="field"><label>Призвание</label><div class="pick">${Object.entries(ARCH).map(([k,a])=>`<button class="pk ${d.arch===k?'on':''}" data-a="arch" data-v="${k}"><b>${a.n}</b><span>${a.d}</span></button>`).join('')}</div></div>
+  <div class="field"><label>Дополнительное очко</label><div class="pick">${ST.map(s=>`<button class="pk ${d.free===s?'on':''}" data-a="free" data-v="${s}"><b>${SN[s]} ${ARCH[d.arch].s[s]+(d.free===s?1:0)}</b></button>`).join('')}</div></div>
+  <div class="field"><label>Цвет фишки</label><div class="row">${COLORS.map((c,k)=>`<button class="sw ${d.ci===k?'on':''}" style="--hc:${c}" data-a="color" data-v="${k}" aria-label="Цвет ${k+1}"></button>`).join('')}</div></div>
+  <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
+ return''}
+function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
+ const tg=S.kind==='enc'?col(G.enc.e.col):'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+function render(){
+ if(UI.scr==='game'&&G)renderGame();
+ else if(UI.scr==='end'&&UI.end)renderEnd();
+ else if(UI.scr==='room'&&online())renderRoom();
+ else{UI.scr='home';if(online()){UI.mode='local';G=fixG(LS.get(KG,null))}renderHome()}
+ renderSheet()}
+function toLocal(){UI.mode='local';G=fixG(LS.get(KG,null));UI.sheet=null;UI.hideEnc=null}
+function toRoomMode(){UI.mode='online';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;UI.hideEnc=null}
+
+const A={
+ sel(d){if(localGame())return;const i=UI.sel.indexOf(d.id);if(i>=0)UI.sel.splice(i,1);else if(UI.sel.length<4)UI.sel.push(d.id);else toast('В экспедицию идут не больше 4 героев')},
+ hero(d){UI.sheet={kind:'hero',id:d.id}},
+ create(){const used=new Set(roster.map(h=>h.color));UI.sheet={kind:'create',dr:{name:'',ph:NAMES[Math.floor(Math.random()*NAMES.length)],arch:'seer',free:'cha',ci:Math.max(0,COLORS.findIndex(c=>!used.has(c)))}}},
+ arch(d){UI.sheet.dr.arch=d.v},free(d){UI.sheet.dr.free=d.v},color(d){UI.sheet.dr.ci=+d.v},
+ save(){const d=UI.sheet.dr,h=mkHero((d.name.trim()||d.ph).slice(0,18),d.arch,d.ci,d.free);roster.push(h);if(UI.sel.length<4)UI.sel.push(h.id);if(!UI.myHero){UI.myHero=h.id;LS.set('tk.myhero',h.id)}saveR();UI.sheet=null;toast(h.name+' готов к пути')},
+ pt(d){const h=roster.find(x=>x.id===UI.sheet.id);if(h&&h.pts>0){h.stats[d.s]++;h.pts--;saveR();if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}},
+ del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
+ start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G)newGame(ids)},
+ cont(){toLocal();UI.scr=G?'game':'home'},
+ mkroom(){NET.code=null;NET.room=null;LS.del('tk.snap');UI.lv=0;goOnline({t:'create',pid:NET.pid,hero:strip(myHero())})},
+ joinroom(){const code=(UI.codeDraft||'').replace(/\D/g,'');if(code.length!==4){toast('Введите код из 4 цифр');UI.focusCode=1;render();return}NET.code=code;NET.room=null;UI.lv=0;goOnline(joinMsg(code))},
+ openroom(){UI.lv=0;toRoomMode();UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(!NET.ws)connect()},
+ myhero(d){UI.myHero=d.id;LS.set('tk.myhero',d.id);const h=roster.find(x=>x.id===d.id);if(h&&NET.room)wsSend({t:'pick',hero:strip(h)})},
+ ostart(){newGameOnline()},
+ togame(){if(G)UI.scr='game'},
+ toroom(){UI.sheet=null;UI.scr='room'},
+ endroom(){UI.end=null;UI.scr='room'},
+ leave(){if(NET.room&&!UI.lv){UI.lv=1;return}UI.lv=0;wsSend({t:'leave'});leftRoom()},
+ kick(d){wsSend({t:'kick',pid:d.pid})},
+ invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
+  (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
+ cell(d){const i=+d.i,h=act();if(myTurn()&&!G.enc&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
+ opt(d){if(myTurn()&&G.enc)choose(+d.k)},
+ next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'){endGame('win');return}endTurn()},
+ rest(){if(!myTurn()||G.enc)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
+ retry(){if(myTurn()&&!G.enc)enter(act().pos)},
+ skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
+ hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null},
+ bag(){UI.sheet={kind:'bag'}},
+ use(d){if(!myTurn())return;const h=act(),id=h.inv[+d.k];if(!IT[id]?.use)return;h.inv.splice(+d.k,1);const b=h.hp;h.hp=Math.min(hpMax(h),h.hp+IT[id].use);log(h.name+' использует «'+IT[id].n+'» (+'+(h.hp-b)+' здоровья).');commit()},
+ menu(){UI.sheet={kind:'menu'}},
+ tohome(){UI.sheet=null;if(online())toLocal();UI.scr='home'},
+ quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
+ close(){UI.sheet=null},
+ home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
+const NORENDER=new Set(['start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
+ if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}}return}
+ const a=t.dataset.a;if(!A[a])return;
+ if(a==='cell'&&(UI.sheet||!G||(G.enc&&myTurn())))return;
+ A[a](t.dataset);
+ if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
+document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
+ if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom()});
+window.addEventListener('resize',fit);
+
+/* ---------- запуск ---------- */
+{const q=new URLSearchParams(location.search).get('room');if(q)UI.codeDraft=q.replace(/\D/g,'').slice(0,4)}
+const saved=NET_OK?LS.get('tk.net',null):null;
+if(saved&&saved.code){NET.code=String(saved.code);UI.mode='online';const s=LS.get('tk.snap',null);
+ G=s&&s.code===NET.code?cleanG(s.G):null;UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(G&&G.fin)G=null,UI.scr='room';connect()}
+else if(UI.codeDraft&&!G)UI.focusCode=1;
+render();
+
+}
+</script>
+</body>
+</html>

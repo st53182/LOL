@@ -1,0 +1,174 @@
+// Туманный Компас: сервер комнат.
+// Раздаёт public/ и держит комнаты в памяти. Состояние партии считает телефон
+// того, чей сейчас ход, а сервер принимает его версии по очереди (номер версии v)
+// и рассылает остальным. Если сервер перезапустился и забыл комнату,
+// первый вернувшийся телефон восстанавливает её из своей копии.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const PUB = path.join(__dirname, 'public');
+const MAX_PLAYERS = 4;
+const MAX_MSG = 512 * 1024;
+const ROOM_TTL = 24 * 60 * 60 * 1000;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
+  if (!p || p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
+  const file = path.join(PUB, p);
+  if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, maxPayload: MAX_MSG });
+const rooms = new Map(); // code -> { code, v, host, players:[{pid,hero}], G, clients:Map(pid->ws), touched }
+
+function newCode() {
+  for (;;) {
+    const c = String(Math.floor(1000 + Math.random() * 9000));
+    if (!rooms.has(c)) return c;
+  }
+}
+const clean = s => String(s || '').replace(/\D/g, '').slice(0, 4);
+const okPid = s => typeof s === 'string' && /^[a-z0-9]{6,40}$/i.test(s);
+const okHero = h => h && typeof h === 'object' && typeof h.id === 'string' && typeof h.name === 'string' && h.stats && typeof h.stats === 'object';
+
+function pub(room) {
+  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G };
+}
+function online(room) { return [...room.clients.keys()]; }
+function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+function broadcast(room, except) {
+  const msg = { t: 'room', room: pub(room), online: online(room) };
+  for (const [pid, ws] of room.clients) if (pid !== except) send(ws, msg);
+}
+function presence(room) {
+  const msg = { t: 'online', online: online(room) };
+  for (const ws of room.clients.values()) send(ws, msg);
+}
+function attach(ws, room, pid) {
+  const old = room.clients.get(pid);
+  if (old && old !== ws) { send(old, { t: 'kicked', why: 'Вы открыли эту комнату на другом устройстве.' }); old.room = null; old.close(); }
+  if (ws.room && ws.room !== room) detach(ws);
+  room.clients.set(pid, ws);
+  ws.room = room; ws.pid = pid;
+  room.touched = Date.now();
+}
+function detach(ws) {
+  const room = ws.room;
+  if (!room) return;
+  if (room.clients.get(ws.pid) === ws) room.clients.delete(ws.pid);
+  ws.room = null;
+  presence(room);
+}
+function bump(room) { room.v++; room.touched = Date.now(); }
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', raw => {
+    let m;
+    try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m.t !== 'string') return;
+    const err = why => send(ws, { t: 'error', why, op: m.t });
+
+    if (m.t === 'ping') return send(ws, { t: 'pong' });
+
+    if (m.t === 'create') {
+      if (!okPid(m.pid) || !okHero(m.hero)) return err('Не хватает данных героя.');
+      const room = { code: newCode(), v: 1, host: m.pid, players: [{ pid: m.pid, hero: m.hero }], G: null, clients: new Map(), touched: Date.now() };
+      rooms.set(room.code, room);
+      attach(ws, room, m.pid);
+      return send(ws, { t: 'room', room: pub(room), online: online(room) });
+    }
+
+    if (m.t === 'join') {
+      const code = clean(m.code);
+      if (!okPid(m.pid)) return err('Нет идентификатора игрока.');
+      let room = rooms.get(code);
+      // Сервер перезапускался: восстанавливаем комнату из копии игрока, который в ней был.
+      if (!room && m.snap && m.snap.code === code && Array.isArray(m.snap.players) && m.snap.players.some(p => p.pid === m.pid)) {
+        room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, clients: new Map(), touched: Date.now() };
+        rooms.set(code, room);
+      }
+      if (!room) return err('Комната ' + (code || '') + ' не найдена.');
+      const inRoom = room.players.some(p => p.pid === m.pid);
+      if (!inRoom) {
+        if (room.G && !room.G.fin) return err('В этой комнате уже идёт экспедиция.');
+        if (room.players.length >= MAX_PLAYERS) return err('В комнате уже 4 игрока.');
+        if (!okHero(m.hero)) return err('Выберите героя.');
+        room.players.push({ pid: m.pid, hero: m.hero });
+        bump(room);
+      }
+      attach(ws, room, m.pid);
+      send(ws, { t: 'room', room: pub(room), online: online(room) });
+      if (!inRoom) broadcast(room, m.pid); else presence(room);
+      return;
+    }
+
+    const room = ws.room;
+    if (!room) return err('Вы не в комнате.');
+    const me = room.players.find(p => p.pid === ws.pid);
+    if (!me) return err('Вас нет в списке игроков.');
+
+    if (m.t === 'pick') {
+      if (!okHero(m.hero)) return;
+      if (room.G && !room.G.fin && room.G.heroes.some(h => h.pid === ws.pid)) return; // во время партии героя не меняем
+      me.hero = m.hero; bump(room);
+      return broadcast(room);
+    }
+
+    if (m.t === 'state') {
+      if (m.v !== room.v) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
+      if (!m.G || typeof m.G !== 'object' || !Array.isArray(m.G.cells) || !Array.isArray(m.G.heroes)) return err('Повреждённое состояние.');
+      if (m.start && ws.pid !== room.host) return err('Начать может только хозяин комнаты.');
+      room.G = m.G; bump(room);
+      send(ws, { t: 'ack', v: room.v });
+      return broadcast(room, ws.pid);
+    }
+
+    if (m.t === 'leave') {
+      const inGame = room.G && !room.G.fin && room.G.heroes.some(h => h.pid === ws.pid);
+      if (!inGame) {
+        room.players = room.players.filter(p => p.pid !== ws.pid);
+        if (room.host === ws.pid && room.players.length) room.host = room.players[0].pid;
+        bump(room);
+      }
+      detach(ws);
+      send(ws, { t: 'left' });
+      if (!room.players.length) rooms.delete(room.code); else broadcast(room);
+      return;
+    }
+
+    if (m.t === 'kick') {
+      if (ws.pid !== room.host || m.pid === ws.pid) return;
+      if (room.G && !room.G.fin) return err('Во время экспедиции нельзя исключать игроков.');
+      room.players = room.players.filter(p => p.pid !== m.pid);
+      const other = room.clients.get(m.pid);
+      if (other) { send(other, { t: 'kicked', why: 'Хозяин убрал вас из комнаты.' }); detach(other); }
+      bump(room); broadcast(room);
+    }
+  });
+  ws.on('close', () => detach(ws));
+});
+
+// Живы ли соединения, и уборка старых пустых комнат.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false; ws.ping();
+  }
+  const now = Date.now();
+  for (const [code, room] of rooms) if (!room.clients.size && now - room.touched > ROOM_TTL) rooms.delete(code);
+}, 30000);
+
+server.listen(PORT, () => console.log('Туманный Компас: http://localhost:' + PORT));
