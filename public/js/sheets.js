@@ -1,8 +1,12 @@
 // Туманный Компас — Итоги, окна (встреча, рюкзак, меню, герой, создание), отрисовка.
-function renderEnd(){const E=UI.end,win=E.res==='win',esc2=E.res==='escape',list=online()?E.heroes:E.heroes;
- $('#app').innerHTML=`<div class="home end"><p class="mut">${win||esc2?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${E.res==='win'||E.res==='escape'?(E.day<=(E.max||28)?' — уложились в '+(E.max||28)+' дней':' — дольше ориентира в '+(E.max||28)+' дней'):''} · печатей ${E.seals} из ${E.need||3}</p>
- <h1>${win?'Врата открыты':esc2?'Гидроплан забрал отряд':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
- <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':esc2?'Радиомаяк сработал, и все вернулись домой. Врата остались закрытыми, Колосс спит дальше. Каждый получает 4 опыта.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
+function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].includes(E.res),list=E.heroes,T=END_T[E.res]||END_T.quit;
+ const rw={win:'Каждый получает 8 опыта и артефакт'+(E.prem?', а Консорциум платит премию: '+E.prem+' золота':'')+'.',lull:'Каждый получает 7 опыта и артефакт.',watch:'Каждый получает 10 опыта и артефакт. Герой, оставшийся на посту, больше не уйдёт в экспедицию.',escape:'Каждый получает 4 опыта.'}[E.res]||'Опыт и предметы остаются с героями.';
+ const wt=E.watch&&list.find(s=>s.id===E.watch),epi=E.epi&&E.epi.text?E.epi:null;
+ if(done&&!E.epiReq&&NET.storyOn){E.epiReq=1;epiRequest(E)}
+ $('#app').innerHTML=`<div class="home end"><p class="mut">${done?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${done?(E.day<=(E.max||28)?' — уложились в '+(E.max||28)+' дней':' — дольше ориентира в '+(E.max||28)+' дней'):''} · печатей ${E.seals} из ${E.need||3}${E.pages?' · страниц дневника '+E.pages:''}</p>
+ <h1>${esc(epi&&epi.title||T[0])}</h1>
+ ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
+ <p class="small mut">${esc(rw)}</p>
  ${E.guest?`<div class="guestfin"><p><b>Прогресс не сохранён.</b> Без аккаунта базовые герои после экспедиции остаются прежними. Создайте аккаунт или войдите прямо сейчас — и опыт, золото и находки этой экспедиции сохранятся.</p>${typeof accountHTML==='function'?accountHTML():''}</div>`:''}
  <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
  <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
@@ -34,9 +38,10 @@ function gearHTML(h,can,useOk,give){
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
  <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk,give})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h,give)}${titleHTML(h)}`}
-function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&pgUnseen()!=null)return{kind:'page',p:pgUnseen()};if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='fight')return fightHTML();
+ if(S.kind==='page')return`<div class="tag">Дневник Халворсена · 1931</div><h2>Страница ${S.p+1} из ${PAGES.length}</h2><p class="diary">${esc(PAGES[S.p])}</p><p class="small mut">Все найденные страницы — в журнале. Правда стоит рассудка: нашедший теряет 1.</p><button class="btn pri" data-a="pgseen" data-k="${S.p}" style="width:100%">Закрыть дневник</button>`;
  if(S.kind==='tev')return tevHTML();
  if(S.kind==='craft')return craftHTML();
  if(S.kind==='shop')return shopHTML(S);
@@ -61,6 +66,7 @@ function sheetHTML(S){
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
+  ${plotJournal()}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   ${routesHTML()}
   ${sqJournal()+gqJournal()?'<h3 class="h3">Побочные задания и поручения</h3><div class="items">'+sqJournal()+gqJournal()+'</div>':''}
@@ -88,7 +94,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 // окно находки: новая вещь крупно, что она даёт и её карта в бою
 function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const it=IT[g.id],hs=(G&&G.heroes)||roster,h=hs.find(x=>x.id===g.hid);
  const c=it.card&&CARDS[it.card],mine=h&&G&&act()===h&&myTurn(),inBag=h&&h.inv.includes(g.id);

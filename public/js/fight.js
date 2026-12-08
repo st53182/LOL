@@ -48,6 +48,7 @@ function targetsOf(f,id){const c=CARDS[id];if(!c||!f)return[];const d=c.d;
  return[]}
 
 function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k;const F=FOES[k]||FOES[0];
+ if(FEAR.has(k)||k===BOSS){const d=rep('v31')<=-2&&k===7?-2:-1;snAdd(h,d,null);log(h.name+': от этого зрелища стынет кровь, рассудок '+d+'.')}
  const allies=G.heroes.filter(x=>x!==h&&here(x)&&dist(x.pos,i)<=1);
  const deck=deckOf(h).concat(allies.map(x=>ARCH_ALLY[x.arch]).filter(Boolean));
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;

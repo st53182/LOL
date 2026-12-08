@@ -123,23 +123,26 @@ const EP={
   d:{x:'Вы поёте припев, которому научили музыканты, — и камень поёт вместе с вами, чисто и низко. Он раскрывается, а из щелей сыплются блестящие осколки.',r:{xp:3,item:'c'},qstep:1}}},
  // развилки в заданиях: сцена у заказчика, когда вы возвращаетесь с находкой
  'back-0':{start:'a',n:{
-  a:{x:'Ассистентка тянет руки к дневнику: «Он жив? Что там написано?»',opts:[
-   {l:'Отдать дневник',go:'b'},{l:'Сначала прочитать его вместе',s:'mind',sk:'lore',dc:7,ok:'c',fail:'d'},{l:'Показать, что звёзды в дневнике совпадают с вашей картой',kw:'zv_karta',go:'e'}]},
-  b:{x:'Она листает страницы: картограф жив и ушёл на восток. Между страниц — печать Врат. «Забирайте, она ваша».',r:{xp:5,gold:3,seal:1},complete:1},
-  c:{x:'Вы читаете вместе. Кроме печати в дневнике — схема троп, которую картограф рисовал всю жизнь.',r:{xp:5,seal:1,reveal:6},complete:1},
+  a:{x:'Ассистентка тянет руки к дневнику: «Он жив? Что там написано?» Вы уже знаете, что там: карта того, что под землёй, и запись о том, что Лоренц ушёл туда сам. Можно рассказать ей всё. Можно пощадить.',opts:[
+   {l:'Отдать дневник как есть',go:'b'},{l:'Вырвать последние страницы, остальное отдать',go:'f'},{l:'Сначала прочитать его вместе',s:'mind',sk:'lore',dc:7,ok:'c',fail:'d'},{l:'Показать, что звёзды в дневнике совпадают с вашей картой',kw:'zv_karta',go:'e'}]},
+  b:{x:'Она читает до конца, молча. Потом закрывает дневник: «Значит, он не потерялся. Он нашёл». Печать она отдаёт сама, не глядя на вас.',r:{xp:5,gold:3,seal:1,sn:-1},complete:1},
+  f:{x:'Она листает карты троп и успокаивается: «Ушёл на восток, он всегда хотел на восток». Печать отдаёт с благодарностью. Вырванные страницы жгут вам карман: на них то, что внизу.',r:{xp:4,gold:3,seal:1,sn:-1},rep:{set:1},complete:1},
+  c:{x:'Вы читаете вместе и понимаете больше, чем Лоренц успел записать: внизу что-то спит чутко, как зверь, а туман глушит для него шаги. Кроме печати в дневнике — схема троп, которую картограф рисовал всю жизнь.',r:{xp:5,seal:1,reveal:6},complete:1},
   d:{x:'Почерк неразборчив, ассистентка раздражённо забирает дневник. Печать она всё же отдаёт, а вот награды не будет.',r:{xp:3,seal:1},complete:1},
   e:{x:'Ассистентка ахает: по звёздной карте видно, куда ушёл картограф. Она отдаёт печать и его запасной компас.',r:{xp:6,seal:1,item:'north'},complete:1}}},
  'back-1':{start:'a',n:{
-  a:{x:'Зоолог держит мерцающий камень на ладони. Звери в клетках дрожат во сне. «Что с ним делать?»',opts:[
-   {l:'Расколоть камень',go:'b'},{l:'Помочь зверям проснуться спокойно',req:['med',1],go:'c'}]},
-  b:{x:'Камень раскалывается — внутри печать Врат. Звери спят как убитые до утра.',r:{xp:5,gold:2,seal:1},complete:1},
+  a:{x:'Зоолог держит камень у уха. «Это сердцебиение. Очень медленное. Что-то большое начинает просыпаться, и звери это слышат». Звери в клетках дрожат во сне. «Если расколоть камень, пульс оборвётся. Но тогда мы так и не узнаем, чьё это сердце».',opts:[
+   {l:'Расколоть камень',go:'b'},{l:'Помочь зверям проснуться спокойно',req:['med',1],go:'c'},{l:'Слушать пульс вместе с ним',s:'mind',sk:'lore',dc:8,ok:'d',fail:'e'}]},
+  b:{x:'Камень раскалывается, и пульс обрывается. Звери засыпают как убитые. Внутри — печать Врат. Зоолог смотрит на осколки и признаётся, что слышал этот пульс ещё в детстве, во сне.',r:{xp:5,gold:2,seal:1},complete:1},
+  d:{x:'Вы слушаете до ночи. Между ударами — четыре минуты тишины, и в этой тишине иногда слышно второе сердце, глубже и чаще. Оно не принадлежит Колоссу. Камень трескается сам, и в нём печать.',r:{xp:6,seal:1,sn:-2},complete:1},
+  e:{x:'После десятого удара у вас идёт носом кровь. Зоолог отбирает камень и раскалывает его сам. Внутри — печать.',r:{xp:4,seal:1,hp:-2},complete:1},
   c:{x:'Вы будите зверей по одному, поите, успокаиваете. Камень гаснет сам, и в нём остаётся печать. Зоолог записывает вас в журнал станции как друга зверей.',r:{xp:6,seal:1,hp:2},hkw:['drug_zverey'],complete:1}}},
  'back-3':{start:'a',n:{
-  a:{x:'Ила открывает ящик: контрабанда, деньги и печать Врат. «Ну что, делим?»',opts:[
-   {l:'Отдать ей всё, кроме печати',go:'b'},{l:'Потребовать половину, как договаривались',s:'cha',sk:'pers',dc:7,ok:'c',fail:'d'},{l:'Показать печать таможни',kw:'pechat',go:'e'}]},
-  b:{x:'Ила удивлённо поднимает бровь: «Честные люди в тумане? Я этого не забуду». Она отдаёт печать и немного денег.',r:{xp:4,gold:3,seal:1},kw:['dolg_ily'],complete:1},
-  c:{x:'Ила смеётся и честно делит: половина денег ваша.',r:{xp:4,gold:8,seal:1},complete:1},
-  d:{x:'«Половину? Скажите спасибо за печать». Ила улетает, оставив вам только её.',r:{xp:3,seal:1},complete:1},
+  a:{x:'Ила открывает ящик: контрабанда, деньги, печать Врат и папка с грифом Консорциума. «Я у них летала. Видела, что они возят за стену. Этим можно утопить Кросс. Или продать ей обратно — за очень хорошие деньги».',opts:[
+   {l:'Уговорить Илу отдать папку старателям',go:'b'},{l:'Продать папку Консорциуму',s:'cha',sk:'pers',dc:7,ok:'c',fail:'d'},{l:'Показать печать таможни',kw:'pechat',go:'e'}]},
+  b:{x:'Ила долго смотрит на папку, потом бросает её вам: «Ваша правда — вы и несите». Папка уходит по факториям. Ила отдаёт печать и немного денег: «Честные люди в тумане. Я этого не забуду».',r:{xp:4,gold:3,seal:1},rep:{set:2,comp:-2},kw:['dolg_ily'],complete:1},
+  c:{x:'Кросс платит не торгуясь. Ила получает половину и улетает не прощаясь: вы видели её лицо, когда она пересчитывала деньги. Печать ваша.',r:{xp:4,gold:9,seal:1},rep:{comp:2,set:-1},complete:1},
+  d:{x:'«Продать? Меня?» Ила забирает папку и улетает, оставив вам только печать.',r:{xp:3,seal:1},rep:{comp:-1},complete:1},
   e:{x:'Ила хохочет до слёз: «Этот чудак со шлагбаумом? Он мой двоюродный брат!» Она отдаёт печать и добавляет кое-что из личных запасов.',r:{xp:5,seal:1,item:'r'},kw:['dolg_ily'],complete:1}}}};
 const QBACK={0:'back-0',1:'back-1',3:'back-3'};
 // Обычные встречи тоже становятся эпизодами: первая сцена, исход каждого варианта, особый вариант по навыку
@@ -175,17 +178,17 @@ Object.assign(EP,{
    ATK(9,'Напасть и забрать припасы',{gold:4,item:'c'}),LEAVE]},
   b:{x:'«Феликс хороший парень, просто испугался тумана. Он у вышки за холмами». Профессор рисует крестик на вашей карте.',opts:[{l:'Взяться за поиски',go:'t'},{l:'Отказаться',leave:1}]},
   t:{x:'Профессор благодарно жмёт вам руку. Место отмечено — проверьте карту и журнал.',kw:['sq0_t']},
-  c:{x:'Профессор сникает. «Ладно. Феликс сбежал с кассой экспедиции — там жалованье носильщикам. Верните ящик — треть ваша. Только без крови».',kw:['sq0_t','sq0_truth']},
+  c:{x:'Профессор сникает. «Ладно. Феликс сбежал с кассой. Это не жалованье. Это деньги Консорциума — плата старателям, чтобы те ушли с участков у Врат. Феликс решил, что это взятка, и сбежал. Верните ящик — треть ваша. Только без крови».',kw:['sq0_t','sq0_truth']},
   w:{x:'«Есть новости о Феликсе?» — профессор вскакивает навстречу.',opts:[{l:'Пока нет',leave:1},ATK(9,'Напасть на профессора',{gold:4,item:'c'})]},
   r:{x:'«Ну? Что с Феликсом?» — профессор стискивает кружку.',opts:[
    {l:'Отдать ящик с кассой',kw:'sq0_box',go:'r1'},{l:'«Феликс вернётся сам»',kw:'sq0_back',go:'r2'},
    {l:'Сказать, что радиста не нашли',kw:'sq0_let',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},{l:'Оставить кассу себе и уйти',kw:'sq0_box',go:'r5'},
    ATK(9,'Напасть на профессора',{gold:4,item:'c'})]},
-  r1:{x:'Профессор пересчитывает деньги, отсчитывает вашу долю и вкладывает в ладонь редкий прибор из своего ящика.',r:{gold:6,xp:4,item:'r'},done:1},
-  r2:{x:'Профессор долго молчит, потом смеётся сквозь слёзы. «Значит, не всё потеряно». Он раскрывает перед вами свои карты долины.',r:{xp:5,reveal:6},done:1},
+  r1:{x:'Профессор пересчитывает деньги, отсчитывает вашу долю и вкладывает вам в ладонь редкий прибор из своего ящика. «Консорциум будет доволен», — говорит он и отводит глаза.',r:{gold:6,xp:4,item:'r'},rep:{comp:1,set:-1},done:1},
+  r2:{x:'Профессор долго молчит, потом смеётся сквозь слёзы. «Значит, не всё потеряно». Он раскрывает перед вами свои карты долины. Вечером Феликс возвращается сам и приносит не деньги, а лист из старого дневника, найденный под вышкой.',r:{xp:5,reveal:6},pg:1,rep:{set:1},done:1},
   r3:{x:'Профессор верит вам, вздыхает и платит за хлопоты.',r:{gold:2,xp:2},done:1},
   r4:{x:'Он видит ложь в ваших глазах. «Вы с ним заодно!» — и хватается за ружьё.',opts:[ATK(9,'Защищаться',{gold:4})]},
-  r5:{x:'Вы уходите с ящиком. За спиной — проклятия профессора, носильщики остались без жалованья.',r:{gold:10},done:1}}},
+  r5:{x:'Вы уходите с ящиком. За спиной — проклятия профессора. Ни Консорциум, ни старатели этих денег уже не увидят.',r:{gold:10,sn:-1},rep:{comp:-1,set:-1},done:1}}},
  'sq-0-t':{title:'Вышка за холмами',start:'a',n:{
   a:{x:'Под ржавой радиовышкой — палатка. Худой радист в лихорадке прижимает к себе железный ящик и целится в вас из револьвера.',opts:[
    {l:'Опустить руки и заговорить',s:'cha',sk:'pers',dc:7,ok:'b',fail:'f'},{l:'Сбить ему жар',s:'mind',sk:'med',dc:7,ok:'c',fail:'f'},
@@ -208,9 +211,9 @@ Object.assign(EP,{
   r:{x:'«Ну что, принесли?»',opts:[
    {l:'Отдать деньги Бруно',kw:'sq1_paid',go:'r1'},{l:'«Бруно сам с тобой расплатится»',kw:'sq1_bruno',go:'r2'},
    {l:'Разоблачить шулера при всех',kw:'sq1_cheat',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},ATK(11,'Напасть на шулера',{gold:6})]},
-  r1:{x:'Шулер отсчитывает вашу половину и прячет остальное в шляпу.',r:{gold:6,xp:3},done:1},
-  r2:{x:'Из тумана выходит Бруно. Шулер бледнеет, бросает кассу и убегает. Бруно хлопает вас по плечу: «Ты свой».',r:{gold:8,xp:3},hkw:['drug_boksera'],done:1},
-  r3:{x:'Путники у костра видят краплёную кость. Шулера гонят прочь, а его выигрыш делят с вами.',r:{gold:5,xp:4},done:1},
+  r1:{x:'Шулер отсчитывает вашу половину и прячет остальное в шляпу. «Если надумаете поохотиться за премию, Консорциум хорошо платит», — подмигивает он.',r:{gold:6,xp:3},rep:{comp:1},done:1},
+  r2:{x:'Из тумана выходит Бруно. Шулер бледнеет, бросает кассу и убегает. Бруно хлопает вас по плечу: «Ты свой». В кассе — список завербованных охотников с отметками о выплатах.',r:{gold:8,xp:3},rep:{set:1,comp:-1},hkw:['drug_boksera'],done:1},
+  r3:{x:'Путники у костра видят краплёную кость. Шулера гонят прочь, а его выигрыш делят с вами.',r:{gold:5,xp:4},rep:{set:1},done:1},
   r4:{x:'Шулер выхватывает нож: «Ты пожалеешь, что полез».',opts:[ATK(11,'Защищаться',{gold:6})]}}},
  'sq-1-t':{title:'Холм боксёра',start:'a',n:{
   a:{x:'У костра на холме — огромный человек с перебитым носом. «Если ты от Лаки — давай решим это по-мужски».',opts:[
@@ -218,47 +221,50 @@ Object.assign(EP,{
    {l:'Рассказать про краплёные кости',kw:'sq1_cheat',go:'e'},ATK(12,'Подраться',{xp:2},['sq1_paid']),LEAVE]},
   b:{x:'Бруно хохочет и отдаёт кошель: «Честно победил — честно плачу».',r:{xp:3},kw:['sq1_paid'],done:1},
   c:{x:'Бруно легко кладёт вашу руку и отвешивает подзатыльник.',r:{hp:-2},opts:[ATK(12,'Подраться всерьёз',{xp:2},['sq1_paid']),{l:'Уйти',leave:1}]},
-  d:{x:'Бруно рассказывает: шулер обыграл его нечестно. Денег он не отдаст, но готов пойти с вами и поговорить с Лаки сам.',r:{xp:2},opts:[{l:'Позвать Бруно с собой',go:'e'}]},
+  d:{x:'Бруно рассказывает: шулер обыграл его нечестно, потому что Бруно отказался идти к нему в охотники. Лаки вербует людей для Консорциума — бить Безликих за премию. Денег Бруно не отдаст, но готов пойти с вами и поговорить с Лаки сам.',r:{xp:2},opts:[{l:'Позвать Бруно с собой',go:'e'}]},
   e:{x:'Бруно багровеет и поднимается: «Пойдём к нему вместе».',r:{xp:3},kw:['sq1_bruno'],done:1}}},
  'sq-2-g':{title:'Голос в приёмнике',pick:()=>hasKw('sq2_log')||hasKw('sq2_rest')?'r':hasKw('sq2_t')?'w':'a',start:'a',n:{
   a:{x:'На камне потрескивает старый ламповый приёмник. Сквозь помехи — голос: «…говорит борт „Альбатрос“, 1931… мы упали к югу… найдите бортжурнал… отпустите нас…»',opts:[
-   {l:'Ответить в эфир',go:'t'},{l:'Расшифровать координаты',s:'mind',sk:'nav',dc:7,ok:'c',fail:'t'},ATK(14,'Разбить приёмник',{xp:2,item:'c'}),LEAVE]},
+   {l:'Ответить в эфир',go:'t'},{l:'Расшифровать координаты',s:'mind',sk:'nav',dc:7,ok:'c',fail:'t'},{...ATK(14,'Разбить приёмник',{xp:2,item:'c'}),rep:{v31:-2}},LEAVE]},
   t:{x:'Голос повторяет: «…к югу… под крылом…». Вы примерно понимаете, где искать.',kw:['sq2_t']},
   c:{x:'Вы записываете точные координаты — и голос затихает с облегчением.',r:{xp:2},kw:['sq2_t']},
-  w:{x:'Приёмник шипит: «…бортжурнал…»',opts:[{l:'Уйти',leave:1},ATK(14,'Разбить приёмник',{xp:2,item:'c'})]},
+  w:{x:'Приёмник шипит: «…бортжурнал…»',opts:[{l:'Уйти',leave:1},{...ATK(14,'Разбить приёмник',{xp:2,item:'c'}),rep:{v31:-2}}]},
   r:{x:'«…вы нашли нас?..»',opts:[
    {l:'Прочитать в эфир последнюю запись журнала',kw:'sq2_log',go:'r1'},{l:'«Пилот упокоен»',kw:'sq2_rest',go:'r2'},
-   {l:'Солгать, что никого не нашли',go:'r3'},ATK(14,'Разбить приёмник',{xp:2,item:'c'})]},
-  r1:{x:'Голос дочитывает запись вместе с вами и затихает навсегда. В остывшем приёмнике остаётся медный жетон.',r:{xp:5,item:'r'},hkw:['golos'],done:1},
-  r2:{x:'«…спасибо…» Помехи стихают. На карте вдруг ясно проступают тропы, которых вы не видели.',r:{xp:4,reveal:5},done:1},
-  r3:{x:'Помехи взрываются воем, лампы вспыхивают красным.',r:{hp:-2},opts:[ATK(14,'Защищаться',{xp:2})]}}},
+   {l:'Солгать, что никого не нашли',go:'r3'},{...ATK(14,'Разбить приёмник',{xp:2,item:'c'}),rep:{v31:-2}}]},
+  r1:{x:'Голос дочитывает запись вместе с вами: «…Халворсен остался у Врат. Мы ушли. Простите нас». И затихает навсегда. В остывшем приёмнике остаётся медный жетон и сложенный лист.',r:{xp:5,item:'r'},pg:1,rep:{v31:2},hkw:['golos'],done:1},
+  r2:{x:'«…спасибо…» Помехи стихают. На карте вдруг ясно проступают тропы, которых вы не видели.',r:{xp:4,reveal:5},rep:{v31:1},done:1},
+  r3:{x:'Помехи взрываются воем, лампы вспыхивают красным.',r:{hp:-2,sn:-1},rep:{v31:-1},opts:[ATK(14,'Защищаться',{xp:2})]}}},
  'sq-2-t':{title:'Обломки «Альбатроса»',start:'a',n:{
   a:{x:'В зарослях — разбитый гидроплан. В кабине — пилот в истлевшей кожанке и лётном шлеме. Он медленно поворачивает к вам голову.',opts:[
    {l:'Прочитать молитву на старом языке',s:'mind',sk:'lore',dc:7,ok:'b',fail:'f'},{l:'Тихо забрать бортжурнал',s:'agi',sk:'stealth',dc:7,ok:'c',fail:'f'},
    ATK(13,'Сразиться',{xp:2},['sq2_rest','sq2_log']),LEAVE]},
-  b:{x:'Мертвец склоняет голову и рассыпается прахом. Бортжурнал лежит на сиденье.',r:{xp:3},kw:['sq2_rest','sq2_log'],done:1},
+  b:{x:'Мертвец склоняет голову и шепчет: «Скажите Халворсену, что мы пытались». Потом рассыпается прахом. Бортжурнал лежит на сиденье.',r:{xp:3},kw:['sq2_rest','sq2_log'],done:1},
   c:{x:'Журнал у вас. Пилот провожает вас пустыми глазницами.',r:{xp:2},kw:['sq2_log'],done:1},
   f:{x:'Мертвец рывком выбирается из кабины!',opts:[ATK(13,'Сразиться',{xp:2},['sq2_rest','sq2_log']),{l:'Бежать',leave:1}]}}}});
 function sqJournal(){return SQ.map((q,n)=>{const G0=findCell(c=>c.sq===n&&c.sr==='g')[0],T0=findCell(c=>c.sq===n&&c.sr==='t')[0];if(!G0||!hasKw('sq'+n+'_t'))return'';
  const g=G0.c,t=T0&&T0.c,st=g.done?'завершено':t&&t.done?'вернуться к заказчику: '+mapName(G0.map)+', место '+g.n:'цель: '+(T0?mapName(T0.map)+', место '+t.n:'?');
  return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
 const epDef=key=>{if(EP[key])return EP[key];const gm=/^gq-(\d)-(g|t)-(\d+)-(valley|desert|isles)$/.exec(key||'');if(gm)return gqEp(+gm[1],gm[2],+gm[3],gm[4]);const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
-const epKey=c=>{if(c.relic||c.clue)return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKey=c=>{if(c.dil!=null&&EP['dil-'+c.dil])return'dil-'+c.dil;if(c.t==='gate')return gateReady()&&G.plot&&G.plot.act>=3?'gate-fin':null;if(c.relic||c.clue)return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 // какой эпизод когда-либо будет на клетке (для каркаса летописца)
-const epKeyAny=c=>{if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKeyAny=c=>{if(c.dil!=null||c.t==='gate')return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 const epStory=i=>{const s=STORY();if(!s)return null;const L=G.cur||'valley';const src=L==='valley'?s.eps:s.lands&&s.lands[L]&&s.lands[L].eps;return src&&src[i]||null};
-const optLabel=(e,k,o)=>{const t=epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
+const optLabel=(e,k,o)=>{const t=!/^(dil|gate|act|pl)-/.test(e.ep)&&epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
 const hasKw=k=>(G.kw||[]).includes(k)||G.heroes.some(h=>(h.kw||[]).includes(k));
-function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(ep.title){base.title=ep.title;base.tag=c.sr==='g'||(c.gq&&c.gq.r==='g')?'Встреча':'Место '+num(i)}if(st&&st.t)base.title=st.t;
+function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(ep.title){base.title=ep.title;base.tag=ep.tag||(c.sr==='g'||(c.gq&&c.gq.r==='g')?'Встреча':'Место '+num(i))}if(st&&st.t&&!/^(dil|gate)-/.test(key))base.title=st.t;
  G.enc={cell:i,e:{ep:key,node:ep.pick?ep.pick():ep.start,tag:base.tag,col:base.col,title:base.title,last:null,chips:[],spend:0}};commit();render()}
 function epNode(e){return epDef(e.ep).n[e.node]}
-function epText(e){const n=epNode(e),st=epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
-function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
+const ownEp=e=>!e.plot&&!/^(dil|gate|act|pl)-/.test(e.ep);
+function epText(e){const n=epNode(e),st=ownEp(e)&&epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(typeof n.x==='function')return n.x();if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
+function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.key&&!hasKey(h))return'hide';if(o.rp&&rep(o.rp[0])<o.rp[1])return'rep';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
  if(o.cost&&h.gold<o.cost)return'gold';if(o.ini&&(h.ini||0)<o.ini)return'ini';return'ok'}
 function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.cell],chips=apply(h,n.r);
  for(const k of n.kw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
  for(const k of n.hkw||[]){h.kw=h.kw||[];if(!h.kw.includes(k)){h.kw.push(k);chips.push({t:'В истории героя: '+KW[k],c:'s'})}}
  if(n.done)c.done=true;
+ if(n.rep)repAdd(n.rep,chips);if(n.pg)pgAdd(h,chips);if(n.take){const j=h.inv.indexOf(n.take);if(j>=0)h.inv.splice(j,1);else for(const[s,id]of Object.entries(h.eq||{}))if(id===n.take){h.eq[s]=null;break}chips.push({t:'Отдано: '+IT[n.take].n,c:'b'})}
+ if(n.fog)fogAdvance();if(n.plup){h.pl=Math.min(3,(h.pl||0)+1)}if(n.end){G.over=n.end;if(n.end==='watch')G.watch=h.id}
  if(n.qstep){const q=G.quests[c.q],T=QX(c.q);q.step++;c.done=true;
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else chips.push({t:'Возвращайтесь: '+T.g.t,c:'g'})}
   else chips.push({t:'Следующая цель: '+T.st[q.step].t,c:'g'})}
@@ -266,21 +272,23 @@ function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.c
  e.node=next;e.chips=chips}
 function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||epOptState(h,o)!=='ok')return;
  if(o.leave){if(e.last)actDone();else{G.enc=null;G.ph.s='act';commit();render()}return}
- if(o.fight!=null){const cell=G.enc.cell;log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+' — бой!');G.enc=null;startFight(cell,o.fight);if(G.fight){G.fight.fr=o.fr||null;G.fight.wkw=o.wkw||[];commit();render()}return}
+ if(o.rep){const ch=[];repAdd(o.rep,ch)}
+ plotLog(e,optLabel(e,k,o));
+ if(o.fight!=null){const cell=G.enc.cell;if(/^(gq-\d-g|sq-\d-g)/.test(e.ep))repAdd({set:-1});log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+' — бой!');G.enc=null;startFight(cell,o.fight);if(G.fight){G.fight.fr=o.fr||null;G.fight.wkw=o.wkw||[];commit();render()}return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
  let next=o.go,last={l:optLabel(e,k,o)};
  if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const roll=1+Math.floor(Math.random()*6),st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
-  const ok=roll+st+b+skl+2*spend>=o.dc;if(spend){h.ini-=spend;e.spend=0}
-  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok};next=ok?o.ok:o.fail;
+  const ok=roll+st+b+skl+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}
+  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h)};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
  e.last=last;epEnter(h,next);
  log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+(last.s?(last.ok?' — успех':' — неудача'):'')+'.');
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
- const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide');
- const roll=L&&L.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
+ const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide'),vt=n.vote&&voteOn()?votes(e):null,myV=vt&&voteOf(e)?voteOf(e).v[NET.pid]:null;
+ const roll=L&&L.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
  const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
  const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:'';
  const btns=opts.map(({o,k,st})=>{let ch='';
@@ -290,17 +298,21 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
   if(o.ini)ch=(st==='ini'?'нет инициативы · ':'')+'−'+o.ini+' инициатива';
   if(o.fight!=null)ch='<b>бой</b>';
+  if(o.rp)ch=st==='rep'?'нужно доверие: '+FAC[o.rp[0]].n.replace(/ «.*»/,'')+' '+o.rp[1]:'<b>они поют с вами</b>';if(o.key)ch='<b>Ключ Спящего</b>';
+  if(vt)ch=(ch?ch+'<br>':'')+'голосов: '+(vt[k]||0)+(myV===k?' · ваш':'');
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
+  if(vt&&!mine)return`<button class="opt ${myV===k?'kwopt':''}" data-a="vote" data-k="${k}"><span>${esc(lbl)}</span><span class="ch">${ch}</span></button>`;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;
- return aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+clueNote(G.enc.cell)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
+ const art=epDef(e.ep).art;
+ return aimg(art||encArt(G.enc.cell),'encart','',1)+(e.plot?'':gfNote(G.enc.cell)+clueNote(G.enc.cell))+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
  ${e.chips&&e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
- ${mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`}
- ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">Дальше</button>${(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
+ ${mine?(vt&&opts.length>1?'<p class="small mut">Товарищи голосуют за варианты со своих телефонов. Решение всё равно за вами.</p>':''):`<p class="small mut">Сейчас выбирает ${esc(h.name)}${vt&&opts.length>1?'. Отдайте свой голос — нажмите на вариант':', а вы смотрите вместе'}.</p>`}
+ ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!e.plot&&!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
 function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
- return{ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),
-  last:L?{l:String(L.l||'').slice(0,120),roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok}:null,
+return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),
+  last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok}:null,
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
 // ---------- каркас эпизодов для летописца ----------
 const KW_MEAN={zel_ogon:'предупреждение смотрителя маяка: зелёный огонь над водой опасен, к нему нельзя плыть',zv_karta:'звёздные ориентиры экспедиции 1931 года',

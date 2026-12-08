@@ -202,6 +202,14 @@ wss.on('connection', ws => {
       return broadcast(room, ws.pid);
     }
 
+    if (m.t === 'vote') {
+      // голос за вариант в общей сцене: не меняет состояние игры, просто расходится по комнате
+      if (typeof m.ep !== 'string' || typeof m.node !== 'string' || !Number.isInteger(m.k) || m.k < 0 || m.k > 9) return;
+      const msg = { t: 'vote', pid: ws.pid, ep: m.ep.slice(0, 40), node: m.node.slice(0, 8), k: m.k };
+      for (const [, w] of room.clients) send(w, msg);
+      return;
+    }
+
     if (m.t === 'story') {
       if (!m.story || typeof m.story !== 'object' || !room.G || m.story.seed !== room.G.seed) return;
       room.story = m.story; room.touched = Date.now();

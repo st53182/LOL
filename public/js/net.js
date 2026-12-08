@@ -12,7 +12,7 @@ const act=()=>G.heroes[G.turn];
 const connected=()=>NET.status==='ok'&&!!NET.room;
 const myTurn=()=>!online()||(connected()&&act().pid===NET.pid);
 const isHost=()=>online()&&NET.room&&NET.room.host===NET.pid;
-const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,kw:(h.kw||[]).slice(),title:h.title||undefined,played:(h.played||[]).slice(-100),look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins});
+const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,kw:(h.kw||[]).slice(),scars:h.scars||0,pl:h.pl||0,watch:h.watch?1:0,title:h.title||undefined,played:(h.played||[]).slice(-100),look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins});
 const myHero=()=>roster.find(h=>h.id===UI.myHero)||roster.find(h=>UI.sel.includes(h.id))||roster[0];
 function saveSnap(){if(NET.room)LS.set('tk.snap',NET.room)}
 function commit(start){
@@ -56,6 +56,7 @@ function onMsg(m){
   if(!G&&UI.scr==='game')UI.scr='room';
   render();if(G&&!G.fin&&UI.scr==='game')showIntro();return}
  if(m.t==='story'){if(NET.room){NET.room.story=cleanStory(m.story);saveSnap()}if(online()&&UI.scr==='game'&&!UI.gen){if(!UI.sheet)render();showIntro()}return}
+ if(m.t==='vote'){const V0=NET.votes&&NET.votes.ep===m.ep&&NET.votes.node===m.node?NET.votes:{ep:m.ep,node:m.node,v:{}};V0.v[m.pid]=m.k;NET.votes=V0;if(online()&&G&&G.enc&&UI.scr==='game')render();return}
  if(m.t==='online'){NET.online=m.online||[];if(online()&&!UI.sheet)render();return}
  if(m.t==='ack'){if(NET.room)NET.room.v=m.v;saveSnap();return}
  if(m.t==='error'){toast(m.why||'Ошибка сервера');if(m.op==='join'||m.op==='create'){if(!NET.room||NET.room.code!==NET.code||m.op==='create')leftRoom()}return}

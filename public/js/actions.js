@@ -1,6 +1,6 @@
 // Туманный Компас — Действия игрока, обработчики и запуск.
 const A={
- sel(d){if(localGame())return;const i=UI.sel.indexOf(d.id);if(i>=0)UI.sel.splice(i,1);else if(UI.sel.length<4)UI.sel.push(d.id);else toast('В экспедицию идут не больше 4 героев')},
+ sel(d){if(localGame())return;const rw=roster.find(x=>x.id===d.id);if(rw&&rw.watch){toast(rw.name+' стоит на часах у Врат и больше не уходит в экспедиции');return}const i=UI.sel.indexOf(d.id);if(i>=0)UI.sel.splice(i,1);else if(UI.sel.length<4)UI.sel.push(d.id);else toast('В экспедицию идут не больше 4 героев')},
  hero(d){UI.sheet={kind:'hero',id:d.id}},
  create(){const used=new Set(roster.map(h=>h.color));UI.sheet={kind:'create',dr:{name:'',ph:NAMES[Math.floor(Math.random()*NAMES.length)],arch:'seer',free:'cha',ci:Math.max(0,COLORS.findIndex(c=>!used.has(c)))}}},
  arch(d){UI.sheet.dr.arch=d.v},free(d){UI.sheet.dr.free=d.v},color(d){UI.sheet.dr.ci=+d.v},
@@ -25,7 +25,9 @@ const A={
  cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&reachOf(h).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
  peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&reachOf(h).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
- next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}actDone()},
+ next(){if(!myTurn()||!G.enc)return;const h=act(),plot=G.enc.e&&G.enc.e.plot;G.enc=null;checkDown(h);if(['win','escape','lull','watch'].includes(G.over)){endGame(G.over);return}if(plot){commit();render();return}actDone()},
+ vote(d){castVote(d.k)},
+ pgseen(d){pgSeen(+d.k)},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  give(d){if(myTurn()&&UI.sheet)UI.sheet.give=+d.k},giveto(d){if(!myTurn()||!UI.sheet)return;giveItem(UI.sheet.give,d.h);UI.sheet.give=null},givex(){if(UI.sheet)UI.sheet.give=null},
@@ -33,9 +35,9 @@ const A={
  gotok(){(UI.got||[]).shift()},goteq(){const g=UI.got&&UI.got[0];if(!g||!G||!myTurn())return;const h=act();if(h.id!==g.hid)return;const k=h.inv.indexOf(g.id);if(k>=0&&equip(h,k)){log(h.name+' надевает «'+IT[g.id].n+'».');commit()}UI.got.shift()},
  skinfo(d){UI.skOpen=UI.skOpen===d.s?null:d.s},
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
- rest(){if(!myTurn()||G.enc||G.fight||G.tev||phase()==='done')return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);h.sta=staMax(h);
+ rest(){if(!myTurn()||G.enc||G.fight||G.tev||phase()==='done')return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);h.sta=staMax(h);snAdd(h,1,null);
   if(h.title==='priest')G.heroes.forEach(x=>{if(x!==h&&here(x)&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+2)});
-  log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья)':'')+', выносливость восстановлена.');actDone()},
+  log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья)':'')+', выносливость восстановлена, рассудок +1.');actDone()},
  titleact(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act')titleAct()},
  craft(d){if(myTurn())craftItem(+d.k)},crafts(){UI.sheet={kind:'craft'}},
  retry(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act'&&canExplore(G.cells[act().pos]))enter(act().pos)},

@@ -5,7 +5,7 @@ const aimg=(id,cls,alt,eager)=>`<img class="${cls}" src="${AP}${id}.webp" alt="$
 // вариант тайла: у соседей по горизонтали и вертикали всегда разные картинки; лагерь и Врата — только в долине
 const tileArt=(c,i)=>{const val=(G.cur||'valley')==='valley';if(val&&c.t==='start')return'tile-start';if(val&&c.t==='camp')return'tile-camp';if(c.t==='gate')return'tile-gate';
  const[x,y]=xy(i);return`tile-${c.tr}-${(x+2*y+((G.seed>>>0)%3))%3}`};
-function encArt(i){const c=G.cells[i];if(c.gq&&GQT[c.gq.a])return GQT[c.gq.a][c.gq.r];if(c.sq!=null&&SQ[c.sq])return SQ[c.sq][c.sr];switch(c.t){case'airship':return'veh-airship';case'sub':return'veh-sub';case'totem':return'totem-'+c.tk;case'trade':return'trade-0';case'obs':return'obs-0';case'beacon':return'beacon-0';case'secret':return'sec-'+(c.sl||'desert');case'dialog':return'dlg-'+c.k;case'riddle':return'ask-'+(c.k%4);case'dig':return'dig-'+c.k;case'art':return'art-'+c.k;case'danger':return'dng-'+c.k;case'event':return'evt-'+c.k;
+function encArt(i){const c=G.cells[i];if(c.dil!=null)return tileArt(c,i);if(c.gq&&GQT[c.gq.a])return GQT[c.gq.a][c.gq.r];if(c.sq!=null&&SQ[c.sq])return SQ[c.sq][c.sr];switch(c.t){case'airship':return'veh-airship';case'sub':return'veh-sub';case'totem':return'totem-'+c.tk;case'trade':return'trade-0';case'obs':return'obs-0';case'beacon':return'beacon-0';case'secret':return'sec-'+(c.sl||'desert');case'dialog':return'dlg-'+c.k;case'riddle':return'ask-'+(c.k%4);case'dig':return'dig-'+c.k;case'art':return'art-'+c.k;case'danger':return'dng-'+c.k;case'event':return'evt-'+c.k;
  case'qg':return'q'+G.quests[c.q].tpl+'-g';case'qs':return'q'+G.quests[c.q].tpl+'-s'+c.s;default:return tileArt(c,i)}}
 const tok=(h,cls='')=>`<div class="tok ${cls}" style="--hc:${col(h.color)}">${esc((h.name||'?')[0])}${ARCH[h.arch]?pimg(h):''}</div>`;
 const pimg=h=>`<img class="pimg" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="" loading="lazy" decoding="async">`;
@@ -15,11 +15,11 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
  return s+'<circle cx="100" cy="100" r="11" fill="#f2c14e" stroke="#13222a" stroke-width="3"/><ellipse cx="62" cy="150" rx="58" ry="14" fill="#cfe3e0" opacity=".1"/><ellipse cx="146" cy="52" rx="46" ry="11" fill="#cfe3e0" opacity=".08"/></svg>'})();
 
 function renderHome(){
- const LG=localGame(),me=myHero();
+ const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
   ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
   <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}</div>
-  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}</div></button>
+  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
   <button class="chkb" data-a="sel" data-id="${h.id}" aria-label="Взять в экспедицию на одном телефоне" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button></div>`}).join('');
  const net=!NET_OK?`<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>`
   :NET.code?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b><div class="small mut">${NET.room&&NET.room.G&&!NET.room.G.fin?'Экспедиция идёт, день '+NET.room.G.day:'Ждём начала экспедиции'}</div></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
@@ -43,6 +43,8 @@ function renderHome(){
  <li>Опасность — это бой на картах. В руке 3 карты, за раунд разыгрываются 2. Сначала выберите цель (нажмите на врага), потом карту — «Сыграть» или «Усилить»: усиление тратит выносливость героя, а она восстанавливается только отдыхом. У врага 2–4 зоны, и каждая открытая зона действует в его ход. Зону атаки закрывает урон, зону защиты — броня карт защиты, сыгранных на неё (тогда она не защищает вас), зону приёма — карты приёмов. Закройте все зоны, чтобы победить. Колода — это карты призвания и надетых вещей, товарищи на соседних клетках добавляют карты подмоги. Из боя можно отступить, раны врага останутся.</li>
  <li>Земель три: Долина, Пустыня Шёпота и Туманные острова. В пустыню летит дирижабль, к островам — подводная лодка. Сначала их нужно починить ингредиентами и золотом, а каждый рейс изнашивает машину. В каждой земле — свои реликвии, фактория, знак Спящего и цели заданий.</li>
  <li>Ход заканчивает сам игрок кнопкой «Закончить ход». Одинаковых вещей у героя не бывает — повтор продаётся, а ингредиенты складываются. Из ингредиентов в лагере или на метеостанции делают вещи по рецептам («Вещи» → «Ремесло»). У тотемов можно пройти обряд и получить посвящение — например, стать Жрецом Тумана: новая карта, умение на карте и постоянный дар.</li>
+ <li>У экспедиции есть сюжет в трёх актах: Консорциум «Северный Свет» нанял вас разбудить Спящего Колосса, а страницы дневника экспедиции 1931 года рассказывают, зачем он спит. Сцены актов, тяжёлые выборы и личные истории героев появляются сами. Решения меняют отношение Консорциума, старателей и Голосов 1931: от него зависят цены, помощь и варианты в финале. У Врат три исхода, и ни один не чистый. По сети товарищи голосуют за варианты, а решает ходящий.</li>
+ <li>Рассудок: правда, страх и тяжёлые решения его отнимают, отдых возвращает. На 2 и ниже — тревога, −1 ко всем проверкам; на нуле — шрам тумана навсегда. Каждые 4 дня туман наступает: прячет открытые места и будит опасности.</li>
  <li>Находку и задание можно пробовать снова. Без сил герой возвращается в лагерь и теряет 2 золота.</li>
  <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
  <li>Если на сервере включён летописец, каждую экспедицию Claude пишет заново: название, персонажей, задания и встречи. Перечитать можно в меню, «Летопись и задания».</li>

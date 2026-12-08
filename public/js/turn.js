@@ -10,7 +10,7 @@ const reachOf=h=>phase()==='move'?G.cells.map((_,i)=>i).filter(i=>i!==h.pos&&dis
 const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
 const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
 
-function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev();wakeCheck()}
+function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev();wakeCheck();plotCheck()}
 function rollTev(){let i;do{i=Math.floor(Math.random()*TEV.length)}while(TEV.length>1&&i===G.lastTev);G.lastTev=i;const T=TEV[i];
  let who=G.turn;if(T.who==='mate'){const o=G.heroes.map((x,j)=>j).filter(j=>j!==G.turn);if(o.length)who=o[Math.floor(Math.random()*o.length)]}
  if(T.who==='all')who=-1;
@@ -69,9 +69,9 @@ function obsEnc(){const g=G.gr,leave={l:'Уйти',leave:1};
  return{tag:'Загадка Спящего',col:TY.obs[2],title:'Заброшенная обсерватория',
   text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, вложите знаки в гнёзда в верном порядке — выберите знак для каждого гнезда. Знаки спрятаны в разных землях: в долине, в пустыне и на островах. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),obs:1,opts:[{l:'Вглядеться в звёздную карту',s:'mind',sk:'lore',dc:7,hint:1},{l:'Уйти',leave:1}]}}
 function beaconEnc(i){const here2=G.heroes.filter(x=>here(x)&&x.pos===i),gold=here2.reduce((s,x)=>s+x.gold,0),all=G.heroes.length;
- const lock=here2.length<all?'нужен весь отряд: '+here2.length+' из '+all:gold<6?'нужно 6 золота на всех, есть '+gold:'';
+ const cost=beaconCost(),lock=here2.length<all?'нужен весь отряд: '+here2.length+' из '+all:gold<cost?'нужно '+cost+' золота на всех, есть '+gold:'';
  return{tag:'Другой путь домой',col:TY.beacon[2],title:'Радиомаяк на краю тумана',
-  text:'Ржавая мачта радиомаяка, будка с генератором и передатчик под брезентом. Если починить передатчик, по пеленгу прилетит гидроплан. Для этого нужен весь отряд у маяка ('+here2.length+' из '+all+') и 6 золота на горючее (у вас вместе '+gold+'). Врата так и останутся закрытыми, зато все вернутся домой.',
+  text:'Ржавая мачта радиомаяка, будка с генератором и передатчик под брезентом. Если починить передатчик, по пеленгу прилетит гидроплан. Для этого нужен весь отряд у маяка ('+here2.length+' из '+all+') и '+cost+' золота на горючее (у вас вместе '+gold+')'+(cost>6?' — Консорциум перекрыл вам поставки, горючее у старателей дороже':'')+'. Врата так и останутся закрытыми, зато все вернутся домой.',
   opts:[{l:'Починить передатчик и вызвать гидроплан',s:'mind',sk:'mech',dc:7,beacon:1,fd:0,lock,win:{x:'Сквозь треск пробивается голос пилота: «Вижу ваш сигнал, иду на снижение». Через час гидроплан садится на озеро у маяка.',r:{}},fail:{x:'Искра, дым — лампа передатчика сгорела. Можно попробовать снова.',r:{hp:-1}}},{l:'Уйти',leave:1}]}}
 function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.findIndex(c=>c.t==='beacon');
  const found=g?g.f.filter(Boolean).length:0;
@@ -165,7 +165,8 @@ function giveItem(k,hid){const h=act(),x=G.heroes.find(y=>y.id===hid),id=h.inv[k
  h.inv.splice(k,1);x.inv.push(id);log(h.name+' передаёт '+x.name+': «'+IT[id].n+'».');toast('Передано: '+IT[id].n+' → '+x.name);commit()}
 
 /* ---------- фактория: покупка и продажа ---------- */
-const price=id=>{const it=IT[id];return it.ing?2:it.use?3:it.sup?99:it.r?16:6};
+const price=id=>{const it=IT[id],b=it.ing?2:it.use?3:it.sup?99:it.r?16:6,s=rep('set');return Math.max(1,b+(s>=2?-1:s<=-2?1:0))};
+const beaconCost=()=>rep('comp')<=-2?9:6;
 const sellPrice=id=>Math.max(1,Math.floor(price(id)/2));
 function shopOk(S){const h=act();return G&&myTurn()&&S&&G.cells[S.cell]&&G.cells[S.cell].t==='trade'&&h.pos===S.cell}
 function shopBuy(S,id,fromStock){const h=act(),c=G.cells[S.cell];if(!shopOk(S)||!IT[id]||h.gold<price(id))return;if(uniqueIt(id)&&owned(h,id))return;

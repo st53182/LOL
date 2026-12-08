@@ -31,6 +31,7 @@ function genSub(seed,kind){const M=MAPS[kind],R=mulberry((seed^(kind==='desert'?
  const sc=pick(i=>plain(i)&&!cells[i].wk&&dist(i,start)>=4);if(sc!=null){Object.assign(cells[sc],{t:'secret',sl:kind,k:0,wk:{c:'sec',v:kind}});
   for(let j=0;j<(kind==='desert'?2:3);j++){const cl=pick(i=>plain(i)&&!cells[i].wk&&!cells[i].clue&&cells[i].t!=='danger'&&dist(i,sc)>=2);if(cl!=null)cells[cl].clue={l:kind,j}}}
  cells[start].rev=true;nbrs(start).forEach(n=>cells[n].rev=true);
+ placeDil(cells,R,kind);
  return{cells,start}}
 const PASS=['ПР','ИЛ','ИВ'];
 function clueText(c){const L=c.clue.l,j=c.clue.j;if(L==='desert'){const sc=G.cells.findIndex(x=>x.t==='secret');const n=String(sc>=0?G.cells[sc].n:0).padStart(2,'0');

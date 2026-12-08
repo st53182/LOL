@@ -485,3 +485,10 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .lenb b{font-size:15px}.lenb span{font-size:12px;color:var(--mut)}
 .lenb.on{border-color:var(--gold);background:#2a2410}.lenb.on span{color:#f7ecc8}
 .lend{grid-column:1/-1;width:100%;margin:0 0 8px}
+/* сюжет: дневник, эпилог, рассудок */
+.anx{color:#ff9e7a;font-weight:600}
+.diary{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:17px;line-height:1.55;background:#efe3c6;color:#2b2418;padding:14px 16px;border-radius:6px;box-shadow:inset 0 0 24px rgba(120,90,40,.35)}
+details.pg{margin:4px 0;padding:6px 10px;border-radius:8px;background:var(--panel2)}
+details.pg summary{cursor:pointer;font-weight:600}
+.end .epi{font-size:17px;line-height:1.55;max-width:640px;margin:8px auto}
+.end .epi.small{font-size:15px;opacity:.9;margin:4px auto}

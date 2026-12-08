@@ -16,6 +16,8 @@ const SYS = `Ты — Летописец кооперативной настол
 - Русский язык: живой и образный, но короткий. Тексты читают вслух друзьям с телефона.
 - Тон — приключение и открытие с тихим космическим ужасом и долей юмора, в духе экспедиций 70-х. Без жестокости и натурализма. Никаких городов и реальных стран, никакой привязки к России и СССР; имена интернациональные. Без реальных людей, без персонажей и названий из чужих книг и игр: все имена и названия придумай сам.
 - Не называй героев по именам и не придумывай им имён: обращайся к отряду на «вы». Эти тексты потом получат другие отряды. Призвания в отряде бывают разные (Проводник — сила, Пилот — ловкость, Учёный — разум, Репортёр — обаяние).
+- Канон сюжета (держи его во всех текстах, раскрывай намёками, не пересказывай целиком): отряд нанял Консорциум «Северный Свет»; Диспетчер Кросс по радио требует найти печати и разбудить Спящего Колосса — тогда туман уйдёт. В 1931 году экспедиция Эйнара Халворсена дошла до Врат и пропала; страницы его дневника разбросаны по землям. Правда: Колосс — не пленник, а часовой; туман — его сон, одеяло, под которым мир не слышно тому, что внизу и тянется ко всему, что шумит и светит. Безликие — люди, ушедшие в туман без фонаря; они стоят на постах вместе с часовым и смотрят наружу. Консорциум знал это с 1931 года и хочет энергию часового. Старатели и поселенцы живут за стеной давно и Консорциуму не верят.
+- Игра для взрослых: выборы часто без правильного ответа, у добра бывает цена, у людей — скрытые мотивы. Без морализаторства: показывай последствия, а не оценки.
 - Земли: Долина, Пустыня Шёпота (барханы, руины, зной) и Туманные острова (море, рифы, затонувшие камни). Встреча в пустыне или на островах должна звучать по-местному.
 - У каждой встречи и задания есть иллюстрация. Сохраняй главный образ встречи (то же существо, персонаж, предмет или место), меняй имена, детали и ход истории.
 - Строго сохраняй механику. Подпись варианта соответствует навыку (stat). Текст успеха соответствует effectWin, текст неудачи — effectFail. Не обещай наград, которых нет в эффекте, не называй чисел.
@@ -26,13 +28,14 @@ const SYS = `Ты — Летописец кооперативной настол
 const S = { type: 'string' };
 const obj = (props) => ({ type: 'object', additionalProperties: false, required: Object.keys(props), properties: props });
 const MAIN_SCHEMA = obj({
-  title: S, intro: S,
+  title: S, intro: S, twist: S,
   regions: { type: 'array', items: obj({ id: { type: 'integer' }, name: S }) },
   quests: { type: 'array', items: obj({
     n: { type: 'integer' }, name: S, giver: S, hook: S, resolution: S,
     steps: { type: 'array', items: obj({ place: S, scene: S, options: { type: 'array', items: S }, win: S, fail: S }) },
   }) },
 });
+const EPI_SCHEMA = obj({ title: S, text: S });
 const EPS_SCHEMA = obj({
   eps: { type: 'array', items: obj({
     i: { type: 'integer' }, title: S,
@@ -48,7 +51,8 @@ const CELLS_SCHEMA = obj({
 });
 
 const ASK = {
-  main: 'Часть «main». Напиши: title — название экспедиции; intro — вступление из 3–5 предложений с обращением к отряду; regions — имя для каждой области карты с учётом местности; quests — три задания. Для задания: name; giver — имя и кто это, до 7 слов; hook — завязка из 3–4 предложений, можно с прямой речью заказчика; steps — для каждого шага place, scene, options (подписи вариантов в том же порядке), win, fail; resolution — развязка из 2–3 предложений, задание дарит печать Врат (если returnToGiver, герой возвращается к заказчику). Данные партии:',
+  epi: 'Часть «epi». Экспедиция окончена. Напиши эпилог: title — 2–5 слов; text — 5–8 предложений, обращение к отряду на «вы», в прошедшем времени. Опирайся на исход (ending и ending_text), отношения фракций, главные решения (decisions) и факты (facts): покажи, к чему привели решения отряда, через судьбы конкретных людей — без оценок «правильно» или «неправильно». Если кто-то остался часовым (stays_as_watchman), упомяни его по призванию, без имени. Последняя фраза — тихая и тревожная. Данные экспедиции:',
+  main: 'Часть «main». Напиши: title — название экспедиции; intro — вступление из 3–5 предложений с обращением к отряду; twist — 2–3 предложения: местная тайна этой экспедиции, которая раскроется в третьем акте вместе с правдой о часовом (например, кто из персонажей заданий связан с Консорциумом или с экспедицией 1931 года), без имён героев; regions — имя для каждой области карты с учётом местности; quests — три задания. Для задания: name; giver — имя и кто это, до 7 слов; hook — завязка из 3–4 предложений, можно с прямой речью заказчика; steps — для каждого шага place, scene, options (подписи вариантов в том же порядке), win, fail; resolution — развязка из 2–3 предложений, задание дарит печать Врат (если returnToGiver, герой возвращается к заказчику). Данные партии:',
   eps: 'Часть «eps». Для каждой клетки перепиши эпизод встречи под эту экспедицию. title — новое название встречи, 2–6 слов. nodes — текст каждой сцены по её id: 1–3 предложения, обращение к отряду на «вы». ref — исходный текст сцены: сохрани её события и смысл. effect — что происходит по механике (награды, кодовые слова, итог): текст должен этому соответствовать, но без чисел и без названий механик. options — подпись каждого варианта по key, 2–6 слов, по смыслу как ref и kind. Для клеток типа «Опасность» дай только title, nodes и options оставь пустыми. Сохраняй главный образ встречи (он нарисован на иллюстрации) и смысл кодовых слов из keywords, но сами кодовые слова прописными буквами не пиши. Можно связывать встречи между собой: персонажи могут вспоминать друг друга. Действовать в сцене может любой герой отряда, поэтому в сценах после первой не называй, кто именно из героев действует: пиши «вы». Данные партии:',
   cells: 'Часть «cells». Перепиши встречи под эту экспедицию: для каждой клетки дай title, text и options в том же порядке. Можно менять сюжет и персонажей встречи, но не её тип и не механику вариантов. Данные партии:',
 };
@@ -56,7 +60,7 @@ const ASK = {
 const str = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
 
 function cleanMain(raw, sk) {
-  const out = { title: str(raw.title, 80), intro: str(raw.intro, 1200), regions: [], quests: [] };
+  const out = { title: str(raw.title, 80), intro: str(raw.intro, 1200), twist: str(raw.twist, 700), regions: [], quests: [] };
   const ids = new Set((sk.regions || []).map(r => r.id));
   for (const r of Array.isArray(raw.regions) ? raw.regions : []) if (ids.has(r.id) && str(r.name, 60)) out.regions.push({ id: r.id, name: str(r.name, 60) });
   for (const q of sk.quests || []) {
@@ -107,13 +111,13 @@ function parseJSON(text) {
 async function callOpenRouter(part, sk) {
   const body = {
     model: OR_MODEL,
-    max_tokens: part === 'main' ? 7000 : 14000,
+    max_tokens: part === 'main' ? 7000 : part === 'epi' ? 3000 : 14000,
     reasoning: { effort: OR_EFFORT },
     messages: [{ role: 'system', content: SYS }, { role: 'user', content: ASK[part] + '\n' + JSON.stringify(sk) }],
-    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'eps' ? EPS_SCHEMA : part === 'cells' ? CELLS_SCHEMA : MAIN_SCHEMA } },
+    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'eps' ? EPS_SCHEMA : part === 'cells' ? CELLS_SCHEMA : part === 'epi' ? EPI_SCHEMA : MAIN_SCHEMA } },
   };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), part === 'main' ? 110000 : 220000);
+  const timer = setTimeout(() => ctl.abort(), part === 'main' || part === 'epi' ? 110000 : 220000);
   try {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST', signal: ctl.signal,
@@ -134,10 +138,12 @@ function mock(part, sk) {
   if (part === 'main') return {
     title: 'Экспедиция к Тихим Холмам',
     intro: 'Туман сегодня пахнет мёдом и железом. Проверочный текст летописца.',
+    twist: 'Проверочная тайна: заказчица картографа когда-то работала на Консорциум.',
     regions: (sk.regions || []).map(r => ({ id: r.id, name: r.terrain + ' Шепчущих Ветров' })),
     quests: (sk.quests || []).map(q => ({ n: q.n, name: q.template + ' (летопись)', giver: 'Мельник Тарас', hook: 'Проверочная завязка: ' + q.hook, resolution: 'Проверочная развязка.',
       steps: q.steps.map(s => ({ place: s.place + ' у ручья', scene: 'Проверочная сцена.', options: s.options.map(o => o.label + '!'), win: 'Получилось!', fail: 'Не вышло.' })) })),
   };
+  if (part === 'epi') return { title: 'Проверочный эпилог', text: 'Проверочный эпилог: исход ' + sk.ending + ', решений ' + (sk.decisions || []).length + '.' };
   if (part === 'eps') return { eps: (sk.eps || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', nodes: c.nodes.map(n => ({ id: n.id, x: 'Проверочная сцена: ' + n.ref })), options: c.options.map(o => ({ key: o.key, l: o.ref + '!' })) })) };
   return { cells: (sk.cells || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', text: 'Проверочный текст встречи.', options: c.options.map(o => ({ label: o.label + '!', win: 'Проверочный успех.', fail: 'Проверочная неудача.' })) })) };
 }
@@ -157,7 +163,7 @@ function allow(ip) {
 
 async function generate(part, sk, ip) {
   if (!enabled()) throw new Error('Летописец не настроен на сервере.');
-  if (!['main', 'cells', 'eps'].includes(part)) throw new Error('Неизвестная часть.');
+  if (!['main', 'cells', 'eps', 'epi'].includes(part)) throw new Error('Неизвестная часть.');
   const why = allow(ip);
   if (why) { const e = new Error(why); e.status = 429; throw e; }
   let raw, lastErr;
@@ -166,6 +172,7 @@ async function generate(part, sk, ip) {
     catch (e) { lastErr = e; console.warn('[летописец] попытка', k + 1, e.message); if (e.name === 'AbortError') break; }
   }
   if (!raw) throw lastErr || new Error('нет ответа');
+  if (part === 'epi') return { title: str(raw.title, 80), text: str(raw.text, 2000) };
   return part === 'main' ? cleanMain(raw, sk) : part === 'eps' ? cleanEps(raw, sk) : cleanCells(raw, sk);
 }
 
