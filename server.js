@@ -10,6 +10,12 @@ const { WebSocketServer } = require('ws');
 const story = require('./story');
 const portrait = require('./portrait');
 const modules = require('./modules');
+const accounts = require('./accounts');
+accounts.init().catch(() => {});
+portrait.setPersist(accounts.portraitSave);
+const authIp = new Map();
+const bearer = req => String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+function limitIp(map, ip, n, ms) { const now = Date.now(), a = (map.get(ip) || []).filter(t => now - t < ms); if (a.length >= n) throw Object.assign(new Error('Слишком много попыток, попробуйте позже.'), { status: 429 }); a.push(now); map.set(ip, a); }
 modules.init().catch(() => {});
 const modIp = new Map();
 
@@ -27,12 +33,28 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
   if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
   if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {
-    const buf = portrait.get(url.pathname.slice('/api/portrait/'.length));
-    if (!buf) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=604800, immutable' });
-    return res.end(buf);
+    const id = url.pathname.slice('/api/portrait/'.length);
+    const send = buf => { if (!buf) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=604800, immutable' }); res.end(buf); };
+    const buf = portrait.get(id);
+    if (buf) return send(buf);
+    if (!/^[a-f0-9]{40}$/.test(id)) return send(null);
+    accounts.portraitGet(id).then(send).catch(() => send(null));
+    return;
   }
   if (url.pathname === '/api/story' && req.method === 'POST') return storyRoute(req, res);
+  // аккаунты и герои
+  if (url.pathname === '/api/auth/register' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 20, 3600e3); return accounts.register(b && b.login, b && b.password); });
+  if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });
+  if (url.pathname === '/api/auth/logout' && req.method === 'POST') { accounts.logout(bearer(req)).then(() => json(res, 200, { ok: true })).catch(() => json(res, 200, { ok: true })); return; }
+  if (url.pathname === '/api/me' && req.method === 'GET') {
+    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, heroes: await accounts.heroesGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
+    return;
+  }
+  if (url.pathname === '/api/heroes' && req.method === 'PUT') return bodyRoute(req, res, 900 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.heroesPut(u.id, b && b.heroes); });
+  if (url.pathname.startsWith('/api/heroes/') && req.method === 'DELETE') {
+    accounts.auth(bearer(req)).then(async u => { if (!u) return json(res, 401, { error: 'Нужно войти.' }); await accounts.heroDel(u.id, decodeURIComponent(url.pathname.slice('/api/heroes/'.length))); json(res, 200, { ok: true }); }).catch(e => json(res, 500, { error: String(e.message || e) }));
+    return;
+  }
   if (url.pathname === '/api/module' && req.method === 'GET') {
     const played = (url.searchParams.get('played') || '').split(',').filter(Boolean);
     modules.pick(played).then(m => m ? json(res, 200, { ...m, ver: modules.VER }) : json(res, 404, { error: 'нет непройденных историй' })).catch(e => json(res, 500, { error: String(e.message || e) }));

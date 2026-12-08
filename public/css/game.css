@@ -470,3 +470,10 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .ttx span{font-size:15px}.ttx b{font:700 34px/1.1 "Alegreya SC",serif}.ttx em{font-size:12px;opacity:.7;font-style:normal}
 @keyframes ttx{0%{opacity:0;transform:translateY(12px)}20%,85%{opacity:1;transform:none}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.trip .tbg,.tveh,.trip .cl,.trip .bb{animation:none}.tveh{left:40%}}
+/* аккаунт */
+.acct{margin:16px 0;padding:14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+.acct.on{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.acct h2{margin:0 0 4px}
+.aform{display:grid;gap:8px;margin:8px 0}
+.aform input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#10161a;color:#f3ecdb}
+.aerr{color:#ffb3a3}

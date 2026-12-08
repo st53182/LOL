@@ -103,8 +103,11 @@ function save(dataUrl) {
   const id = crypto.createHash('sha1').update(buf).digest('hex');
   store.delete(id); store.set(id, buf);
   while (store.size > 500) store.delete(store.keys().next().value);
+  if (persist) persist(id, buf).catch(() => {});
   return id;
 }
+let persist = null;
+const setPersist = fn => { persist = fn; };
 const get = id => (/^[a-f0-9]{40}$/.test(id) ? store.get(id) : null);
 
-module.exports = { generate, enabled, save, get };
+module.exports = { generate, enabled, save, get, setPersist };
