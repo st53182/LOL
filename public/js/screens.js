@@ -32,7 +32,7 @@ function renderHome(){
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
  <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
- ${lenPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button>${LG?'':'<button class="btn" data-a="tut">Обучение · 10 минут</button>'}</div>
+ ${lenPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
  <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>

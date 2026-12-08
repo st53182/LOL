@@ -500,7 +500,3 @@ details.pg summary{cursor:pointer;font-weight:600}
 .btn.sm.rd{font-size:13px;padding:5px 10px;opacity:.85}
 .assist{background:#14303a;border:1px solid #2f6d78;border-radius:10px;padding:8px 10px;margin:6px 0}
 .assist .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tutb{display:flex;flex-direction:column;gap:6px;background:#2a2414;border:2px solid #f2c14e;border-radius:12px;padding:10px 12px;margin:6px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.tutb b{color:#f2c14e}
-.tutc{animation:tutp 1.4s ease-in-out infinite}
-@keyframes tutp{0%,100%{stroke-opacity:1}50%{stroke-opacity:.25}}

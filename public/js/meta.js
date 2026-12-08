@@ -92,7 +92,7 @@ const NIGHT=[
  {x:'Небо проясняется на час. Звёзды не те. Тот, кто разбирается в небе, долго считает, а потом молча убирает блокнот.'},
  {x:'Вы просыпаетесь оттого, что весь отряд стоит у края лагеря и смотрит в туман. Никто не помнит, как встал.',all:{sn:-1}},
  {x:'Тихая ночь. Такие тоже бывают. Вы спите крепко и просыпаетесь отдохнувшими.',all:{sn:1,hp:1}}];
-function nightFall(){if(G.tut)return;const ch=[],P=NIGHT[Math.floor(Math.random()*NIGHT.length)];
+function nightFall(){const ch=[],P=NIGHT[Math.floor(Math.random()*NIGHT.length)];
  for(const h of G.heroes){const out=[];if(safeCell(h)){out.push({t:'ночует в укрытии',c:'g'})}
   else if((h.oil||0)>0){h.oil--;out.push({t:'фонарь: −1 керосин, осталось '+h.oil,c:''})}
   else{snAdd(h,-2,out);out.unshift({t:'ночь без света',c:'b'})}
@@ -148,24 +148,3 @@ async function chronShare(id,E){let e=id?chronAll().find(x=>x.id===id):null;if(!
   if(navigator.share){try{await navigator.share({title:e.t,text:'Летопись экспедиции «Туманный Компас»',url});return}catch(x){if(x&&x.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Ссылка скопирована: '+url)}catch(x){prompt('Ссылка на летопись:',url)}}
  catch(x){toast('Не удалось сохранить летопись'+(x.message?': '+x.message:''))}}
-
-/* ---------- пролог-обучение ---------- */
-// Короткая экспедиция одним героем: встреча с проверкой, лёгкий бой, тяжёлый выбор. Подсказки ведут по шагам, прогресс не сохраняется.
-function tutStart(){if(online()||localGame())return;const h0=roster.find(h=>UI.sel.includes(h.id)&&!h.watch)||roster.find(h=>!h.watch);if(!h0){toast('Нужен герой');return}
- makeGame([{hero:h0}],9001,'short');G.enc=null;G.plot.act=1;const s=G.start;
- const bad=['start','gate','qg','qs','obs','beacon','trade','totem','airship','sub','secret'],ok=i=>i!==s&&!bad.includes(G.cells[i].t),all=G.cells.map((_,i)=>i);
- const a=nbrs(s).find(ok),b=all.find(i=>ok(i)&&i!==a&&dist(i,s)===2&&dist(i,a)===1)??all.find(i=>ok(i)&&i!==a&&dist(i,s)===2),c=all.find(i=>ok(i)&&i!==a&&i!==b&&dist(i,b)>=2&&dist(i,s)<=4);
- const reset=i=>{const x=G.cells[i];for(const k of ['wk','gq','sq','sr','dil','clue','relic','gf','ez','woke'])delete x[k];x.rev=true;x.done=false};
- [a,b,c].forEach(reset);Object.assign(G.cells[a],{t:'dialog',k:4});Object.assign(G.cells[b],{t:'danger',k:0});Object.assign(G.cells[c],{t:'event',k:0,dil:0});
- G.tut={a,b,c};commit();render();toast('Обучение: следуйте подсказкам внизу экрана')}
-const tutTarget=()=>{if(!G||!G.tut)return null;const{a,b,c}=G.tut;return!G.cells[a].done?a:!G.cells[b].done?b:!G.cells[c].done?c:-1};
-function tutTip(){if(!G||!G.tut||G.enc||G.fight)return'';const t=tutTarget(),h=act(),ph=phase();let x;
- if(t<0)return`<div class="tutb"><b>Обучение пройдено</b><span class="small">Дальше всё как в настоящей экспедиции: печати у Врат, три акта сюжета, дневник 1931 года, рассудок, керосин на ночь и отношения с тремя сторонами. Всё это есть в журнале (меню → «Летопись и задания»).</span><button class="btn pri" data-a="tutend">Завершить обучение</button></div>`;
- const nm=num(t);
- if(ph==='event')x='Ход начинается с события дня. Прочитайте его и закройте окно.';
- else if(ph==='move')x=t===G.tut.a?'Шаг 1 из 3. Нажмите на подсвеченную клетку '+nm+' рядом с лагерем — там встреча, — и выберите «Идти сюда».':t===G.tut.b?'Шаг 2 из 3. На клетке '+nm+' опасность: там бой на картах. За один шаг можно пройти до двух клеток.':'Шаг 3 из 3. Дойдите до клетки '+nm+': там тяжёлый выбор.';
- else if(ph==='act'&&h.pos===t)x=t===G.tut.a?'Нажмите «Исследовать». Варианты с процентом — проверка: кубик плюс характеристика, навык и вещи против сложности.':t===G.tut.b?'Нажмите «Исследовать» — начнётся бой. Выберите карту, затем цель. Закройте все зоны врага: атаку — уроном, защиту — бронёй, приём — приёмами. Людей и мертвецов можно уговорить кнопкой «Говорить».':'Нажмите «Исследовать». У дилемм нет правильного ответа: каждый вариант чего-то стоит — рассудка, здоровья или доверия старателей, Консорциума и Голосов 1931.';
- else if(ph==='act')x='Здесь можно сделать ещё шаг или отдохнуть. Или сразу нажмите «Закончить ход».';
- else x='Действие сделано. Нажмите «Закончить ход»: ход перейдёт дальше, а в одиночной игре начнётся новый день. Ночью вне лагеря фонарь сжигает керосин.';
- return`<div class="tutb"><b>Обучение</b><span class="small">${esc(x)}</span></div>`}
-function tutEnd(){G=null;LS.del(KG);UI.scr='home';UI.sheet=null;toast('Обучение пройдено. Соберите отряд и отправляйтесь в туман');render()}

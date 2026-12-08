@@ -83,7 +83,6 @@ function dynSVG(h,mine){
   if(c.rev&&c.woke&&!c.done&&shownT(c)!=='none')mk+=`<circle cx="${X+TT/2}" cy="${Y+TT/2+2}" r="40" fill="none" stroke="#f2c14e" stroke-width="4" stroke-dasharray="6 6" class="wake"/>`;
   mk+=`<g opacity="${c.rev?1:.45}"><rect x="${X+6}" y="${Y+6}" width="30" height="20" rx="5" fill="${c.rev?'#f3ecdb':'#3b5563'}" stroke="#1a1410" stroke-width="1.5"/><text x="${X+21}" y="${Y+20.5}" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="13" fill="${c.rev?'#1a1410':'#cfe0e6'}">${c.n||i+1}</text></g>`;
   if(UI.peek===i)hl+=`<rect x="${X+3}" y="${Y+3}" width="${TT-6}" height="${TT-6}" rx="13" fill="none" stroke="#fff" stroke-width="5"/>`;
-  if(G.tut&&i===tutTarget())hl+=`<rect class="tutc" x="${X+3}" y="${Y+3}" width="${TT-6}" height="${TT-6}" rx="14" fill="none" stroke="#f2c14e" stroke-width="5"/>`;
   if(reach.has(i))hl+=`<rect class="rch" x="${X+5}" y="${Y+5}" width="${TT-10}" height="${TT-10}" rx="12" fill="${col(h.color)}" fill-opacity=".16" stroke="${col(h.color)}" stroke-width="3" stroke-dasharray="10 7"/>`;
   const lab='Место '+num(i)+'. '+(c.rev?TER[c.tr].n+', '+TY[shownT(c)][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман');
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
@@ -132,7 +131,7 @@ function renderGame(){
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${esc(mapName(G.cur))}${online()?' · комната '+esc(NET.code||''):''}</div>
  <div class="day ${G.day>G.maxDay?'late':''}" title="${esc(LENS[lenOf(G)].n)} экспедиция: ориентир — ${G.maxDay} дней">День <b>${G.day}</b><span class="small"> · цель ${G.maxDay}</span></div><div class="seals" aria-label="Печати: ${G.seals} из ${needS()}">${Array.from({length:needS()},(_,k)=>k).map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  if(UI.peekTurn!==G.day+':'+G.turn){UI.peek=null;UI.peekTurn=G.day+':'+G.turn}
- $('#peekw').innerHTML=peekHTML()||tutTip()||phaseTip();
+ $('#peekw').innerHTML=peekHTML()||phaseTip();
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
  <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)} · <span class="${anx(h)?'anx':''}" title="Рассудок: на 2 и ниже −1 ко всем проверкам">рассудок ${snOf(h)} из ${snMax(h)}${anx(h)?' — тревога':''}</span>${comps().length?' · с вами: '+comps().map(k=>esc(COMP[k].n.split(',')[0])).join(', '):''}</div></div><div class="gold">${h.gold} зол.<br><span class="${(h.oil||0)?'':'anx'}" title="Керосин для фонаря: 1 за ночь вне лагеря">керосин ${h.oil||0}</span><br>${iniDots(h)}</div></div>
