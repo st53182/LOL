@@ -4,10 +4,9 @@ function log(t){G.log.unshift(t);G.log.length=Math.min(G.log.length,30)}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
 function genMap(seed){
  const R=mulberry(seed),ri=n=>Math.floor(R()*n);
- const tt=shuffle([0,1,2,3,4,5,6],R),pts=Array.from({length:8},(_,k)=>({x:R()*W,y:R()*H,t:tt[k%tt.length]}));
- const cells=[];
- for(let i=0;i<W*H;i++){const[x,y]=xy(i);let b=0,bd=1e9;pts.forEach((p,k)=>{const d=(p.x-x-.5)**2+(p.y-y-.5)**2;if(d<bd){bd=d;b=k}});cells.push({tr:pts[b].t,t:null,k:0,rev:false,done:false})}
- const start=at(ri(W),H-1),gate=at(ri(W),0);
+ // местность постоянная (цельная карта долины), случайны только события
+ const cells=LAND.valley.ter.map(tr=>({tr,t:null,k:0,rev:false,done:false}));
+ const start=LAND.valley.start,gate=LAND.valley.gate;
  Object.assign(cells[start],{t:'start',done:true,rev:true});Object.assign(cells[gate],{t:'gate',rev:true});
  const free=()=>cells.map((c,i)=>c.t?-1:i).filter(i=>i>=0);
  const quests=shuffle(QT.map((_,i)=>i),R).slice(0,3).map((tpl,n)=>{

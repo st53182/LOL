@@ -12,9 +12,8 @@ function setMap(id){if(!G||!MAPS[id]||G.cur===id)return;G.maps=G.maps||{};const 
 function findCell(fn){const res=[];const cur=G.cur||'valley';G.cells.forEach((c,i)=>{if(fn(c))res.push({map:cur,i,c})});
  for(const id in (G.maps||{}))if(id!==cur&&G.maps[id].cells)G.maps[id].cells.forEach((c,i)=>{if(fn(c))res.push({map:id,i,c})});return res}
 function genSub(seed,kind){const M=MAPS[kind],R=mulberry((seed^(kind==='desert'?0x2f6b:0x7a31))>>>0),ri=n=>Math.floor(R()*n);
- const pts=Array.from({length:7},()=>({x:R()*W,y:R()*H,t:M.ter[ri(M.ter.length)]})),cells=[];
- for(let i=0;i<W*H;i++){const[x,y]=xy(i);let b=0,bd=1e9;pts.forEach((p,k)=>{const d=(p.x-x-.5)**2+(p.y-y-.5)**2;if(d<bd){bd=d;b=k}});cells.push({tr:pts[b].t,t:null,k:0,rev:false,done:false})}
- const start=at(ri(W),H-1);Object.assign(cells[start],{t:M.veh,done:false,rev:true});
+ const cells=LAND[kind].ter.map(tr=>({tr,t:null,k:0,rev:false,done:false}));
+ const start=LAND[kind].start;Object.assign(cells[start],{t:M.veh,done:false,rev:true});
  const bag={dialog:5,riddle:4,dig:6,art:4,danger:7,event:6,camp:2,none:9},list=[];for(const k in bag)for(let j=0;j<bag[k];j++)list.push(k);
  const order=shuffle(list,R),pools={dialog:DLG,riddle:RID,dig:DIG,art:ART,event:EVT};
  cells.forEach((c,i)=>{if(c.t)return;const t=order.pop()||'none';c.t=t;if(t==='danger')c.k=M.dng[ri(M.dng.length)];else if(pools[t])c.k=ri(pools[t].length)});

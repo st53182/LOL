@@ -215,6 +215,20 @@ SCN = {
 for k, d in SCN.items():
     add(k, '16:9' if k.startswith('travel') else '4:3', f'Scene illustration: {d}.', 960 if k.startswith('travel') else 720)
 
+
+# Цельные карты земель: одна картинка на всю карту 6×8, раскладка совпадает с LAND в data.js
+MAPHEAD = ('A single continuous hand-painted map of a whole region for a premium board game, seen strictly from directly above (orthographic top-down, no perspective, no horizon). '
+ 'Portrait 3:4. Imagine the picture divided into 6 columns and 8 rows (do not draw any grid): place terrain exactly as described, with smooth natural transitions between all areas, '
+ 'roads, rivers and paths flowing continuously across the whole picture. Rich detail at every spot so any small square cut from it looks good on its own. '
+ 'No text, no labels, no letters, no compass, no frame, no border, no grid lines; the land fills the canvas edge to edge. ')
+MAPS = {
+ 'map-valley': 'A wild valley. Rows 1–2: a rugged snowy mountain range across the top; in the top centre (columns 3–4, row 1) a colossal ancient stone gate carved into the cliff, with overgrown cyclopean ruins of huge grey stone blocks just below it (columns 3–4, row 2). Mountains continue down the right edge (columns 5–6, rows 1–3). Columns 1–2, rows 2–5: dense ancient dark-green conifer forest. Columns 3–4 from row 3 down to the bottom: golden meadows of tall grass. A deep-teal lake slightly right of centre (columns 4–5, rows 3–5), fed by a stream from the mountains. Column 6, rows 4–6: dry ochre badlands with pale rocks and bones. Bottom-left corner (columns 1–2, rows 5–8): a misty dark swamp with reeds and pools. Bottom-right corner (columns 5–6, rows 7–8): forest. A winding dirt road starts at a small expedition base camp with tents at the bottom (column 3, row 8), runs north through the meadows, past the lake shore and up to the stone gate at the top.',
+ 'map-desert': 'A vast desert. Columns 1–2, rows 1–2: rocky reddish mesas and cliffs. Columns 5–6, rows 1–2: a huge half-buried ruined city of a non-human civilization with broken towers and spiral carvings. Columns 3–4, rows 3–4 and column 5, rows 5–7: cracked pale badlands with giant bleached bones. Columns 1–2, rows 5–6: half-buried ancient ruins in the sand. Everywhere else: sweeping golden-orange sand dunes with sharp wind-sculpted crests, one small oasis with palms. A caravan trail of wooden stakes winds from a tall airship mooring mast at the bottom (column 3, row 8) up north through the dunes to the ruined city.',
+ 'map-isles': 'An archipelago in a deep turquoise sea. A larger island top-left (columns 2–3, rows 2–3) with golden meadows and a patch of dark forest. A small grassy island on the right (column 5, rows 3–4). An island in the centre-left (columns 3–4, row 5) with a misty swamp. A small island at the left edge (column 1, rows 6–7). An island at the bottom-right (columns 5–6, rows 7–8) with meadows, a few trees and a wooden pier with a small round research submarine moored at it (column 5, row 8). Shallow coral reefs and sunken carved stone ruins visible under clear water between the islands, deep dark water elsewhere, white foam along the shores.',
+}
+for k, d in MAPS.items():
+    add(k, '3:4', MAPHEAD + d, 1440, world=TILE_WORLD)
+
 spec = {'set': 'world', 'model': 'google/gemini-3.1-flash-image', 'width': 720, 'jobs': jobs}
 pathlib.Path('art/world.json').write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding='utf-8')
 print(len(jobs), 'jobs')

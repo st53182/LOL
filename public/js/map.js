@@ -46,8 +46,10 @@ function paintTerrain(){
   if(x<W-1&&G.cells[at(x+1,y)].tr!==5)s+=`<rect x="${X+TT-8}" y="${Y}" width="8" height="${TT}" fill="${sand}"/>`});
  G.cells.forEach((c,i)=>{const[x,y]=xy(i);s+=deco(c.tr,MG+x*TT,MG+y*TT,r,R)});
  G.cells.forEach((c,i)=>{const[x,y]=xy(i);s+=`<image href="${AP}${tileArt(c,i)}.webp" x="${MG+x*TT}" y="${MG+y*TT}" width="${TT}" height="${TT}" preserveAspectRatio="xMidYMid slice"/>`});
+ // цельная карта земли поверх тайлов (тайлы остаются запасным вариантом, если картинка не загрузится)
+ s+=`<image href="${AP}map-${G.cur||'valley'}.webp" x="${MG}" y="${MG}" width="${W*TT}" height="${H*TT}" preserveAspectRatio="none"/>`;
  let g='';for(let x=1;x<W;x++)g+=`M${MG+x*TT} ${MG}V${MG+H*TT}`;for(let y=1;y<H;y++)g+=`M${MG} ${MG+y*TT}H${MG+W*TT}`;
- s+=`<path d="${g}" stroke="#0b1210" stroke-opacity=".55" stroke-width="2.5" fill="none"/><path d="${g}" stroke="#f3e6c0" stroke-opacity=".12" stroke-width="1" transform="translate(1.5 1.5)" fill="none"/>`;
+ s+=`<path d="${g}" stroke="#0b1210" stroke-opacity=".35" stroke-width="2" fill="none"/><path d="${g}" stroke="#f3e6c0" stroke-opacity=".12" stroke-width="1" transform="translate(1.5 1.5)" fill="none"/>`;
  s+=`<rect x="${MG-4}" y="${MG-4}" width="${W*TT+8}" height="${H*TT+8}" fill="none" stroke="#0b1a20" stroke-width="7"/><rect x="${MG-11}" y="${MG-11}" width="${W*TT+22}" height="${H*TT+22}" fill="none" stroke="#d9c48a" stroke-width="1.5" opacity=".75"/>`;
  s+=`<svg x="${BW-86}" y="${BH-86}" width="80" height="80" viewBox="0 0 200 200">${ROSE_IN}</svg>`;
  TCACHE={seed:mk,s};return s}
