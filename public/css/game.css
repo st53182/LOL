@@ -418,3 +418,9 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .wake{animation:wake 1.6s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes wake{to{stroke-dashoffset:-24}}
 @media(prefers-reduced-motion:reduce){.wake{animation:none}}
+/* описание навыка */
+.skn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.skn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.skq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#2a3a42;color:#cfe0e6;font-size:12px;font-weight:700}
+.skl.open .skq{background:var(--gold);color:#1d1405}
+.skd{grid-column:1/-1;margin:4px 0 0;font-size:13px;line-height:1.35;color:#dfe8ea}

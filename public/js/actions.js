@@ -27,6 +27,7 @@ const A={
  next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}actDone()},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
+ skinfo(d){UI.skOpen=UI.skOpen===d.s?null:d.s},
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
  rest(){if(!myTurn()||G.enc||G.fight||G.tev||phase()==='done')return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);h.sta=staMax(h);
   if(h.title==='priest')G.heroes.forEach(x=>{if(x!==h&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+2)});
