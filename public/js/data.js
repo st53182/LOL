@@ -137,46 +137,64 @@ const LOOKN={sex:'Пол',age:'Возраст',skin:'Кожа',hair:'Волос�
 // Карта: n — название, c — стоимость в выносливости, t — тип (atk атака, def защита, skl приём),
 // d — эффекты: dmg урон (hits раз), block броня, draw взять карт, en +выносливость, heal лечение,
 // weak ослабить врага (его урон −25%), vuln уязвимость врага (+50% урона по нему), bleed кровотечение, stun оглушение.
+// Карта: n — название, c — стоимость, t — тип (atk/def/skl), x:1 — сгорает до конца боя.
+// d — эффекты. На врага: dmg урон (hits раз), weak ослабить (его урон −25%), vuln уязвимость (+50% урона по нему),
+// poison яд (урон в конце раунда, слабеет), bleed кровотечение (жжёт за каждый его удар), stun оглушить.
+// На героя: block броня, keep броня сохраняется на следующий раунд, fury ярость (+урон всех атак до конца боя),
+// thorns шипы (бьют того, кто бьёт вас), regen регенерация (лечение в конце раунда), heal лечение, draw взять, en +выносливость.
+// if:{st,dmg|draw|block} — бонус, если на враге есть статус; pst — +урон за каждый статус на враге.
 const CARDS={
  strike:{n:'Удар',c:1,t:'atk',d:{dmg:5}},
  guard:{n:'Укрыться',c:1,t:'def',d:{block:5}},
- smash:{n:'Сокрушить',c:2,t:'atk',d:{dmg:11}},
+ // Проводник
+ smash:{n:'Сокрушить',c:2,t:'atk',d:{dmg:10,if:{st:'weak',dmg:5}}},
  roar:{n:'Боевой рык',c:1,t:'skl',d:{block:3,weak:2}},
+ hack:{n:'Рубящий взмах',c:1,t:'atk',d:{dmg:4,bleed:3}},
+ fury:{n:'Охотничий азарт',c:1,t:'skl',x:1,d:{fury:2,block:3}},
+ // Пилот
  dash:{n:'Рывок',c:0,t:'atk',d:{dmg:3,draw:1}},
  dodge:{n:'Уклониться',c:1,t:'def',d:{block:8}},
+ loop:{n:'Петля над целью',c:2,t:'atk',d:{dmg:4,hits:2,vuln:1}},
+ boost:{n:'Форсаж',c:0,t:'skl',x:1,d:{en:2,draw:1}},
+ // Учёный
  weakspot:{n:'Найти слабость',c:1,t:'skl',d:{vuln:2,draw:1}},
  reckon:{n:'Расчёт',c:0,t:'skl',d:{en:1,draw:1}},
- flash:{n:'Вспышка камеры',c:1,t:'skl',d:{stun:1}},
+ reagent:{n:'Едкий реагент',c:1,t:'atk',d:{poison:5}},
+ analysis:{n:'Сводка данных',c:1,t:'def',d:{block:6,if:{st:'vuln',draw:2}}},
+ // Репортёр
+ flash:{n:'Вспышка камеры',c:1,t:'skl',x:1,d:{stun:1,vuln:1}},
  talk:{n:'Заговорить зубы',c:1,t:'skl',d:{weak:2,block:4}},
- parley:{n:'Переговоры',c:1,t:'skl',d:{weak:2,vuln:1}},
+ scoop:{n:'Сенсация',c:1,t:'atk',d:{dmg:4,pst:4}},
+ inspire:{n:'Вдохновение',c:1,t:'def',d:{regen:3,block:3}},
+ parley:{n:'Переговоры',c:1,t:'skl',x:1,d:{weak:2,vuln:1}},
  // карты вещей
  c_compass:{n:'Сверить курс',c:0,t:'skl',d:{draw:2},it:'compass'},
  c_rope:{n:'Захлестнуть',c:1,t:'atk',d:{dmg:4,weak:1},it:'rope'},
- c_fang:{n:'Ярость зверя',c:1,t:'atk',d:{dmg:8},it:'fang'},
- c_flute:{n:'Мелодия',c:1,t:'skl',d:{heal:3},it:'flute'},
- c_lantern:{n:'Ослепить светом',c:1,t:'atk',d:{dmg:3,vuln:1},it:'lantern'},
- c_boots:{n:'Сменить позицию',c:0,t:'def',d:{block:4},it:'boots'},
- c_gauntlet:{n:'Удар ледорубом',c:1,t:'atk',d:{dmg:7,bleed:2},it:'gauntlet'},
+ c_fang:{n:'Ярость зверя',c:1,t:'atk',d:{dmg:6,fury:1},it:'fang'},
+ c_flute:{n:'Мелодия',c:1,t:'skl',d:{heal:3,regen:2},it:'flute'},
+ c_lantern:{n:'Ослепить светом',c:1,t:'atk',d:{dmg:3,vuln:1,weak:1},it:'lantern'},
+ c_boots:{n:'Сменить позицию',c:0,t:'def',d:{block:3,draw:1},it:'boots'},
+ c_gauntlet:{n:'Удар ледорубом',c:1,t:'atk',d:{dmg:6,bleed:2},it:'gauntlet'},
  c_ring:{n:'Талисман удачи',c:0,t:'skl',d:{en:1},it:'ring'},
- c_helmet:{n:'Пригнуться',c:1,t:'def',d:{block:7},it:'helmet'},
+ c_helmet:{n:'Пригнуться',c:1,t:'def',d:{block:7,thorns:2},it:'helmet'},
  c_goggles:{n:'Зоркий глаз',c:0,t:'skl',d:{draw:1,vuln:1},it:'goggles'},
- c_jacket:{n:'Плотная ткань',c:1,t:'def',d:{block:6,draw:1},it:'jacket'},
+ c_jacket:{n:'Плотная ткань',c:1,t:'def',d:{block:6,keep:1},it:'jacket'},
  c_flightjacket:{n:'Кураж',c:1,t:'def',d:{block:5,en:1},it:'flightjacket'},
- c_mirror:{n:'Чёрное отражение',c:1,t:'def',d:{block:10},it:'mirror'},
+ c_mirror:{n:'Чёрное отражение',c:1,t:'def',d:{block:6,thorns:4},it:'mirror'},
  c_windblade:{n:'Вихрь',c:2,t:'atk',d:{dmg:5,hits:3},it:'windblade'},
  c_owlcloak:{n:'Уйти в туман',c:1,t:'def',d:{block:12},it:'owlcloak'},
- c_crown:{n:'Безмолвный приказ',c:1,t:'skl',d:{stun:1,weak:1},it:'crown'},
- c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:10,block:6},it:'heart'},
+ c_crown:{n:'Безмолвный приказ',c:1,t:'skl',x:1,d:{stun:1,weak:2},it:'crown'},
+ c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:9,block:6,fury:1},it:'heart'},
  c_feather:{n:'Падающая звезда',c:1,t:'atk',d:{dmg:6,draw:1},it:'feather'},
  c_north:{n:'Стрелка вверх',c:0,t:'skl',d:{en:1,draw:1},it:'north'},
  c_selfmap:{n:'Знакомая тропа',c:0,t:'def',d:{block:5},it:'selfmap'},
  // подмога товарищей с соседних клеток
- ally_blade:{n:'Плечо проводника',c:0,t:'atk',d:{dmg:5},ally:'blade'},
+ ally_blade:{n:'Плечо проводника',c:0,t:'atk',d:{dmg:5,bleed:1},ally:'blade'},
  ally_ranger:{n:'Отвлекающий манёвр',c:0,t:'def',d:{block:4,draw:1},ally:'ranger'},
- ally_seer:{n:'Подсказка учёного',c:0,t:'skl',d:{vuln:1,draw:1},ally:'seer'},
- ally_bard:{n:'Ободрение',c:0,t:'skl',d:{en:1},ally:'bard'}};
+ ally_seer:{n:'Подсказка учёного',c:0,t:'skl',d:{vuln:1,poison:2},ally:'seer'},
+ ally_bard:{n:'Ободрение',c:0,t:'skl',d:{en:1,regen:1},ally:'bard'}};
 Object.values(CARDS).forEach(c=>{if(c.it)IT[c.it].card=Object.keys(CARDS).find(k=>CARDS[k]===c)});
-const ARCH_CARDS={blade:['smash','roar'],ranger:['dash','dodge'],seer:['weakspot','reckon'],bard:['flash','talk']};
+const ARCH_CARDS={blade:['smash','roar','hack','fury'],ranger:['dash','dodge','loop','boost'],seer:['weakspot','reckon','reagent','analysis'],bard:['flash','talk','scoop','inspire']};
 // Враги опасностей (по порядку DNG): здоровье и колода намерений.
 // Намерение: atk урон (hits раз), block броня, weak/vuln на героя, heal лечение себя.
 const FOES=[
@@ -188,3 +206,31 @@ const FOES=[
  {hp:30,i:[{atk:9},{weak:1,atk:4},{atk:11}]},
  {hp:60,i:[{block:12,atk:4},{atk:16},{atk:9,hits:2}]},
  {hp:30,i:[{atk:4,hits:3},{vuln:2,atk:3},{atk:11}]}];
+// ---------- Навыки и инициатива ----------
+const SKILLS=[['climb','Альпинизм'],['surv','Выживание'],['med','Медицина'],['lore','Древние языки'],['nav','Навигация'],['mech','Механика'],['stealth','Скрытность'],['pers','Убеждение']];
+const SKN=Object.fromEntries(SKILLS);
+const SK_MAX=5;
+const ARCH_SK={blade:{surv:1,climb:1},ranger:{nav:1,mech:1},seer:{lore:1,med:1},bard:{pers:1,stealth:1}};
+// Какой навык помогает в варианте (по исходной подписи; летописец может переименовать вариант, навык останется).
+const OPT_SKILL={'Описать созвездия':'nav','Сочинить историю о звёздах':'pers','Поторговаться':'pers','Спорить о тумане':'lore','Разделить с ним ужин':'surv',
+ 'Расспросить о дороге':'pers','Догнать сову':'stealth','Найти по перьям':'surv','Притвориться ревизором':'pers','Сыграть в слова':'lore','Выменять у него блестяшку':'stealth',
+ 'Спеть с ними':'pers','Сыграть — 2 золота':'stealth','Разгадать его трюк':'mech','Выслушать его до конца':'pers','Расшифровать его координаты':'nav',
+ 'Прочитать знаки':'lore','Поклониться и попросить':'pers','Забраться по стволу':'climb','Стянуть кабину тросом':'mech','Понять узор свечения':'lore','Уговорить мох расступиться':'pers',
+ 'Подменить вещь камнем':'stealth','Насвистеть ей мелодию':'pers','Найти слово в его дневнике':'lore','Копать вглубь':'surv','Изучить слои и знаки':'lore','Разбирать по камешку — шанс на артефакт':'mech',
+ 'Задержать дыхание и бежать':'surv','Намочить платок и идти медленно':'med','Изучить фотографии':'nav','Укрыться под скалой':'surv','Идти сквозь бурю':'surv',
+ 'Вскрыть замок':'mech','Подобрать код замка':'mech','Прогнать зверей':'surv','Напеть колыбельную':'pers','Подкрасться и забрать камень':'stealth','Спеть в тон ветру':'pers',
+ 'Подобрать ноты, прикрывая отверстия':'lore','Копать между корней':'surv','Найти тайник по зарубкам':'nav','Нырнуть':'surv','Вытянуть тросом с лебёдки':'mech','Починить крепление':'mech',
+ 'Звонить, повторяя слова рыбака':'lore','Подумать подольше':'lore'};
+// Особые варианты: открываются при нужном уровне навыка и проходят без проверки.
+const SPECIAL={
+ 'dialog-2':{l:'Помочь ему с ожогом на руке',req:['med',1],win:{x:'Вы обрабатываете ожог. Отшельник растроган и отдаёт аптечку из своих запасов.',r:{xp:2,item:'potion'}}},
+ 'dialog-3':{l:'Уговорить его вести отряд',req:['pers',2],win:{x:'Боксёр ведёт вас короткой тропой и показывает свой тайник.',r:{xp:3,reveal:5,item:'c'}}},
+ 'dialog-9':{l:'Ответить на позывной первой экспедиции',req:['lore',2],win:{x:'Вы отвечаете старым кодом. Голос диктует, где они спрятали находку, и долина проясняется.',r:{xp:4,reveal:6,item:'r'}}},
+ 'dig-2':{l:'Запустить старую лебёдку',req:['mech',2],win:{x:'Лебёдка оживает и поднимает из штольни ржавую вагонетку с находкой.',r:{xp:3,item:'r'}}},
+ 'dig-5':{l:'Сверить их карту со своей',req:['nav',1],win:{x:'На старой карте отмечен тайник и пара троп, которых нет на вашей.',r:{xp:2,reveal:5,item:'c'}}},
+ 'art-2':{l:'Подняться по всем правилам альпинизма',req:['climb',2],win:{x:'Страховка, карабин, три движения — ящик у вас.',r:{xp:3,item:'r'}}},
+ 'art-5':{l:'Прочитать надпись на его шлеме',req:['lore',2],win:{x:'Вы читаете слово вслух, и каменные пальцы сами разжимаются.',r:{xp:3,item:'r'}}},
+ 'event-3':{l:'Обойти туман по ветру',req:['surv',2],win:{x:'Вы чувствуете, куда тянет ветер, и проходите стороной.',r:{xp:2}}},
+ 'event-6':{l:'Поставить штормовой лагерь',req:['surv',1],win:{x:'Растяжки держат, отряд спит в тепле.',r:{xp:2,hp:2}}},
+ 'q0-0':{l:'Тихо обойти змей',req:['stealth',1],win:{x:'Ни одна змея не шелохнулась. Дневник у вас.'},qstep:1},
+ 'q4-0':{l:'Найти брод по течению',req:['nav',2],win:{x:'Вы находите отмель у самой башни и спокойно достаёте язык колокола.'},qstep:1}};

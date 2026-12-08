@@ -116,7 +116,7 @@ function renderGame(){
  <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
- <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.</div></div>
+ <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.<br>${iniDots(h)}</div></div>
  <div class="stats">${stats}<button class="btn" data-a="bag">Вещи</button></div>
  <div class="ctl">${ctl}${party}</div>
  <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;

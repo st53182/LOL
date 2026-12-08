@@ -29,7 +29,7 @@ function makeGame(list){
  const seed=Math.floor(Math.random()*2**31),m=genMap(seed),usedC=new Set();
  const heroes=list.map(({hero,pid})=>{const h=JSON.parse(JSON.stringify(hero));normHero(h);if(pid)h.pid=pid;
   if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
-  h.pos=h.prev=m.start;h.hp=hpMax(h);h.gain={xp:0,gold:0,items:[]};return h});
+  h.pos=h.prev=m.start;h.hp=hpMax(h);h.ini=iniMax(h);h.gain={xp:0,gold:0,items:[]};return h});
  G={seed,day:1,turn:0,maxDay:maxDay(heroes.length),heroes,...m,seals:0,log:[],enc:null,fin:null};
  revealAround(m.start);
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
@@ -42,20 +42,29 @@ async function newGameOnline(){if(!isHost()||!connected()||UI.gen)return;makeGam
  const st=await startStory();if(!online()||!G||!isHost())return;
  commit(true);if(st)setStory(st);render();if(st){showIntro();runCells(st.seed,st)}
  if(!UI.sheet)toast('Экспедиция началась. Первым ходит '+act().name)}
-function gainXP(h,n,out){h.xp+=n;h.gain.xp+=n;out.push({t:'+'+n+' опыта',c:'g'});while(h.xp>=h.lvl*10){h.xp-=h.lvl*10;h.lvl++;h.pts++;h.hp++;out.push({t:'Новый уровень: '+h.lvl,c:'s'})}}
+function gainXP(h,n,out){h.xp+=n;h.gain.xp+=n;out.push({t:'+'+n+' опыта',c:'g'});while(h.xp>=h.lvl*10){h.xp-=h.lvl*10;h.lvl++;h.pts++;h.spts=(h.spts||0)+1;h.hp+=2;out.push({t:'Новый уровень: '+h.lvl+' · очко навыка',c:'s'})}}
 function addItem(h,id,out){if(id==='r')id=RARE[Math.floor(Math.random()*RARE.length)];else if(id==='c')id=COMMON[Math.floor(Math.random()*COMMON.length)];const sl=IT[id].sl,wear=!!(sl&&h.eq&&!h.eq[sl]);if(wear)h.eq[sl]=id;else h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n+(wear?' — надето':''),c:IT[id].r?'s':'g'})}
 function apply(h,r){const out=[];if(!r)return out;
  if(r.xp)gainXP(h,r.xp,out);
  if(r.gold){const g=Math.max(-h.gold,r.gold);h.gold+=g;h.gain.gold+=g;if(g)out.push({t:(g>0?'+':'−')+Math.abs(g)+' золота',c:g>0?'g':'b'})}
  if(r.hp){const before=h.hp;h.hp=Math.max(0,Math.min(hpMax(h),h.hp+r.hp));const d=h.hp-before;if(d||r.hp<0)out.push({t:(r.hp>0?'+':'−')+Math.abs(r.hp)+' здоровья',c:r.hp>0?'g':'b'})}
  if(r.full){h.hp=hpMax(h);out.push({t:'Здоровье восстановлено',c:'g'})}
+ if(r.ini&&h.ini<iniMax(h)){h.ini=iniMax(h);out.push({t:'Инициатива восстановлена',c:'g'})}
  if(r.item)addItem(h,r.item,out);
  if(r.reveal){const n=revealRandom(r.reveal);if(n)out.push({t:'Туман рассеян: '+n+' кл.',c:'g'})}
  if(r.seal){G.seals++;out.push({t:'Печать Врат '+G.seals+' из 3',c:'s'})}
  return out}
 function checkDown(h){if(h.hp>0)return;h.hp=Math.ceil(hpMax(h)/2);h.pos=h.prev=G.start;const g=Math.min(2,h.gold);h.gold-=g;h.gain.gold-=g;log(h.name+' без сил и возвращается в лагерь экспедиции.');toast(h.name+' без сил — возвращение в лагерь')}
 
-function baseEnc(i){
+// Навыки к вариантам и особые варианты по навыку: добавляются до текстов летописца.
+function baseEnc(i){const e=rawEnc(i),c=G.cells[i];
+ e.opts.forEach(o=>{if(!o.sk&&OPT_SKILL[o.l])o.sk=OPT_SKILL[o.l]});
+ let key=null;if(['dialog','dig','art','event'].includes(c.t))key=c.t+'-'+c.k;else if(c.t==='qs'){const q=G.quests[c.q];if(q.step===c.s)key='q'+q.tpl+'-'+c.s}
+ const sp=key&&SPECIAL[key];
+ if(sp){const at=e.opts.findIndex(o=>o.leave||o.retreat);const o={l:'['+SKN[sp.req[0]]+' '+sp.req[1]+'] '+sp.l,req:sp.req,sk:sp.req[0],special:1,qstep:sp.qstep,fd:0,
+   win:{x:sp.win.x,r:{...(sp.win.r||(sp.qstep?{xp:2}:{}))}},fail:{x:'',r:{}}};e.opts.splice(at<0?e.opts.length:at,0,o)}
+ return e}
+function rawEnc(i){
  const c=G.cells[i],leave={l:'Уйти',leave:1};
  switch(c.t){
  case 'dialog':{const d=DLG[c.k];return{tag:'Встреча',col:TY.dialog[2],title:d.t,text:d.x,opts:[...d.o.map(o=>({...o})),leave]}}
@@ -66,7 +75,7 @@ function baseEnc(i){
  case 'art':{const a=ART[c.k];return{tag:'Артефакт',col:TY.art[2],title:a.t,text:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
  case 'event':{const e=EVT[c.k];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
- case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
+ case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4,ini:1}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
  case 'gate':return G.seals>=3?{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Три печати в ваших руках начинают светиться. Камень Врат дышит.',opts:[{l:'Вложить печати и открыть Врата',final:1,win:{x:'Колосс открывает глаза. Туман уходит в землю, а дорога домой лежит перед вами, ясная и короткая.',r:{}}}]}
   :{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей. Нужно ещё '+(3-G.seals)+'. Печати дают задания — ищите клетки со щитом.',opts:[{l:'Вернуться к поискам',leave:1}]};
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
@@ -81,7 +90,7 @@ function baseEnc(i){
 const STORY=()=>{const s=online()?NET.room&&NET.room.story:G&&G.story;return s&&G&&s.seed===G.seed?s:null};
 function encFor(i,raw){const e=baseEnc(i);if(raw)return e;const s=STORY(),sc=s&&s.cells&&s.cells[i];
  if(sc&&['dialog','dig','art','danger','event'].includes(G.cells[i].t)){if(sc.title)e.title=sc.title;if(sc.text)e.text=sc.text;
-  let k=0;e.opts.forEach(o=>{if(o.leave||o.retreat||o.hint)return;const so=sc.options&&sc.options[k++];if(!so)return;if(so.label)o.l=so.label;if(so.win)o.win={...o.win,x:so.win};if(so.fail&&o.fail)o.fail={...o.fail,x:so.fail}})}
+  let k=0;e.opts.forEach(o=>{if(o.leave||o.retreat||o.hint||o.special)return;const so=sc.options&&sc.options[k++];if(!so)return;if(so.label)o.l=so.label;if(so.win)o.win={...o.win,x:so.win};if(so.fail&&o.fail)o.fail={...o.fail,x:so.fail}})}
  return e}
 function QX(n){const q=G.quests[n],T=QT[q.tpl],s=STORY(),g=s&&s.quests&&s.quests.find(x=>x.n===n);if(!g)return T;
  return{...T,n:g.name||T.n,g:{t:g.giver||T.g.t,x:g.hook||T.g.x},back:g.resolution||T.back,
@@ -105,7 +114,7 @@ function skMain(){return{party:party(),
 function skCells(main){const cells=[];
  G.cells.forEach((c,i)=>{if(!['dialog','dig','art','danger','event'].includes(c.t))return;const e=encFor(i,true);
   cells.push({i,type:TY[c.t][0],terrain:TER[c.tr].n,title:e.title,text:e.text,
-   options:e.opts.filter(o=>!o.leave&&!o.retreat&&!o.hint).map(o=>({label:o.l,stat:o.s?SN[o.s]:'без проверки',effectWin:fx(o.win.r),effectFail:o.s?fx(o.fail.r,o.push):'—'}))})});
+   options:e.opts.filter(o=>!o.leave&&!o.retreat&&!o.hint&&!o.special).map(o=>({label:o.l,stat:o.s?SN[o.s]:'без проверки',effectWin:fx(o.win.r),effectFail:o.s?fx(o.fail.r,o.push):'—'}))})});
  return{expedition:main?{title:main.title,intro:main.intro}:null,party:party(),cells}}
 async function storyReq(part,sk,signal){const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({part,sk}),signal});
  const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error((j&&j.error)||'Летописец не ответил');return j}
@@ -136,6 +145,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.lvl=int(h.lvl,1,99,1);h.xp=int(h.xp,0,99999,0);h.pts=int(h.pts,0,99,0);h.gold=int(h.gold,0,99999,0);h.runs=int(h.runs,0,99999,0);h.wins=int(h.wins,0,99999,0);
  h.inv=Array.isArray(h.inv)?h.inv.filter(i=>typeof i==='string'&&IT[i]).slice(0,60):[];
  if(h.eq&&typeof h.eq==='object'){const e=h.eq;h.eq={};SLOTS.forEach(([k])=>{const id=e[k];h.eq[k]=typeof id==='string'&&IT[id]&&IT[id].sl===k?id:null})}else delete h.eq;normHero(h);
+ if('ini' in h)h.ini=int(h.ini,0,9,0);
  delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
@@ -166,11 +176,14 @@ function choose(k){
  if(o.leave){endTurn();return}
  if(o.retreat){h.pos=h.prev;log(h.name+' отступает.');endTurn();return}
  let ok=true,roll=null;
- if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]>=o.dc}
+ if(o.req&&skillOf(h,o.req[0])<o.req[1])return;
+ const spend=o.s&&!o.hint?Math.min(e.spend||0,h.ini||0):0;
+ if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend>=o.dc;if(spend){h.ini-=spend;e.spend=0}}
  if('ans' in o)ok=o.ans;
  if(o.hint){e.opts.splice(k,1);if(ok){const w=e.opts.findIndex(x=>x.ans===false);if(w>=0)e.opts.splice(w,1);e.note='Кубик '+roll+': один ответ точно неверный, вы его отбрасываете.'}else e.note='Кубик '+roll+': мысли путаются. Придётся выбирать так.';commit();render();return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  const res=ok?o.win:o.fail,chips=apply(h,res.r);let x=res.x;
+ if(ok&&o.sk&&(o.s||o.special))practice(h,o.sk,chips);
  if(ok&&o.accept){const q=G.quests[c.q];q.step=0;q.steps.forEach(n=>G.cells[n].rev=true);log(h.name+' берётся за задание «'+QX(c.q).n+'».')}
  else if(ok&&o.complete){const q=G.quests[c.q];q.done=true;c.done=true;log('Задание «'+QX(c.q).n+'» выполнено. Печатей: '+G.seals+'.')}
  else if(ok&&o.qstep){const q=G.quests[c.q],T=QX(c.q);q.step++;c.done=true;
@@ -179,7 +192,7 @@ function choose(k){
  else if(ok&&o.final)G.over='win';
  else if(ok?o.wd!==0:o.fd!==0)c.done=true;
  if(!ok&&o.push)h.pos=h.prev;
- e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,dc:o.dc,x,chips,l:o.l};
+ e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,sk:o.s?o.sk||null:null,skl:o.s?skillOf(h,o.sk):0,ini:spend,dc:o.dc,x,chips,l:o.l};
  log(h.name+' · '+e.title+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');
  commit();render()}
 function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
@@ -197,7 +210,7 @@ function handleFin(){
   if(online()&&fh.pid!==NET.pid)continue;
   const key=G.seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq}});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR();
  UI.finSeen=G.seed;UI.end=F;UI.scr='end';UI.sheet=null;

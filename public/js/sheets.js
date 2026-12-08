@@ -18,6 +18,10 @@ function lookHTML(h,S){const l=cleanLook(h.look)||randomLook();
  ${['sex','age','skin','hair','hc','ex'].map(grp).join('')}
  ${busyGen?`<div class="wait"><span class="spin" aria-hidden="true"></span><div><b>Рисуем портрет…</b><div class="small mut">Обычно 15–30 секунд.</div></div></div>`
  :`<button class="btn pri" data-a="portrait" style="width:100%;margin-top:10px" ${can?'':'disabled'}>${h.pt?'Перерисовать портрет':'Нарисовать портрет'} · около 7 центов</button>${can?'':'<p class="small mut">Портреты рисуются на сайте игры, когда на сервере есть ключ OpenRouter.</p>'}`}`}
+function skillsHTML(h,busy){return`<h3 class="h3">Навыки${h.spts?` <span class="badge">+${h.spts} ${h.spts===1?'очко':h.spts<5?'очка':'очков'}</span>`:''}</h3>
+ <p class="small mut">Навык прибавляется к проверкам, где он нужен, и открывает особые варианты. Растёт от практики: успешные проверки навыком дают опыт. Очко навыка даётся за новый уровень.</p>
+ <div class="skills">${SKILLS.map(([k,n])=>{const lv=skillOf(h,k),xp=(h.skx&&h.skx[k])||0;return`<div class="skl"><div><b>${n}</b><span class="pips">${Array.from({length:SK_MAX},(_,j)=>`<i class="${j<lv?'on':''}"></i>`).join('')}</span></div>
+  ${lv<SK_MAX?`<div class="bar"><i style="width:${Math.round(xp/skNeed(lv)*100)}%"></i></div>`:'<div class="small mut">мастер</div>'}${h.spts&&!busy&&lv<SK_MAX?`<button class="btn" data-a="skup" data-s="${k}" aria-label="Повысить навык ${n}">+</button>`:''}</div>`}).join('')}</div>`}
 function heroBusy(h){const LG=localGame();return!!((LG&&LG.heroes.some(x=>x.id===h.id))||(NET.room&&NET.room.G&&!NET.room.G.fin&&NET.room.G.heroes.some(x=>x.id===h.id&&x.pid===NET.pid)))}
 function gearHTML(h,can,useOk){
  const slot=([k,nm])=>{const id=h.eq&&h.eq[k],it=id&&IT[id];
@@ -34,12 +38,16 @@ function sheetHTML(S){
   const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
   const art=aimg(encArt(G.enc.cell),'encart','',1);
   if(e.phase==='res'){const r=e.res;return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p class="mut">${esc(r.l)}</p>
-   ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + предмет '+(+r.b):''} = ${(+r.roll)+(+r.st)+(+r.b)}, нужно ${+r.dc}</div></div></div>`:''}
+   ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + вещи '+(+r.b):''}${r.skl?' + '+esc(SKN[r.sk]||'навык')+' '+(+r.skl):''}${r.ini?' + инициатива '+(2*r.ini):''} = ${(+r.roll)+(+r.st)+(+r.b)+(+r.skl||0)+2*(+r.ini||0)}, нужно ${+r.dc}</div></div></div>`:''}
    <p>${esc(r.x)}</p>${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span class="chip ${c.c==='g'||c.c==='b'||c.c==='s'?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
-   ${mine?`<button class="btn pri" data-a="next" style="width:100%">${G.over==='win'?'Завершить экспедицию':'Дальше'}</button>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
+   ${mine?`<div class="ctl2"><button class="btn pri" data-a="next">${G.over==='win'?'Завершить экспедицию':'Дальше'}</button>${G.over!=='win'&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
   return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}
-  <div class="opts">${e.opts.map((o,k)=>{let ch='';if(o.s&&SN[o.s])ch=`${SN[o.s]} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc)*100)}%</b>`;const dis=!mine||(o.cost&&h.gold<o.cost);
-   return`<button class="opt" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
+  ${mine&&e.opts.some(o=>o.s&&!o.hint)&&iniMax(h)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:''}
+  <div class="opts">${e.opts.map((o,k)=>{const sp=o.hint?0:(e.spend||0);let ch='';
+   if(o.s&&SN[o.s])ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc,o.sk,sp)*100)}%</b>`;
+   const lock=o.req&&skillOf(h,o.req[0])<o.req[1];if(o.req)ch=lock?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';
+   const dis=!mine||(o.cost&&h.gold<o.cost)||lock;
+   return`<button class="opt ${o.special?'spec':''}" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
   ${gearHTML(h,mine,mine)}${deckLine(h)}<button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
@@ -56,6 +64,7 @@ function sheetHTML(S){
   <p class="small mut">Опыт ${h.xp} из ${h.lvl*10} · ${h.gold} золота · экспедиций ${h.runs}, побед ${h.wins}</p>
   ${h.pts?`<p><b>Свободных очков: ${h.pts}.</b> ${busy?'Распределить можно после экспедиции.':'Нажмите «+», чтобы усилить характеристику.'}</p>`:''}
   <div class="sgrid">${ST.map(s=>`<div class="st"><b>${h.stats[s]}</b><div>${SN[s]}</div>${h.pts&&!busy?`<button class="btn" data-a="pt" data-s="${s}" aria-label="Повысить: ${SN[s]}">+</button>`:''}</div>`).join('')}</div>
+  ${skillsHTML(h,busy)}
   <h3 class="h3">Снаряжение</h3>${busy?'<p class="small mut">Герой в экспедиции: переодеться можно в игре, в свой ход.</p>':''}${gearHTML(h,!busy,false)}${deckLine(h)}
   ${lookHTML(h,S)}
   <div class="acts"><button class="btn" data-a="close">Закрыть</button>${busy?'':`<button class="btn warn" data-a="del">${S.d?'Удалить навсегда?':'Удалить героя'}</button>`}</div>`}

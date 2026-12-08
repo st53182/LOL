@@ -24,9 +24,12 @@ const A={
  cell(d){const i=+d.i,h=act();if(myTurn()&&!G.enc&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
  opt(d){if(myTurn()&&G.enc)choose(+d.k)},
  next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'){endGame('win');return}endTurn()},
- rest(){if(!myTurn()||G.enc||G.fight)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
+ more(){if(!myTurn()||!G.enc||G.over==='win')return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
+ spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
+ skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
+ rest(){if(!myTurn()||G.enc||G.fight)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
  retry(){if(myTurn()&&!G.enc&&!G.fight)enter(act().pos)},
- play(d){if(myTurn())playCard(+d.k)},endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},
+ play(d){if(myTurn())playCard(+d.k)},endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
@@ -43,7 +46,7 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
