@@ -111,3 +111,16 @@ function nightHTML(){const N=G.night;return`<div class="tag">Ночь перед
  <p class="small mut">Вне лагеря фонарь сжигает 1 керосин за ночь. Без света ночь стоит 2 рассудка. Керосин продают в факториях и в лагере.</p>
  <button class="btn pri" data-a="nightok" style="width:100%">Утро</button>`}
 function cleanNight(n){if(!n||typeof n!=='object')return null;return{d:int(n.d,1,999,1),x:String(n.x||'').slice(0,600),ch:(Array.isArray(n.ch)?n.ch:[]).slice(0,4).map(z=>({n:String(z&&z.n||'').slice(0,18),c:(Array.isArray(z&&z.c)?z.c:[]).slice(0,5).map(c=>({t:String(c&&c.t||'').slice(0,60),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}))}}
+
+/* ---------- опасная местность ---------- */
+// Горы, болота, барханы и вода требуют снаряжения или навыка. Без них каждый вход стоит здоровья (а трясина — и рассудка).
+const HAZ={2:{it:['rope','crampons','gauntlet','silkwings'],sk:'climb',r:{hp:-2},x:'Осыпи и обрывы: без верёвки, кошек или ледоруба вы сбиваете ноги в кровь.'},
+ 4:{it:['boots','kelpboots'],sk:'surv',r:{hp:-1,sn:-1},x:'Трясина тянет вниз и шепчет. Без болотных сапог выбираться тяжело и страшно.'},
+ 7:{it:['hat','goggles','poncho'],sk:'surv',r:{hp:-2},x:'Зной и песок в глазах: без шляпы, очков или плаща барханы выжимают силы.'},
+ 5:{it:['boots','kelpboots','rope'],sk:'surv',r:{hp:-1},x:'Ледяная вода по пояс: без сапог или верёвки переправа даётся дорого.'},
+ 8:{it:['kelpboots','nacreshield','rope'],sk:'nav',r:{hp:-1},x:'Холодные течения между островами сносят с ног: без снаряжения или навигации тяжело.'}};
+const hazOf=c=>c&&HAZ[c.tr];
+const hazSafe=(h,Z)=>Z.it.some(id=>owned(h,id))||skillOf(h,Z.sk)>=1;
+function hazHint(c){const Z=hazOf(c);if(!Z)return'';const h=act();return hazSafe(h,Z)?' Местность трудная, но у '+h.name+' есть всё нужное.':' Трудная местность: '+Z.it.map(id=>IT[id].n.toLowerCase()).join(', ')+' или навык «'+SKN[Z.sk]+'» — иначе каждый вход стоит '+(-Z.r.hp)+' здоровья'+(Z.r.sn?' и '+(-Z.r.sn)+' рассудка':'')+'.'}
+function hazEnter(h,i){const c=G.cells[i],Z=hazOf(c);if(!Z||hazSafe(h,Z)||['start','camp','gate'].includes(c.t))return false;
+ const out=apply(h,Z.r);log(h.name+': '+Z.x);toast(TER[c.tr].n+': '+out.map(x=>x.t).join(', '));if(h.hp<=0){checkDown(h);actDone();return true}return false}

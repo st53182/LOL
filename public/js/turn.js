@@ -95,7 +95,7 @@ function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
  else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из '+needS()+'.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
   if(c.t==='qg'||c.t==='qs'){const T2=QX(c.q);txt=(c.t==='qg'?'Заказчик задания':'Место задания')+' «'+T2.n+'», буква '+QL[c.q]+'.'+(c.t==='qs'&&G.quests[c.q].step<0?' Сначала возьмите задание у заказчика.':'')}
-  if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.';if(c.woke&&!c.done)txt+=' Здесь что-то изменилось.'}
+  if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.';if(c.woke&&!c.done)txt+=' Здесь что-то изменилось.';txt+=hazHint(c)}
  const reg=c.rev?regionName(i):'',ter=c.rev?TER[c.tr].n:'';
  return`<div class="peek" style="--pc:${colr}" role="dialog" aria-label="Клетка: ${esc(ty)}"><svg><use href="#${ico}"/></svg><div class="pk2"><b>Место ${num(i)} · ${esc(ty)}</b><span class="small mut">${esc([reg,ter].filter(Boolean).join(' · '))}${who.length?' · здесь: '+esc(who.join(', ')):''}</span><span class="small">${esc(txt)}</span></div>
   <div class="pka">${can?`<button class="btn pri" data-a="peekgo">Идти сюда</button>`:''}<button class="btn ghost" data-a="peekx" aria-label="Закрыть">✕</button></div></div>`}
