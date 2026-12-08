@@ -209,7 +209,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;
- return aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>
+ return aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
  ${e.chips&&e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
  ${mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`}
  ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">Дальше</button>${(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)

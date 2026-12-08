@@ -74,6 +74,7 @@ function dynSVG(h,mine){
     `<g transform="translate(${cx} ${cy}) rotate(${Math.floor(R()*4)*90})"><path d="M0 -26L6 -6L26 0L6 6L0 26L-6 6L-26 0L-6 -6Z" fill="#2c414d"/><path d="M0 -26L6 -6L0 0ZM26 0L6 6L0 0ZM0 26L-6 6L0 0ZM-26 0L-6 -6L0 0Z" fill="#1d2c35"/><circle r="34" fill="none" stroke="#2c414d" stroke-width="1.5" stroke-dasharray="2 5"/></g>`;
    if(R()<.55){const y0=Y+24+R()*(TT-48),a=R()*16-8;clouds+=`<path d="M${f1(X-22)} ${f1(y0)}c${f1(30+R()*20)} ${f1(a-10)} ${f1(70+R()*20)} ${f1(a+10)} ${TT+44} ${f1(a)}" fill="none" stroke="#d3e1e4" stroke-width="${f1(16+R()*12)}" stroke-linecap="round" opacity="${(.04+R()*.04).toFixed(3)}"/>`}}
   else mk+=markerSVG(c,X,Y);
+  if(UI.peek===i)hl+=`<rect x="${X+3}" y="${Y+3}" width="${TT-6}" height="${TT-6}" rx="13" fill="none" stroke="#fff" stroke-width="5"/>`;
   if(reach.has(i))hl+=`<rect class="rch" x="${X+5}" y="${Y+5}" width="${TT-10}" height="${TT-10}" rx="12" fill="${col(h.color)}" fill-opacity=".16" stroke="${col(h.color)}" stroke-width="3" stroke-dasharray="10 7"/>`;
   const lab=c.rev?TER[c.tr].n+', '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
@@ -98,7 +99,7 @@ function camera(force){const h=act(),key=G.seed+':'+G.turn+':'+h.pos+':'+UI.zoom
 function renderGame(){
  const h=act(),mine=myTurn(),c=G.cells[h.pos];
  if(!$('#game')){
-  $('#app').innerHTML=`<div class="game" id="game"><div class="top" id="gtop"></div><div class="stage" id="stage"><div class="vp" id="vp"><svg id="map" viewBox="0 0 ${BW} ${BH}" role="group" aria-label="Карта экспедиции"><g id="terr"></g><g id="dyn"></g></svg></div><div class="mapctl" id="mapctl"></div></div><div class="dock" id="dock"></div></div>`;
+  $('#app').innerHTML=`<div class="game" id="game"><div class="top" id="gtop"></div><div class="stage" id="stage"><div class="vp" id="vp"><svg id="map" viewBox="0 0 ${BW} ${BH}" role="group" aria-label="Карта экспедиции"><g id="terr"></g><g id="dyn"></g></svg></div><div class="mapctl" id="mapctl"></div><div id="peekw"></div></div><div class="dock" id="dock"></div></div>`;
   ro.disconnect();ro.observe($('#stage'));UI.camKey=null;UI.lastPos=null;
   if(!LS.get('tk.panhint',0)){LS.set('tk.panhint',1);setTimeout(()=>toast('Карту можно двигать пальцем'),900)}}
  const map=$('#map');
@@ -117,6 +118,8 @@ function renderGame(){
  const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
  <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
+ if(UI.peekTurn!==G.day+':'+G.turn){UI.peek=null;UI.peekTurn=G.day+':'+G.turn}
+ $('#peekw').innerHTML=peekHTML()||phaseTip();
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
  <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.<br>${iniDots(h)}</div></div>

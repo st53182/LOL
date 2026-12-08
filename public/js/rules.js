@@ -195,7 +195,7 @@ function enter(i){const c=G.cells[i];
  if(c.t==='danger'&&!c.done){startFight(i);return}
  if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
  log(act().name+': здесь уже всё исследовано.');endTurn()}
-function moveTo(i){const h=act(),ph=phase(),c=G.cells[i];h.prev=h.pos;h.pos=i;revealAround(i);
+function moveTo(i){const h=act(),ph=phase(),c=G.cells[i];UI.peek=null;h.prev=h.pos;h.pos=i;revealAround(i);
  if(c.t==='danger'&&!c.done){G.ph.s='act';log(h.name+' попадает в засаду: '+encFor(i).title+'.');enter(i);return}
  if(ph==='extra'){log(h.name+' делает ещё шаг.');endTurn();return}
  G.ph.s='act';commit();render()}

@@ -39,7 +39,7 @@ function cleanTev(t,n){if(!t||typeof t!=='object')return null;
 const TEV_K={good:['Удача','#3ad0c0','i-art'],bad:['Невзгода','#ff7a5a','i-danger'],choice:['Выбор','#f2c14e','i-riddle']};
 function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
  const whoT=e.who<0?'Касается всего отряда':G.heroes[e.who]&&G.heroes[e.who]!==h?'Касается: '+G.heroes[e.who].name:'Касается: '+h.name;
- const head=`<div class="tevh" style="--tc:${K[1]}"><svg><use href="#${K[2]}"/></svg><div><div class="tag">Шаг 1 из 3 · событие дня · ${K[0]}</div><h2>${esc(T.t)}</h2></div></div><p>${esc(T.x)}</p><p class="small mut">${esc(whoT)}</p>`;
+ const head=`<div class="tevh" style="--tc:${K[1]}"><svg><use href="#${K[2]}"/></svg><div><div class="tag">Шаг 1 из 3 · событие дня · ${K[0]}</div><h2>${esc(T.t)}</h2></div></div><p>${esc(T.x)}</p><p class="small mut">${esc(whoT)}</p>`+(mine?tipHTML('tev'):'');
  const hide=mine?'':'<button class="btn" data-a="hidetev" style="width:100%;margin-top:8px">Смотреть карту</button>';
  if(e.phase==='pick')return head+`<div class="opts">${T.o.map((o,k)=>{let ch='';if(o.s)ch=`${SN[o.s]}${o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc}<br><b>${Math.round(chance(h,o.s,o.dc,o.sk,0)*100)}%</b>`;else if(o.cost)ch=`<b>${o.cost} зол.</b>`;
   const dis=!mine||(o.cost&&h.gold<o.cost);return`<button class="opt" data-a="tevopt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${mine?'':`<p class="small mut">Выбирает ${esc(h.name)}.</p>`}${hide}`;
@@ -85,4 +85,34 @@ function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.find
   ${g?`<div class="chips">${g.sol.map((s,j)=>`<span class="chip ${g.f[j]?'s':''}">${ORD[j]}: ${g.f[j]?GSYM[s]:'?'}</span>`).join('')}</div>`:''}</div></div>
  ${beacon>=0?`<div class="item"><div><b>Радиомаяк</b><div class="small mut">Соберите весь отряд у маяка, 6 золота на горючее и почините передатчик. Гидроплан заберёт всех, но Врата останутся закрытыми — награда меньше.</div></div></div>`:''}</div>`}
 function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return'';
- return`<div class="gfn"><svg><use href="#i-eye"/></svg><span>Здесь вы нашли знак Спящего: <b>${ORD[c.gf]} — «${esc(GSYM[G.gr.sol[c.gf]])}»</b>. Его место — в Обсерватории.</span></div>`}
+ return`<div class="gfn"><svg><use href="#i-eye"/></svg><span>Здесь вы нашли знак Спящего: <b>${ORD[c.gf]} — «${esc(GSYM[G.gr.sol[c.gf]])}»</b>. Его место — в Обсерватории.</span></div>`+tipHTML('sign')}
+
+/* ---------- просмотр клетки: что там, без подробностей ---------- */
+const PEEK_T={dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
+ danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
+ obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
+function regionName(i){const s=STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
+function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
+ const who=G.heroes.filter(x=>x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
+ if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
+ else{const T=TY[c.t];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из 3.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[c.t]||'');
+  if(c.t==='qg'||c.t==='qs'){const T2=QX(c.q);txt=(c.t==='qg'?'Заказчик задания':'Место задания')+' «'+T2.n+'», буква '+QL[c.q]+'.'+(c.t==='qs'&&G.quests[c.q].step<0?' Сначала возьмите задание у заказчика.':'')}
+  if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.'}
+ const reg=c.rev?regionName(i):'',ter=c.rev?TER[c.tr].n:'';
+ return`<div class="peek" style="--pc:${colr}" role="dialog" aria-label="Клетка: ${esc(ty)}"><svg><use href="#${ico}"/></svg><div class="pk2"><b>${esc(ty)}</b><span class="small mut">${esc([reg,ter].filter(Boolean).join(' · '))}${who.length?' · здесь: '+esc(who.join(', ')):''}</span><span class="small">${esc(txt)}</span></div>
+  <div class="pka">${can?`<button class="btn pri" data-a="peekgo">Идти сюда</button>`:''}<button class="btn ghost" data-a="peekx" aria-label="Закрыть">✕</button></div></div>`}
+
+/* ---------- подсказки для новичков: каждая один раз, в нужный момент ---------- */
+const TIPS={
+ tev:'Каждый ход начинается с события дня. Оно бывает хорошим, плохим или с выбором и иногда задевает товарища или весь отряд.',
+ move:'Шаг 2. Нажмите на клетку — увидите, что там, без подробностей. «Идти сюда» или второе нажатие — шаг. Пунктиром подсвечены клетки, куда можно пойти. Можно и остаться на месте.',
+ act:'Шаг 3. «Исследовать» открывает событие клетки. Вместо этого можно сделать ещё шаг или отдохнуть: +2 здоровья и +1 инициатива. Три пути домой описаны в меню, «Летопись и задания».',
+ fight:'Закройте все зоны врага. Красную закрывает урон, бирюзовую — броня карт защиты, жёлтую — карты приёмов. Открытые зоны бьют в конце раунда.',
+ csel:'Нажмите на себя — получите броню. Или на бирюзовую зону — прижмёте её, но тогда броня вас не прикроет.',
+ check:'Проверка: кубик d6 + характеристика + вещи + навык против сложности. Процент на кнопке — ваш шанс. Каждая точка инициативы даёт +2 к броску.',
+ loot:'Обыщите место боя: откройте закрытую карту и заберите трофей. Остальные пропадут.',
+ sign:'Это знак Спящего. Найдите все три и сложите их в Обсерватории — получите сверхартефакт Ключ Спящего.'};
+const tipsCfg=()=>{const t=LS.get('tk.tips',null);return t&&Array.isArray(t.seen)?t:{off:0,seen:[]}};
+function tipHTML(id){const t=tipsCfg();if(t.off||t.seen.includes(id)||!TIPS[id])return'';
+ return`<div class="tip" role="note"><svg aria-hidden="true"><use href="#i-riddle"/></svg><span>${TIPS[id]}</span><span class="tipb"><button class="btn sm" data-a="tipok" data-id="${id}">Понятно</button><button class="btn ghost sm" data-a="tipsoff">Не показывать</button></span></div>`}
+function phaseTip(){if(!myTurn()||G.enc||G.fight||G.tev)return'';const s=phase();return s==='move'?tipHTML('move'):s==='act'?tipHTML('act'):''}

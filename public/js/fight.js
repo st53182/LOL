@@ -51,8 +51,9 @@ function startFight(i,k){const c=G.cells[i],h=act();if(k==null)k=c.k;const F=FOE
 function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;
  if(foeOf(f).boss){const chips=apply(h,{xp:6});chips.unshift({t:'Страж повержен',c:'s'});f.res={chips};G.over='win';
   fl(f,'Страж рассыпается. Колосс открывает глаза, туман уходит в землю, и дорога домой ясна.');log(h.name+' побеждает Стража Спящего Колосса!')}
- else{const z=DNG[f.k]||DNG[0];const chips=apply(h,{xp:z.xp,gold:z.g,item:Math.random()<.35?'c':undefined});c.done=true;
-  f.res={chips};fl(f,'Победа! Все зоны закрыты.');log(h.name+' побеждает: '+encFor(f.cell).title+'.')}
+ else{const z=DNG[f.k]||DNG[0];const chips=apply(h,{xp:z.xp,gold:z.g});c.done=true;
+  const pool=shuffle([...(LOOT[f.k]||[]),...LOOT_ANY]).slice(0,3).map(x=>({l:x.l,r:{...x.r},open:0,took:0}));
+  f.res={chips,loot:pool,n:skillOf(h,'surv')>=2?2:1};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log(h.name+' побеждает: '+encFor(f.cell).title+'.')}
  ev.push({t:'win',who:'foe',d:at+250})}
 function closeZone(f,j,ev,at){const z=f.foe.z[j];if(z.done)return;z.done=true;z.v=0;ev.push({t:'close',who:'z'+j,d:at});fl(f,'Зона «'+foeOf(f).z[j].n+'» закрыта.')}
 // урон зоне с очками (атака/защита); у зоны приёма очков нет
@@ -107,6 +108,12 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  f.round++;if(me.st.keep)me.st.keep=0;else me.block=0;me.disc.push(...me.hand);me.hand=[];me.energy=3;f.redo=false;drawN(f,handSize(h));
  setFx(f,ev,{deal:1,dealAt:t+100});commit();render()}
 
+function takeLoot(k){const f=G.fight,h=act();if(!f||f.over!=='win'||!f.res||!f.res.loot)return;const L=f.res.loot[k];if(!L||L.open||!(f.res.n>0))return;
+ L.open=1;L.took=1;f.res.n--;const ch=apply(h,L.r);f.res.chips.push(...ch.map(c=>({...c,t:'Добыча: '+c.t})));
+ if(f.res.n<=0)f.res.loot.forEach(x=>x.open=1);log(h.name+' забирает добычу: '+L.l+'.');setFx(f,[{t:'st',who:'me',k:L.l,d:0}]);commit();render()}
+function lootHTML(f,mine){const R=f.res;if(!R||!R.loot)return'';
+ return(mine&&R.n>0?tipHTML('loot'):'')+`<h3 class="h3">Добыча${R.n>0?` · можно взять ${R.n}`:''}</h3><div class="loot">${R.loot.map((L,k)=>L.open?`<div class="lc ${L.took?'took':'miss'}"><svg><use href="#${L.took?'i-check':'i-art'}"/></svg><b>${esc(L.l)}</b><span class="small">${L.took?'взято':'осталось'}</span></div>`
+  :`<button class="lc back" ${mine&&R.n>0?`data-a="loot" data-k="${k}"`:'disabled'} aria-label="Закрытая находка ${k+1}"><svg><use href="#i-riddle"/></svg><b>Обыскать</b></button>`).join('')}</div>`}
 function redoHand(){const f=G.fight,h=act();if(!f||f.over||f.redo||eff(h,'mind')<3)return;UI.csel=null;const n=f.me.hand.length;f.me.disc.push(...f.me.hand);f.me.hand=[];drawN(f,n);f.redo=true;fl(f,'Вы пересдаёте руку.');setFx(f,[],{deal:1});commit();render()}
 function iniFight(){const f=G.fight,h=act();if(!f||f.over||f.ini===f.round||!(h.ini>0))return;h.ini--;f.ini=f.round;f.me.energy++;fl(f,'Инициатива: +1 выносливость.');setFx(f,[{t:'st',who:'me',k:'+1 выносливость',d:0}]);commit();render()}
 const saveZones=f=>{G.cells[f.cell].ez={k:f.k,v:f.foe.z.map(z=>z.done?0:z.v)}};
@@ -127,7 +134,8 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
  const who=w=>typeof w==='string'&&/^(me|foe|z[0-3])$/.test(w)?w:'me';
  return{cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,redo:!!f.redo,ini:int(f.ini,0,999,0),exh:cards(f.exh),
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
-  res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}:null,
+  res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),n:int(f.res.n,0,3,0),
+   loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,
   foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},v=int(z.v,0,zMax(Z),zMax(Z));return{v,done:!!z.done||v<=0}}),st:st(fo.st)},
   me:{draw:cards(me.draw),hand:cards(me.hand),disc:cards(me.disc),energy:int(me.energy,0,30,0),block:int(me.block,0,999,0),st:st(me.st)},
   fx:fx?{seq:int(fx.seq,0,1e6,0),card:CARDS[fx.card]?fx.card:null,tgt:who(fx.tgt),deal:!!fx.deal,dealAt:int(fx.dealAt,0,9000,0),intro:!!fx.intro,
@@ -174,19 +182,21 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
  const stun=f.foe.st.stun&&!f.over?'<div class="intent3 st"><svg><use href="#i-event"/></svg><b>оглушён</b></div>':'';
  const selC=sel&&CARDS[sel.id];
  return`<div class="fight"><div class="bf ${F.boss?'boss':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
-  <div class="bf-top"><span class="tag">${F.boss?'Финал':'Бой'} · раунд ${f.round}</span><b>${esc(foeTitle(f))}</b></div>
+  <div class="bf-top"><span class="tag">${F.boss?'Финал':'Бой'} · раунд ${f.round}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
   ${allies.map((a,j)=>`<div class="ally" style="--hc:${col(a.color)};--j:${j}" title="Подмога: ${esc(a.name)}"><img src="${esc(portraitSrc(a))}" data-fb="${AP}arch-${a.arch}.webp" alt=""></div>`).join('')}
   ${unitHTML('me',h.name,portraitSrc(h),AP+'arch-'+h.arch+'.webp',{...f.me.st,blk:f.me.block},col(h.color),0,meBar,'',sel&&sel.tl.includes('me'))}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
+  ${mine&&!f.over?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}
   <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j))).join('')}</div>
  </div>
- ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':'Победа'):'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>
+ ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':'Победа'):'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>${f.over==='win'?lootHTML(f,mine):''}
   ${mine?`<div class="ctl2"><button class="btn pri" data-a="fnext">${F.boss&&f.over==='win'?'Завершить экспедицию':'Дальше'}</button>${f.over==='win'&&!F.boss&&(h.ini||0)>0?'<button class="btn" data-a="fmore">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}</div>`
  :`<div class="fbar"><div class="en" aria-label="Выносливость ${f.me.energy}">${'<span></span>'.repeat(Math.min(f.me.energy,6))}<b>${f.me.energy}</b></div>
-   ${sel?`<span class="small selhint">«${esc(selC.n)}»: ${selC.t==='def'?'нажмите на себя или на зону защиты':selC.t==='atk'?'выберите зону, по которой бить':'выберите зону приёма'}</span>`:`<span class="small mut">${esc(f.log[0]||'')}</span>`}
+   ${mine&&(h.ini||0)>0&&f.ini!==f.round?`<button class="btn sm" data-a="fini" aria-label="Потратить инициативу: +1 выносливость">+1 выносл. ${iniDots(h)}</button>`:''}${mine&&eff(h,'mind')>=3&&!f.redo?'<button class="btn sm" data-a="redo">Пересдать</button>':''}
    <span class="small mut decks">колода ${f.me.draw.length} · сброс ${f.me.disc.length}${f.exh.length?' · сгорело '+f.exh.length:''}</span></div>
-  <div class="hand2">${f.me.hand.map((id,k)=>cardHTML(id,k,h,f,can,sel&&sel.k===k)).join('')||'<p class="mut">Рука пуста.</p>'}</div>
-  ${mine?`<div class="ctl2"><button class="btn pri" data-a="endround">Конец хода</button>${(h.ini||0)>0&&f.ini!==f.round?`<button class="btn" data-a="fini">+1 выносливость · ${iniDots(h)}</button>`:''}${eff(h,'mind')>=3&&!f.redo?'<button class="btn" data-a="redo">Пересдать руку</button>':''}<button class="btn warn" data-a="flee">Отступить</button></div>`
+  <p class="flog ${sel?'selhint':''}">${sel?`«${esc(selC.n)}»: ${selC.t==='def'?'нажмите на себя или на зону защиты':selC.t==='atk'?'выберите зону, по которой бить':'выберите зону приёма'}. Нажмите карту ещё раз, чтобы отменить.`:esc(f.log[0]||'')}</p>
+  <div class="hand2 fhand">${f.me.hand.map((id,k)=>cardHTML(id,k,h,f,can,sel&&sel.k===k)).join('')||'<p class="mut">Рука пуста.</p>'}</div>
+  ${mine?`<div class="ctl2 fctl"><button class="btn pri" data-a="endround">Конец хода</button></div>`
   :`<div class="ctl2"><span class="small mut" style="flex:1">Сражается ${esc(h.name)}.</span><button class="btn" data-a="hidefight">Смотреть карту</button></div>`}`}</div>`}
 
 /* ---------- анимации боя ---------- */
@@ -219,6 +229,7 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
  for(const e of f.fx.ev)setTimeout(()=>fxOne(e),lead+(e.d||0));
  const moved=new Set(f.fx.ev.filter(e=>e.t==='dmg'||e.t==='heal').map(e=>e.who));
  document.querySelectorAll('.unit,.zone').forEach(u=>{const b=u.querySelector('.ubar .lag');if(b&&!moved.has(u.id.slice(2)))b.style.width=b.dataset.w+'%'});
+ if(f.fx.deal){const hd=document.querySelector('.fhand');if(hd)hd.scrollLeft=0}
  if(f.fx.deal)document.querySelectorAll('.hand2 .card2').forEach((c,i)=>{c.style.animationDelay=((f.fx.dealAt||0)+i*70)+'ms';c.classList.add('deal')})}
 function deckLine(h){const n={};deckOf(h).forEach(id=>n[id]=(n[id]||0)+1);const ids=Object.keys(n);
  return`<h3 class="h3">Колода боя · ${deckOf(h).length} карт</h3><div class="hand2 mini">${ids.map(id=>cardHTML(id,0,h,null,false).replace('<b>',n[id]>1?`<span class="cn">×${n[id]}</span><b>`:'<b>')).join('')}</div>

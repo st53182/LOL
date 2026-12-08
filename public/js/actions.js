@@ -21,7 +21,8 @@ const A={
  kick(d){wsSend({t:'kick',pid:d.pid})},
  invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
   (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
- cell(d){const i=+d.i,h=act();if(canStep()&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
+ cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&nbrs(h.pos).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
+ peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&nbrs(h.pos).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
  next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}endTurn()},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
@@ -34,12 +35,13 @@ const A={
  xback(){if(myTurn()&&phase()==='extra'){G.ph.s='act';commit()}},
  endturn(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev){log(act().name+' заканчивает ход.');endTurn()}},
  tevopt(d){if(myTurn())tevChoose(+d.k)},tevok(){if(myTurn())tevDone()},hidetev(){UI.hideTev=tevKey()},
+ tipok(d){const t=tipsCfg();if(!t.seen.includes(d.id))t.seen.push(d.id);LS.set('tk.tips',t)},tipsoff(){const t=tipsCfg();t.off=1;LS.set('tk.tips',t);toast('Подсказки выключены. Включить — в меню')},tipsreset(){LS.set('tk.tips',{off:0,seen:[]});UI.sheet=null;toast('Подсказки снова включены')},
  play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];
   if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){UI.csel=null;render();return}
   const tl=targetsOf(f,id);if(tl.length>1){UI.csel={k,id};render();return}
   UI.csel=null;flyFrom(t);playCard(k,tl.length?tl[0]:null)},
  ztarget(d){if(!myTurn()||!G.fight||!UI.csel)return;const s=UI.csel;UI.csel=null;flyFrom(document.querySelector('.card2.sel'));playCard(s.k,d.z==='me'?'me':+d.z)},
- endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
+ endround(){if(myTurn())endRound()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
@@ -56,7 +58,7 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['tevopt','tevok','endturn','ztarget','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['peekgo','loot','tevopt','tevok','endturn','ztarget','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}else if(S&&S.kind==='tev'&&!myTurn()){UI.hideTev=tevKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
