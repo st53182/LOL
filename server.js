@@ -9,6 +9,9 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 const story = require('./story');
 const portrait = require('./portrait');
+const modules = require('./modules');
+modules.init().catch(() => {});
+const modIp = new Map();
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -20,7 +23,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
-  if (url.pathname === '/api/story/status') return json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled() });
+  if (url.pathname === '/api/story/status') { modules.count().then(n => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: n, mver: modules.VER })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
   if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
   if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
   if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {
@@ -30,6 +33,15 @@ const server = http.createServer((req, res) => {
     return res.end(buf);
   }
   if (url.pathname === '/api/story' && req.method === 'POST') return storyRoute(req, res);
+  if (url.pathname === '/api/module' && req.method === 'GET') {
+    const played = (url.searchParams.get('played') || '').split(',').filter(Boolean);
+    modules.pick(played).then(m => m ? json(res, 200, { ...m, ver: modules.VER }) : json(res, 404, { error: 'нет непройденных историй' })).catch(e => json(res, 500, { error: String(e.message || e) }));
+    return;
+  }
+  if (url.pathname === '/api/module' && req.method === 'POST') return bodyRoute(req, res, 900 * 1024, async (b, ip) => {
+    const now = Date.now(), a = (modIp.get(ip) || []).filter(t => now - t < 3600e3); if (a.length >= 6) throw new Error('слишком часто'); a.push(now); modIp.set(ip, a);
+    return { id: await modules.add(b && b.seed, b && b.story) };
+  });
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
   if (!p || p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
   const file = path.join(PUB, p);

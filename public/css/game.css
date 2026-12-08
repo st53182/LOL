@@ -442,3 +442,31 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .givep .ctl2{margin-top:8px}
 .chipb{cursor:pointer;border:1px solid #6b5a2a;background:#2a2410;color:#f7ecc8;font:inherit}
 .rvi{position:relative}.rvic{position:absolute;inset:34px;width:64px;height:64px;color:var(--gold);opacity:.8}.rvimg{position:relative}
+/* ввод ответа на загадку и знаки обсерватории */
+.rinp{display:flex;gap:8px;margin:10px 0}
+.rinp input{flex:1;min-width:0;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid var(--gold);background:#10161a;color:#f3ecdb}
+.obsin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.obsin label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.obsin select{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:2px solid #9be3ff;background:#10161a;color:#f3ecdb}
+.obsin .btn{grid-column:1/-1}
+/* анимация рейса */
+.trip{position:fixed;inset:0;z-index:80;overflow:hidden;cursor:pointer;background:#0b1418;animation:tripin .5s ease}
+.trip.out{animation:tripout .4s ease forwards}
+@keyframes tripin{from{opacity:0}}@keyframes tripout{to{opacity:0}}
+.trip .tbg{position:absolute;inset:-6%;background-size:cover;background-position:center;animation:kb 5s ease-in-out forwards}
+.trip.air .tbg{background-color:#3a6a86;background-image:linear-gradient(#f2c98a,#6a9bb5 60%,#c9a15a)}
+.trip.sea .tbg{background-color:#0f3b52}
+@keyframes kb{from{transform:scale(1.12) translateX(3%)}to{transform:scale(1) translateX(-3%)}}
+.trip::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.55))}
+.tveh{position:absolute;z-index:2;width:120px;height:120px;color:#f3ecdb;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));left:-8%;top:34%;animation:fly 4.4s cubic-bezier(.4,0,.3,1) forwards}
+.trip.sea .tveh{top:52%;animation-name:dive;color:#ffd36b}
+@keyframes fly{0%{transform:translate(0,0) rotate(-4deg)}50%{transform:translate(60vw,-4vh) rotate(3deg)}100%{transform:translate(calc(100vw + 280px),2vh) rotate(-2deg)}}
+@keyframes dive{0%{transform:translate(0,-6vh)}40%{transform:translate(45vw,4vh)}100%{transform:translate(calc(100vw + 280px),10vh)}}
+.trip .cl{position:absolute;z-index:3;left:-40%;top:var(--y);width:45%;height:60px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0));transform:scale(var(--s));animation:cloud var(--d) linear infinite}
+@keyframes cloud{to{left:110%}}
+.trip .bb{position:absolute;z-index:3;bottom:-20px;left:var(--x);width:var(--w);height:var(--w);border-radius:50%;border:2px solid rgba(200,240,255,.7);animation:bub var(--d) ease-in infinite}
+@keyframes bub{to{transform:translateY(-110vh) translateX(20px);opacity:.2}}
+.ttx{position:absolute;z-index:4;left:0;right:0;bottom:12%;text-align:center;color:#f3ecdb;text-shadow:0 2px 6px #000;display:grid;gap:6px;animation:ttx 4.4s ease forwards}
+.ttx span{font-size:15px}.ttx b{font:700 34px/1.1 "Alegreya SC",serif}.ttx em{font-size:12px;opacity:.7;font-style:normal}
+@keyframes ttx{0%{opacity:0;transform:translateY(12px)}20%,85%{opacity:1;transform:none}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.trip .tbg,.tveh,.trip .cl,.trip .bb{animation:none}.tveh{left:40%}}

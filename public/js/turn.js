@@ -64,15 +64,8 @@ function obsEnc(){const g=G.gr,leave={l:'Уйти',leave:1};
  if(!g)return{tag:'Обсерватория',col:TY.obs[2],title:'Заброшенная обсерватория',text:'Купол давно провалился, и звёзды смотрят прямо на каменный пол.',opts:[leave]};
  if(g.done)return{tag:'Обсерватория',col:TY.obs[2],title:'Заброшенная обсерватория',text:'Три знака на полу погасли. Ключ Спящего уже нашёл хозяина.',opts:[leave]};
  const known=g.sol.map((s,j)=>g.f[j]?ORD[j]+' — «'+GSYM[s]+'»':null).filter(Boolean);
- const R=mulberry((G.seed^(g.tries+1)*7919)>>>0),seq=a=>a.map(s=>GSYM[s]).join(' · ');
- // ложные ответы: каждый отличается от верного в одном месте, найденный знак отсекает свой
- const wrong=[0,1,2].map(j=>{const a=g.sol.slice(),pool=GSYM.map((_,q)=>q).filter(q=>!a.includes(q));a[j]=pool[Math.floor(R()*pool.length)];return a});
- const win={x:'Плиты сдвигаются, и из-под пола поднимается тяжёлый ключ из тёмного камня с глазом на ушке. Ключ Спящего ваш.',r:{xp:5,item:'sleeperkey'}};
- const fail={x:'Знаки вспыхивают красным, пол уходит из-под ног. Вы падаете и разбиваетесь о камни. Знаки на полу перемешались.',r:{hp:-3}};
- const opts=shuffle([{l:seq(g.sol),ans:true,gkey:1,win,fail},...wrong.map(a=>({l:seq(a),ans:false,gtry:1,fd:0,win,fail}))],R);
- opts.push({l:'Вглядеться в звёздную карту',s:'mind',sk:'lore',dc:7,hint:1},leave);
  return{tag:'Загадка Спящего',col:TY.obs[2],title:'Заброшенная обсерватория',
-  text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, знаки нужно вложить в верном порядке. Знаки спрятаны в разных землях: в долине, в пустыне и на островах. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),opts}}
+  text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, вложите знаки в гнёзда в верном порядке — выберите знак для каждого гнезда. Знаки спрятаны в разных землях: в долине, в пустыне и на островах. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),obs:1,opts:[{l:'Вглядеться в звёздную карту',s:'mind',sk:'lore',dc:7,hint:1},{l:'Уйти',leave:1}]}}
 function beaconEnc(i){const here2=G.heroes.filter(x=>here(x)&&x.pos===i),gold=here2.reduce((s,x)=>s+x.gold,0),all=G.heroes.length;
  const lock=here2.length<all?'нужен весь отряд: '+here2.length+' из '+all:gold<6?'нужно 6 золота на всех, есть '+gold:'';
  return{tag:'Другой путь домой',col:TY.beacon[2],title:'Радиомаяк на краю тумана',
@@ -81,6 +74,7 @@ function beaconEnc(i){const here2=G.heroes.filter(x=>here(x)&&x.pos===i),gold=he
 function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.findIndex(c=>c.t==='beacon');
  const found=g?g.f.filter(Boolean).length:0;
  return`<h3 class="h3">Пути домой</h3><div class="items">
+ ${secretsHTML()}
  <div class="item"><div><b>Земли</b><div class="small mut">Дирижабль: ${G.veh&&G.veh.airship?G.veh.airship.hp+' из '+G.veh.airship.max:'—'} · подлодка: ${G.veh&&G.veh.sub?G.veh.sub.hp+' из '+G.veh.sub.max:'—'}. Дирижабль везёт в Пустыню Шёпота, подлодка — к Туманным островам. Ремонт: «${esc(needText(VEH.airship.need))}» и «${esc(needText(VEH.sub.need))}» + золото. Аккумуляторы для подлодки добывают в пустыне. Знаки Спящего разбросаны по трём землям.</div></div></div>
  <div class="item"><div><b>Врата и Страж</b><div class="small mut">Три печати из заданий (сейчас ${G.seals}), у Врат — бой со Стражем Спящего Колосса.</div></div></div>
  <div class="item"><div><b>Ключ Спящего</b><div class="small mut">${!g?'Загадки в этой экспедиции нет.':g.done?'Ключ у героя '+esc(key?key.name:'отряда')+': Врата откроются с одной печатью, а Песнь Ключа может усыпить Стража без боя.':'Найдите три знака на карте (найдено '+found+' из 3) и сложите их в Обсерватории.'}</div>
@@ -90,10 +84,10 @@ function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return
  return`<div class="gfn"><svg><use href="#i-eye"/></svg><span>Здесь вы нашли знак Спящего: <b>${ORD[c.gf]} — «${esc(GSYM[G.gr.sol[c.gf]])}»</b>. Его место — в Обсерватории.</span></div>`+tipHTML('sign')}
 
 /* ---------- просмотр клетки: что там, без подробностей ---------- */
-const PEEK_T={airship:'Дирижабль: можно починить и улететь в Пустыню Шёпота.',sub:'Подводная лодка: можно починить и уплыть к Туманным островам.',dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
+const PEEK_T={secret:'Здесь раскрывается тайна этой земли.',airship:'Дирижабль: можно починить и улететь в Пустыню Шёпота.',sub:'Подводная лодка: можно починить и уплыть к Туманным островам.',dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
  danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
  obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',trade:'Фактория старателей: купить и продать вещи и ингредиенты.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
-function regionName(i){const s=STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
+function regionName(i){const s=inValley()&&STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
 function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
  const who=G.heroes.filter(x=>here(x)&&x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
@@ -152,8 +146,8 @@ function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3
 
 /* ---------- номера мест, тихие и спящие клетки, скрытые бои ---------- */
 const num=i=>G.cells[i]&&G.cells[i].n||i+1;
-const WKN={day:d=>'Говорят, здесь что-то появляется только с '+d+'-го дня.',seal:()=>'Камни здесь отзываются на печати Врат. Вернитесь, когда добудете хоть одну.',sign:()=>'На валуне — пустая выемка в форме знака Спящего. Найдите знак.',title:()=>'Здесь ждут того, кто прошёл посвящение у тотема.',kwid:()=>'Ничего особенного. По крайней мере, пока.',kw:()=>'Здесь ждут тех, кто знает тайные слова.'};
-function awake(c){const w=c.wk;if(!w)return true;switch(w.c){case'day':return G.day>=w.v;case'seal':return G.seals>=w.v;case'sign':return!!G.gr&&G.gr.f.filter(Boolean).length>=w.v;case'title':return G.heroes.some(h=>h.title);case'kw':return(G.kw||[]).length>=w.v||G.heroes.some(h=>(h.kw||[]).length>=w.v);case'kwid':return hasKw(w.v)}return true}
+const WKN={day:d=>'Говорят, здесь что-то появляется только с '+d+'-го дня.',seal:()=>'Камни здесь отзываются на печати Врат. Вернитесь, когда добудете хоть одну.',sign:()=>'На валуне — пустая выемка в форме знака Спящего. Найдите знак.',title:()=>'Здесь ждут того, кто прошёл посвящение у тотема.',sec:()=>'Под ногами — что-то древнее, но вход не найти. Нужны подсказки, разбросанные по этой земле.',kwid:()=>'Ничего особенного. По крайней мере, пока.',kw:()=>'Здесь ждут тех, кто знает тайные слова.'};
+function awake(c){const w=c.wk;if(!w)return true;switch(w.c){case'day':return G.day>=w.v;case'seal':return G.seals>=w.v;case'sign':return!!G.gr&&G.gr.f.filter(Boolean).length>=w.v;case'title':return G.heroes.some(h=>h.title);case'kw':return(G.kw||[]).length>=w.v||G.heroes.some(h=>(h.kw||[]).length>=w.v);case'kwid':return hasKw(w.v);case'sec':return!!G.sec&&G.sec[w.v].every(Boolean)}return true}
 // как клетка выглядит на карте: спящая — тихой, нераскрытый бой — обычным событием
 function shownT(c){if(c.wk&&!awake(c))return'none';if(c.t==='danger'&&!c.done&&!c.seen&&!c.ez)return'event';return c.t}
 function wakeCheck(){G.cells.forEach((c,i)=>{if(c.wk&&!c.woke&&awake(c)){c.woke=1;if(c.rev)log('Место '+num(i)+': что-то изменилось. Стоит заглянуть.')}})}
@@ -183,6 +177,26 @@ function shopHTML(S){const h=act(),c=G.cells[S.cell],ok=shopOk(S);
  const sell=h.inv.map((id,k)=>IT[id].sup?'':`<div class="item">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(IT[id].n)}</b><div class="small mut">${esc(bstr(IT[id]))}</div></div><button class="btn" data-a="sell" data-k="${k}" ${ok?'':'disabled'}>+${sellPrice(id)} зол.</button></div>`).join('');
  return`<div class="tag">Фактория старателей · место ${num(S.cell)}</div><h2>Лавка</h2><p class="small mut">У ${esc(h.name)} <b>${h.gold} золота</b>. Торговля не тратит ход. Продать можно то, что лежит в рюкзаке; надетое сначала снимите.</p>
  <h3 class="h3">Снаряжение</h3><div class="items">${c.stock.map(id=>buyRow(id,'stock')).join('')||'<p class="mut">Всё раскупили.</p>'}</div>
- <h3 class="h3">Припасы и ингредиенты</h3><div class="items">${['potion','berries',...ING].map(id=>buyRow(id,'any')).join('')}</div>
+ <h3 class="h3">Припасы и ингредиенты этой земли</h3><div class="items">${['potion','berries',...(ING_MAP[G.cur||'valley']||[])].map(id=>buyRow(id,'any')).join('')}</div>
  <h3 class="h3">Продать</h3><div class="items">${sell||'<p class="mut">Рюкзак пуст.</p>'}</div>
  <button class="btn" data-a="close" style="width:100%">Выйти из лавки</button>`}
+
+/* ---------- загадки с вводом ответа ---------- */
+const normA=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[«»"'.,!?:;()\-—–]/g,' ').replace(/\s+/g,' ').trim();
+function ansOk(input,list){const v=normA(input);if(!v)return false;const flat=v.replace(/ /g,'');
+ return list.some(w=>{const n=normA(w),nf=n.replace(/ /g,'');if(v===n||flat===nf)return true;
+  // допускаем падежи: тот же корень, окончание до 2 букв
+  return nf.length>=4&&flat.length>=nf.length-1&&flat.length<=nf.length+2&&flat.startsWith(nf.slice(0,nf.length-1))})}
+function riddleHint(i){const r=RID[G.cells[i].k%RID.length],a=r.a[0].replace(/[«»]/g,'');return'в ответе '+a.replace(/\s/g,'').length+' знак'+(a.length<5?'а':'ов')+', и он начинается на «'+a[0].toUpperCase()+'».'}
+function riddleAnswer(txt){const S=G.enc,e=S&&S.e,h=act(),c=S&&G.cells[S.cell];if(!e||!e.riddle||e.phase!=='pick'||!normA(txt))return;const r=RID[c.k%RID.length];
+ if(ansOk(txt,[...(r.ok||[]),r.a[0]])){const chips=apply(h,{xp:3,item:Math.random()<.3?'r':'c'});practice(h,'lore',chips);c.done=true;e.phase='res';
+  e.res={ok:true,roll:null,s:null,x:'Верно! Камень вздыхает, и в стене открывается тайник.',chips,l:'Ваш ответ: «'+String(txt).slice(0,30)+'»'};log(h.name+' разгадывает загадку.')}
+ else{e.tries=(e.tries||0)+1;const ch=apply(h,{hp:-1});if(e.tries>=3){e.phase='res';e.res={ok:false,roll:null,s:null,x:'Камень замолкает. Возвращайтесь позже — может, ответ придёт в пути.',chips:ch,l:'Три ошибки'}}
+  else e.note='«'+String(txt).slice(0,30)+'» — неверно. Камень осыпает вас крошкой (−1 здоровье). Осталось попыток: '+(3-e.tries)+'.';checkDown(h)}
+ commit();render()}
+function obsHint(){const g=G.gr,j=g.f.findIndex(x=>!x);if(j<0)return'вы и так знаете все знаки.';return ORD[j]+' знак — «'+GSYM[g.sol[j]]+'».'}
+function obsAnswer(arr){const S=G.enc,e=S&&S.e,h=act(),c=S&&G.cells[S.cell],g=G.gr;if(!e||!e.obs||e.phase!=='pick'||!g||g.done)return;
+ if(arr.length===3&&arr.every((x,j)=>+x===g.sol[j])){const chips=apply(h,{xp:5,item:'sleeperkey'});g.done=1;c.done=true;e.phase='res';
+  e.res={ok:true,roll:null,s:null,x:'Плиты сдвигаются, и из-под пола поднимается тяжёлый ключ из тёмного камня с глазом на ушке. Ключ Спящего ваш.',chips,l:'Знаки: '+arr.map(x=>GSYM[x]).join(' · ')};log(h.name+' разгадывает загадку Спящего и получает Ключ!')}
+ else{g.tries++;const ch=apply(h,{hp:-3});e.phase='res';e.res={ok:false,roll:null,s:null,x:'Знаки вспыхивают красным, пол уходит из-под ног. Вы падаете и разбиваетесь о камни.',chips:ch,l:'Знаки: '+arr.map(x=>GSYM[x]).join(' · ')};checkDown(h)}
+ commit();render()}

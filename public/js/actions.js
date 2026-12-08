@@ -43,6 +43,8 @@ const A={
  xback(){if(myTurn()&&phase()==='extra'){G.ph.s='act';commit()}},
  endturn(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev){log(act().name+' заканчивает ход.');endTurn()}},
  tevopt(d){if(myTurn())tevChoose(+d.k)},tevok(){if(myTurn())tevDone()},hidetev(){UI.hideTev=tevKey()},
+ passgo(){const el=document.getElementById('pass');if(myTurn()&&el)passAnswer(el.value)},
+ rans(){const el=document.getElementById('rans');if(myTurn()&&el)riddleAnswer(el.value)},obsgo(){if(myTurn())obsAnswer([0,1,2].map(j=>+(document.getElementById('obs'+j)||{}).value))},
  tipok(d){const t=tipsCfg();if(!t.seen.includes(d.id))t.seen.push(d.id);LS.set('tk.tips',t)},tipsoff(){const t=tipsCfg();t.off=1;LS.set('tk.tips',t);toast('Подсказки выключены. Включить — в меню')},tipsreset(){LS.set('tk.tips',{off:0,seen:[]});UI.sheet=null;toast('Подсказки снова включены')},
  play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];if(!id)return;
   if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){const s=curSel(f);UI.csel=null;flyFrom(t);playCard(k,s?s.t:defTarget(f,id),false);return}
@@ -69,7 +71,7 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['cplay','cboost','cgo','peekgo','loot','tevopt','tevok','endturn','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['passgo','rans','obsgo','cplay','cboost','cgo','peekgo','loot','tevopt','tevok','endturn','fmore','fini','play','endround','redo','flee','fnext','portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}else if(S&&S.kind==='tev'&&!myTurn()){UI.hideTev=tevKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
@@ -78,7 +80,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
 document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
  if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if(ev.key==='Enter'&&ev.target.id==='rans')A.rans();if(ev.key==='Enter'&&ev.target.id==='pass')A.passgo();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 window.addEventListener('resize',fit);
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const fb=t.dataset.fb;if(fb&&!t.src.endsWith(fb)){t.src=fb;return}t.classList.add('noimg')},true);
 function flyFrom(t){if(!t)return;const r=t.getBoundingClientRect();UI.fly={x:r.left,y:r.top,w:r.width,h:r.height,html:t.innerHTML}}

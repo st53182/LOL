@@ -43,12 +43,12 @@ function sheetHTML(S){
  if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
   const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
   const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
-  const art=aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell);
+  const art=aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+clueNote(G.enc.cell);
   if(e.phase==='res'){const r=e.res;return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p class="mut">${esc(r.l)}</p>
    ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + вещи '+(+r.b):''}${r.skl?' + '+esc(SKN[r.sk]||'навык')+' '+(+r.skl):''}${r.ini?' + инициатива '+(2*r.ini):''} = ${(+r.roll)+(+r.st)+(+r.b)+(+r.skl||0)+2*(+r.ini||0)}, нужно ${+r.dc}</div></div></div>`:''}
    <p>${esc(r.x)}</p>${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span class="chip ${c.c==='g'||c.c==='b'||c.c==='s'?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
    ${mine?`<div class="ctl2"><button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
-  return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}${mine&&e.opts.some(o=>o.s)?tipHTML('check'):''}
+  return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}${mine&&e.opts.some(o=>o.s)?tipHTML('check'):''}${e.pass&&mine?`<div class="rinp"><input id="pass" type="text" maxlength="20" autocomplete="off" autocapitalize="off" placeholder="Пароль" aria-label="Пароль смотрителя"><button class="btn pri" data-a="passgo">Произнести</button></div>`:''}${e.riddle&&mine?`<div class="rinp"><input id="rans" type="text" maxlength="30" autocomplete="off" autocapitalize="off" placeholder="Ваш ответ" aria-label="Ответ на загадку"><button class="btn pri" data-a="rans">Ответить</button></div>`:''}${e.obs&&mine?`<div class="obsin">${[0,1,2].map(j=>`<label><span>${ORD[j]}</span><select id="obs${j}">${GSYM.map((g,q)=>`<option value="${q}">${g}</option>`).join('')}</select></label>`).join('')}<button class="btn pri" data-a="obsgo">Вложить знаки</button></div>`:''}
   ${mine&&e.opts.some(o=>o.s&&!o.hint)&&iniMax(h)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:''}
   <div class="opts">${e.opts.map((o,k)=>{const sp=o.hint?0:(e.spend||0);let ch='';
    if(o.s&&SN[o.s])ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc,o.sk,sp)*100)}%</b>`;
@@ -107,7 +107,7 @@ function render(){
  else if(UI.scr==='end'&&UI.end)renderEnd();
  else if(UI.scr==='room'&&online())renderRoom();
  else{UI.scr='home';if(online()){UI.mode='local';G=fixG(LS.get(KG,null))}renderHome()}
- renderSheet();renderReveal();if(G&&G.fight&&UI.scr==='game')requestAnimationFrame(runFx)}
+ renderSheet();renderReveal();if(UI.scr==='game'&&G&&G.trip)tripShow();if(G&&G.fight&&UI.scr==='game')requestAnimationFrame(runFx)}
 function toLocal(){UI.mode='local';G=fixG(LS.get(KG,null));UI.sheet=null;UI.hideEnc=null}
 function toRoomMode(){UI.mode='online';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;UI.hideEnc=null}
 

@@ -243,10 +243,10 @@ function sqJournal(){return SQ.map((q,n)=>{const G0=findCell(c=>c.sq===n&&c.sr==
  const g=G0.c,t=T0&&T0.c,st=g.done?'завершено':t&&t.done?'вернуться к заказчику: '+mapName(G0.map)+', место '+g.n:'цель: '+(T0?mapName(T0.map)+', место '+t.n:'?');
  return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
 const epDef=key=>{if(EP[key])return EP[key];const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
-const epKey=c=>{if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKey=c=>{if(c.relic||c.clue)return null;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 // какой эпизод когда-либо будет на клетке (для каркаса летописца)
-const epKeyAny=c=>{if(c.sq!=null)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
-const epStory=i=>{const s=STORY();return s&&s.eps&&s.eps[i]||null};
+const epKeyAny=c=>{if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epStory=i=>{const s=STORY();if(!s)return null;const L=G.cur||'valley';const src=L==='valley'?s.eps:s.lands&&s.lands[L]&&s.lands[L].eps;return src&&src[i]||null};
 const optLabel=(e,k,o)=>{const t=epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
 const hasKw=k=>(G.kw||[]).includes(k)||G.heroes.some(h=>(h.kw||[]).includes(k));
 function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(st&&st.t)base.title=st.t;if(ep.title){base.title=ep.title;base.tag=c.sr==='g'?'Встреча':'Место '+num(i)}
@@ -293,7 +293,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;
- return aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
+ return aimg(encArt(G.enc.cell),'encart','',1)+gfNote(G.enc.cell)+clueNote(G.enc.cell)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
  ${e.chips&&e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
  ${mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`}
  ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">Дальше</button>${(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
@@ -318,8 +318,13 @@ function skEps(){const out=[];G.cells.forEach((c,i)=>{
  const key=epKeyAny(c);if(!key)return;const ep=epDef(key),base=encFor(i,true),nodes=[],options=[];
  for(const[id,n]of Object.entries(ep.n).sort((x,y)=>(x[0]===ep.start?-1:0)-(y[0]===ep.start?-1:0))){nodes.push({id,ref:n.x,effect:epEffect(n)});(n.opts||[]).forEach((o,j)=>{if(!o.leave)options.push({key:id+'.'+j,ref:o.l,kind:optKind(o)})})}
  out.push({i,type:TY[c.t][0],title:base.title,premise:base.text,nodes,options})});return out}
-function runEps(seed,main){const all=skEps(),parts=3,base={expedition:main?{title:main.title,intro:main.intro}:null,party:party(),keywords:KW_MEAN};
- for(let k=0;k<parts;k++){const ch=all.filter((_,j)=>j%parts===k);if(!ch.length)continue;
-  storyReq('eps',{...base,eps:ch}).then(r=>{const s=STORY();if(!G||G.seed!==seed||!s)return;const eps={...(s.eps||{})};
-   (r.eps||[]).forEach(x=>{eps[x.i]={t:x.title,n:Object.fromEntries((x.nodes||[]).map(z=>[z.id,z.x])),o:Object.fromEntries((x.options||[]).map(z=>[z.key,z.l]))}});
-   setStory({...s,eps});if(UI.scr==='game'&&!UI.sheet)render()}).catch(e=>console.warn('летописец, эпизоды:',e))}}
+// летописец переписывает встречи всех трёх земель; возвращает обещание, которое выполняется, когда все части готовы
+function skEpsLand(L){if((G.cur||'valley')===L)return skEps();const cur=G.cur||'valley';setMap(L);try{return skEps()}finally{setMap(cur)}}
+function runEps(seed,main){const base={expedition:main?{title:main.title,intro:main.intro}:null,party:party(),keywords:KW_MEAN},jobs=[];
+ const lands=[['valley',3],['desert',2],['isles',2]].filter(([L])=>L==='valley'||(G.maps&&G.maps[L])||(G.cur===L));
+ for(const[L,parts]of lands){const all=skEpsLand(L);for(let k=0;k<parts;k++){const ch=all.filter((_,j)=>j%parts===k);if(!ch.length)continue;
+  jobs.push(storyReq('eps',{...base,land:mapName(L),eps:ch}).then(r=>{const s=STORY();if(!G||G.seed!==seed||!s)return;
+   const got={};(r.eps||[]).forEach(x=>{got[x.i]={t:x.title,n:Object.fromEntries((x.nodes||[]).map(z=>[z.id,z.x])),o:Object.fromEntries((x.options||[]).map(z=>[z.key,z.l]))}});
+   if(L==='valley')setStory({...s,eps:{...(s.eps||{}),...got}});else{const lands={...(s.lands||{})};lands[L]={eps:{...((lands[L]&&lands[L].eps)||{}),...got}};setStory({...s,lands})}
+   if(UI.scr==='game'&&!UI.sheet)render()}).catch(e=>console.warn('летописец, эпизоды:',e)))}}
+ return Promise.all(jobs)}
