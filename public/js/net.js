@@ -56,6 +56,7 @@ function onMsg(m){
   if(!G&&UI.scr==='game')UI.scr='room';
   render();if(G&&!G.fin&&UI.scr==='game')showIntro();return}
  if(m.t==='story'){if(NET.room){NET.room.story=cleanStory(m.story);saveSnap()}if(online()&&UI.scr==='game'&&!UI.gen){if(!UI.sheet)render();showIntro()}return}
+ if(m.t==='assist'){if(online()&&G&&G.fight)assistApply(m.pid,m.card,m.round);return}
  if(m.t==='vote'){const V0=NET.votes&&NET.votes.ep===m.ep&&NET.votes.node===m.node?NET.votes:{ep:m.ep,node:m.node,v:{}};V0.v[m.pid]=m.k;NET.votes=V0;if(online()&&G&&G.enc&&UI.scr==='game')render();return}
  if(m.t==='online'){NET.online=m.online||[];if(online()&&!UI.sheet)render();return}
  if(m.t==='ack'){if(NET.room)NET.room.v=m.v;saveSnap();return}

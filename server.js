@@ -202,6 +202,14 @@ wss.on('connection', ws => {
       return broadcast(room, ws.pid);
     }
 
+    if (m.t === 'assist') {
+      // карта товарища в чужом бою: применяет телефон ходящего
+      if (typeof m.card !== 'string' || !/^[a-z_]{1,20}$/.test(m.card) || !Number.isInteger(m.round)) return;
+      const msg = { t: 'assist', pid: ws.pid, card: m.card, round: m.round };
+      for (const [, w] of room.clients) send(w, msg);
+      return;
+    }
+
     if (m.t === 'vote') {
       // голос за вариант в общей сцене: не меняет состояние игры, просто расходится по комнате
       if (typeof m.ep !== 'string' || typeof m.node !== 'string' || !Number.isInteger(m.k) || m.k < 0 || m.k > 9) return;

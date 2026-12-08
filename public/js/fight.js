@@ -156,7 +156,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
  const who=w=>typeof w==='string'&&/^(me|foe|z[0-3])$/.test(w)?w:'me';
  return{talk:int(f.talk,0,9,0),cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,redo:!!f.redo,ini:int(f.ini,0,999,0),exh:cards(f.exh),
   fr:f.fr&&typeof f.fr==='object'?(()=>{const r=f.fr,o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return o})():null,wkw:(Array.isArray(f.wkw)?f.wkw:[]).filter(k=>KW[k]),
-  allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
+  allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),ast:(Array.isArray(f.ast)?f.ast:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
   res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),peace:f.res.peace?1:0,n:int(f.res.n,0,3,0),
    loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,
   zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),tl:int(f.tl,1,20,1),
@@ -229,7 +229,7 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
   ${sel?cactHTML(f,h,sel):`<p class="flog">${f.me.energy>0?esc(f.log[0]||''):'Розыгрыши кончились — нажмите «Конец хода».'}</p>`}
   <div class="hand2 fhand">${f.me.hand.map((id,k)=>cardHTML(id,k,h,f,can,sel&&sel.k===k)).join('')||'<p class="mut">Рука пуста.</p>'}</div>
   ${mine&&!sel?`<div class="ctl2 fctl"><button class="btn pri" data-a="endround">Конец хода</button></div>`:mine?''
-  :`<div class="ctl2"><span class="small mut" style="flex:1">Сражается ${esc(h.name)}.</span><button class="btn" data-a="hidefight">Смотреть карту</button></div>`}`}</div>`}
+  :`${assistHTML(f)}<div class="ctl2"><span class="small mut" style="flex:1">Сражается ${esc(h.name)}.${online()&&!myAlly(f)&&G.heroes.some(x=>x.pid===NET.pid)?' Стойте на соседней клетке — и сможете помогать в бою.':''}</span><button class="btn" data-a="hidefight">Смотреть карту</button></div>`}`}</div>`}
 
 /* ---------- анимации боя ---------- */
 function fxOne(e){const u=document.getElementById('u-'+e.who);if(!u)return;
@@ -289,3 +289,18 @@ function peaceFight(f,h,x){const c=G.cells[f.cell],z=DNG[f.k]||DNG[0],type=TALKF
  repAdd(type==='human'?{set:1}:{v31:1},chips);
  if(type!=='human'&&G.plot&&!G.plot.tp){G.plot.tp=1;pgAdd(h,chips)}
  f.res={chips,peace:1};fl(f,x);log(h.name+' заканчивает бой миром: '+encFor(f.cell).title+'.')}
+/* ---------- общий бой по сети ---------- */
+// Товарищ на соседней клетке раз в раунд разыгрывает со своего телефона одну карту своего призвания.
+// Его телефон шлёт сообщение в комнату, а применяет его телефон ходящего: состояние боя меняет только он.
+const assistCards=h=>(ARCH_CARDS[h.arch]||[]).filter(id=>CARDS[id]);
+const myAlly=f=>{if(!online()||!f)return null;const me=G.heroes.find(x=>x.pid===NET.pid);return me&&me!==act()&&(f.allies||[]).includes(me.name)?me:null};
+const assisted=(f,h)=>(f.ast||[]).includes(h.name);
+function assistSend(id){const f=G.fight,me=myAlly(f);if(!me||f.over||assisted(f,me)||!assistCards(me).includes(id))return;
+ wsSend({t:'assist',card:id,round:f.round});UI.astSent=f.cell+':'+f.round;toast('Карта отправлена в бой');render()}
+function assistApply(pid,id,round){const f=G.fight;if(!f||f.over||!myTurn()||round!==f.round)return;const ally=G.heroes.find(x=>x.pid===pid);
+ if(!ally||!(f.allies||[]).includes(ally.name)||assisted(f,ally)||!assistCards(ally).includes(id))return;
+ f.ast=[...(f.ast||[]),ally.name];f.me.hand.push(id);f.me.energy++;const k=f.me.hand.length-1,tg=defTarget(f,id);
+ playCard(k,tg,false);const j=f.me.disc.lastIndexOf(id);if(j>=0)f.me.disc.splice(j,1);
+ fl(f,ally.name+' помогает: «'+CARDS[id].n+'».');log(ally.name+' помогает в бою картой «'+CARDS[id].n+'».');commit();render()}
+function assistHTML(f){const me=myAlly(f);if(!me||f.over)return'';const sent=assisted(f,me)||UI.astSent===f.cell+':'+f.round;
+ return`<div class="assist"><b>Помочь в бою</b> <span class="small mut">${sent?'Вы уже помогли в этом раунде.':'Раз в раунд — одна карта вашего призвания.'}</span><div class="row">${assistCards(me).map(id=>`<button class="btn sm" data-a="assist" data-c="${id}" ${sent?'disabled':''}>${esc(CARDS[id].n)}</button>`).join('')}</div></div>`}
