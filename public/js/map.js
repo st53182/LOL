@@ -122,7 +122,7 @@ function renderGame(){
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
- <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
+ <div class="day ${G.day>28?'late':''}" title="Ориентир — уложиться за 28 дней">День <b>${G.day}</b><span class="small"> · цель 28</span></div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  if(UI.peekTurn!==G.day+':'+G.turn){UI.peek=null;UI.peekTurn=G.day+':'+G.turn}
  $('#peekw').innerHTML=peekHTML()||phaseTip();
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;

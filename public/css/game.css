@@ -424,3 +424,5 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .skq{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#2a3a42;color:#cfe0e6;font-size:12px;font-weight:700}
 .skl.open .skq{background:var(--gold);color:#1d1405}
 .skd{grid-column:1/-1;margin:4px 0 0;font-size:13px;line-height:1.35;color:#dfe8ea}
+.day.late b{color:#ffb04a}
+@media(max-width:400px){.day .small{display:none}}

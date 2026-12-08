@@ -191,7 +191,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
 function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.length!==W*H)return null;
  g.heroes=(Array.isArray(g.heroes)?g.heroes:[]).map(cleanHero).filter(Boolean);if(!g.heroes.length)return null;
  g.cells.forEach(c=>{if(!TY[c.t])c.t='event';c.tr=int(c.tr,0,TER.length-1,0);c.k=int(c.k,0,99,0)});
- g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);g.maxDay=int(g.maxDay,1,99,maxDay(g.heroes.length));
+ g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);g.maxDay=28;
  g.start=int(g.start,0,W*H-1,0);g.log=Array.isArray(g.log)?g.log.slice(0,30).map(String):[];
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
@@ -254,14 +254,13 @@ function choose(k){
 // действие хода сделано: ход заканчивает только сам игрок кнопкой «Закончить ход»
 function actDone(){G.enc=null;G.fight=null;if(!G.ph)G.ph={s:'done',noX:0};G.ph.s='done';commit();render()}
 function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
- if(G.day>G.maxDay){endGame('lose');return}
  startTurn();commit();render();
  if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
 function endGame(res){
  if(res==='win')G.heroes.forEach(h=>{gainXP(h,8,[]);addItem(h,'r')});
  if(res==='escape')G.heroes.forEach(h=>gainXP(h,4,[]));
  G.enc=null;G.over=res;
- G.fin={res,day:Math.min(G.day,G.maxDay),seals:G.seals,heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
+ G.fin={res,day:G.day,seals:G.seals,heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
  commit();handleFin()}
 function handleFin(){
  const F=G.fin,applied=LS.get('tk.applied',[]);
