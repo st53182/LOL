@@ -76,7 +76,7 @@ function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.find
  return`<h3 class="h3">Пути домой</h3><div class="items">
  ${secretsHTML()}
  <div class="item"><div><b>Земли</b><div class="small mut">Дирижабль: ${G.veh&&G.veh.airship?G.veh.airship.hp+' из '+G.veh.airship.max:'—'} · подлодка: ${G.veh&&G.veh.sub?G.veh.sub.hp+' из '+G.veh.sub.max:'—'}. Дирижабль везёт в Пустыню Шёпота, подлодка — к Туманным островам. Ремонт: «${esc(needText(VEH.airship.need))}» и «${esc(needText(VEH.sub.need))}» + золото. Аккумуляторы для подлодки добывают в пустыне. Знаки Спящего разбросаны по трём землям.</div></div></div>
- <div class="item"><div><b>Врата и Страж</b><div class="small mut">Три печати из заданий (сейчас ${G.seals}), у Врат — бой со Стражем Спящего Колосса.</div></div></div>
+ <div class="item"><div><b>Врата и Страж</b><div class="small mut">${esc(LENS[lenOf(G)].n)} экспедиция: нужно печатей — ${needS()} (сейчас ${G.seals}), у Врат — бой со Стражем Спящего Колосса.</div></div></div>
  <div class="item"><div><b>Ключ Спящего</b><div class="small mut">${!g?'Загадки в этой экспедиции нет.':g.done?'Ключ у героя '+esc(key?key.name:'отряда')+': Врата откроются с одной печатью, а Песнь Ключа может усыпить Стража без боя.':'Найдите три знака на карте (найдено '+found+' из 3) и сложите их в Обсерватории.'}</div>
   ${g?`<div class="chips">${g.sol.map((s,j)=>`<span class="chip ${g.f[j]?'s':''}">${ORD[j]}: ${g.f[j]?GSYM[s]:'?'}</span>`).join('')}</div>`:''}</div></div>
  ${beacon>=0?`<div class="item"><div><b>Радиомаяк</b><div class="small mut">Соберите весь отряд у маяка, 6 золота на горючее и почините передатчик. Гидроплан заберёт всех, но Врата останутся закрытыми — награда меньше.</div></div></div>`:''}</div>`}
@@ -91,7 +91,7 @@ function regionName(i){const s=inValley()&&STORY();if(!s||!s.regions||!s.regions
 function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
  const who=G.heroes.filter(x=>here(x)&&x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
- else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из 3.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
+ else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из '+needS()+'.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
   if(c.t==='qg'||c.t==='qs'){const T2=QX(c.q);txt=(c.t==='qg'?'Заказчик задания':'Место задания')+' «'+T2.n+'», буква '+QL[c.q]+'.'+(c.t==='qs'&&G.quests[c.q].step<0?' Сначала возьмите задание у заказчика.':'')}
   if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.';if(c.woke&&!c.done)txt+=' Здесь что-то изменилось.'}
  const reg=c.rev?regionName(i):'',ter=c.rev?TER[c.tr].n:'';

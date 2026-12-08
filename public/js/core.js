@@ -2,6 +2,10 @@
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const xy=i=>[i%W,Math.floor(i/W)],at=(x,y)=>y*W+x;
 // лимита дней нет: 28 — ориентир, за сколько стоит уложиться
+// длина экспедиции: сколько печатей нужно для Врат и ориентир по дням. Весь мир доступен в любой длине.
+const LENS={short:{n:'Короткая',t:'15–30 минут',seals:1,days:10,d:'Для Врат хватит одной печати.'},normal:{n:'Обычная',t:'около часа',seals:2,days:20,d:'Для Врат нужны две печати.'},long:{n:'Долгая',t:'2–3 часа',seals:3,days:28,d:'Для Врат нужны все три печати.'}};
+const lenOf=g=>LENS[g&&g.len]?g.len:'long';
+const needS=()=>LENS[lenOf(G)].seals;
 const maxDay=n=>28;
 const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.max(Math.abs(ax-bx),Math.abs(ay-by))};
 const nbrs=i=>{const[x,y]=xy(i),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if((dx||dy)&&nx>=0&&nx<W&&ny>=0&&ny<H)r.push(at(nx,ny))}return r};
@@ -55,5 +59,5 @@ if(!roster||!roster.length)roster=baseHeroes();
 roster.forEach(normHero);
 const saveR=()=>{LS.set(KR,roster);if(typeof acctPush==='function')acctPush()};
 saveR();
-const fixG=g=>{if(g)g.maxDay=28;return g};
+const fixG=g=>{if(g)g.maxDay=LENS[lenOf(g)].days;return g};
 

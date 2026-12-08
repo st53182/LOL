@@ -479,3 +479,9 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .aerr{color:#ffb3a3}
 .guestfin{margin:12px 0;padding:12px;border-radius:14px;border:1px solid var(--gold);background:#2a2410}
 .guestfin .acct{margin:8px 0 0}
+/* выбор длины экспедиции */
+.lens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px;grid-column:1/-1;width:100%}
+.lenb{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--panel2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lenb b{font-size:15px}.lenb span{font-size:12px;color:var(--mut)}
+.lenb.on{border-color:var(--gold);background:#2a2410}.lenb.on span{color:#f7ecc8}
+.lend{grid-column:1/-1;width:100%;margin:0 0 8px}

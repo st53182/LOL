@@ -3,7 +3,7 @@
 const NET_OK=/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.ai$|claudeusercontent\.com$/.test(location.hostname);
 const NET={ws:null,pid:LS.get('tk.pid',null),room:null,online:[],status:'off',code:null,want:null,retry:0,timer:null};
 if(!NET.pid){NET.pid='p'+rid();LS.set('tk.pid',NET.pid)}
-let UI={zoom:'near',scr:'home',mode:'local',sel:roster.slice(0,2).map(h=>h.id),sheet:null,myHero:LS.get('tk.myhero',null),codeDraft:'',hideEnc:null,finSeen:null};
+let UI={len:LS.get('tk.len','normal'),zoom:'near',scr:'home',mode:'local',sel:roster.slice(0,2).map(h=>h.id),sheet:null,myHero:LS.get('tk.myhero',null),codeDraft:'',hideEnc:null,finSeen:null};
 let G=fixG(LS.get(KG,null));
 if(G)UI.scr='game';
 const online=()=>UI.mode==='online';

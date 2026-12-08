@@ -8,6 +8,7 @@ const A={
  pt(d){const h=roster.find(x=>x.id===UI.sheet.id);if(h&&h.pts>0){h.stats[d.s]++;h.pts--;saveR();if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}},
  del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
  start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G)newGame(ids)},
+ len(d){if(LENS[d.v]){UI.len=d.v;LS.set('tk.len',d.v)}},
  cont(){toLocal();UI.scr=G?'game':'home'},
  mkroom(){NET.code=null;NET.room=null;LS.del('tk.snap');UI.lv=0;goOnline({t:'create',pid:NET.pid,hero:strip(myHero())})},
  joinroom(){const code=(UI.codeDraft||'').replace(/\D/g,'');if(code.length!==4){toast('Введите код из 4 цифр');UI.focusCode=1;render();return}NET.code=code;NET.room=null;UI.lv=0;goOnline(joinMsg(code))},
@@ -67,7 +68,7 @@ const A={
  portrait(){if(UI.sheet&&UI.sheet.kind==='hero')drawPortrait(UI.sheet.id)},uneq(d){gearDo(h=>unequip(h,d.s))},
  use(d){if(!myTurn())return;const h=act(),id=h.inv[+d.k];if(!IT[id]?.use)return;h.inv.splice(+d.k,1);const b=h.hp;h.hp=Math.min(hpMax(h),h.hp+IT[id].use);log(h.name+' использует «'+IT[id].n+'» (+'+(h.hp-b)+' здоровья).');commit()},
  menu(){UI.sheet={kind:'menu'}},
- tohome(){UI.sheet=null;if(online())toLocal();UI.scr='home'},
+ tohome(){UI.sheet=null;UI.got=[];if(online())toLocal();UI.scr='home'},
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};

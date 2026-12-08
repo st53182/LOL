@@ -60,8 +60,8 @@ function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
  if(c.t==='none')return c.woke&&!c.done?`<circle cx="${cx}" cy="${cy}" r="30" fill="none" stroke="#f2c14e" stroke-width="4" stroke-dasharray="6 6" class="wake"/>`:'';
  if(c.t==='start')return med(X+TT-24,Y+24,'#3d5f8f','i-start','#ffffff',15);
  if(c.t==='camp')return med(X+TT-24,Y+24,'#9a5a22','i-camp','#ffffff',15);
- if(c.t==='gate'){let sl='';[0,1,2].forEach(k=>{const x=cx-26+k*26,y=Y+20;sl+=`<path d="M${x} ${y-9}l9 9l-9 9l-9 -9z" fill="${k<G.seals?'#f2c14e':'#1c1812'}" stroke="#f3e6c0" stroke-width="2"/>`});
-  return(G.seals>=3?`<circle cx="${cx}" cy="${cy+6}" r="44" fill="url(#g-portal)" opacity=".55"/>`:'')+sl}
+ if(c.t==='gate'){let sl='';const nd=needS();Array.from({length:nd},(_,k)=>k).forEach(k=>{const x=cx-(nd-1)*13+k*26,y=Y+20;sl+=`<path d="M${x} ${y-9}l9 9l-9 9l-9 -9z" fill="${k<G.seals?'#f2c14e':'#1c1812'}" stroke="#f3e6c0" stroke-width="2"/>`});
+  return(G.seals>=needS()?`<circle cx="${cx}" cy="${cy+6}" r="44" fill="url(#g-portal)" opacity=".55"/>`:'')+sl}
  if(c.t==='qs'){const q=G.quests[c.q],qc=QT[q.tpl].c;
   if(q.step<0)return`<path d="M${cx-14} ${cy-14}l28 28M${cx+14} ${cy-14}l-28 28" stroke="#5b1f12" stroke-width="7" stroke-linecap="round" opacity=".55"/>`;
   return`<path d="M${cx-16} ${cy-16}l32 32M${cx+16} ${cy-16}l-32 32" stroke="#1a1410" stroke-width="11" stroke-linecap="round" opacity="${c.done?.4:.9}"/><path d="M${cx-16} ${cy-16}l32 32M${cx+16} ${cy-16}l-32 32" stroke="${qc}" stroke-width="6" stroke-linecap="round" opacity="${c.done?.45:1}"/>`+(c.done?'':flag(cx+20,cy-46,qc,QL[c.q]))}
@@ -129,7 +129,7 @@ function renderGame(){
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}${here(x)?'':' — '+esc(mapName(x.map))}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${esc(mapName(G.cur))}${online()?' · комната '+esc(NET.code||''):''}</div>
- <div class="day ${G.day>28?'late':''}" title="Ориентир — уложиться за 28 дней">День <b>${G.day}</b><span class="small"> · цель 28</span></div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
+ <div class="day ${G.day>G.maxDay?'late':''}" title="${esc(LENS[lenOf(G)].n)} экспедиция: ориентир — ${G.maxDay} дней">День <b>${G.day}</b><span class="small"> · цель ${G.maxDay}</span></div><div class="seals" aria-label="Печати: ${G.seals} из ${needS()}">${Array.from({length:needS()},(_,k)=>k).map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  if(UI.peekTurn!==G.day+':'+G.turn){UI.peek=null;UI.peekTurn=G.day+':'+G.turn}
  $('#peekw').innerHTML=peekHTML()||phaseTip();
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
