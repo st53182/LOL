@@ -32,6 +32,13 @@ const MAIN_SCHEMA = obj({
     steps: { type: 'array', items: obj({ place: S, scene: S, options: { type: 'array', items: S }, win: S, fail: S }) },
   }) },
 });
+const EPS_SCHEMA = obj({
+  eps: { type: 'array', items: obj({
+    i: { type: 'integer' }, title: S,
+    nodes: { type: 'array', items: obj({ id: S, x: S }) },
+    options: { type: 'array', items: obj({ key: S, l: S }) },
+  }) },
+});
 const CELLS_SCHEMA = obj({
   cells: { type: 'array', items: obj({
     i: { type: 'integer' }, title: S, text: S,
@@ -41,6 +48,7 @@ const CELLS_SCHEMA = obj({
 
 const ASK = {
   main: 'Часть «main». Напиши: title — название экспедиции; intro — вступление из 3–5 предложений с обращением к отряду; regions — имя для каждой области карты с учётом местности; quests — три задания. Для задания: name; giver — имя и кто это, до 7 слов; hook — завязка из 3–4 предложений, можно с прямой речью заказчика; steps — для каждого шага place, scene, options (подписи вариантов в том же порядке), win, fail; resolution — развязка из 2–3 предложений, задание дарит печать Врат (если returnToGiver, герой возвращается к заказчику). Данные партии:',
+  eps: 'Часть «eps». Для каждой клетки перепиши эпизод встречи под эту экспедицию. title — новое название встречи, 2–6 слов. nodes — текст каждой сцены по её id: 1–3 предложения, обращение к отряду на «вы». ref — исходный текст сцены: сохрани её события и смысл. effect — что происходит по механике (награды, кодовые слова, итог): текст должен этому соответствовать, но без чисел и без названий механик. options — подпись каждого варианта по key, 2–6 слов, по смыслу как ref и kind. Для клеток типа «Опасность» дай только title, nodes и options оставь пустыми. Сохраняй главный образ встречи (он нарисован на иллюстрации) и смысл кодовых слов из keywords, но сами кодовые слова прописными буквами не пиши. Можно связывать встречи между собой: персонажи могут вспоминать друг друга. Данные партии:',
   cells: 'Часть «cells». Перепиши встречи под эту экспедицию: для каждой клетки дай title, text и options в том же порядке. Можно менять сюжет и персонажей встречи, но не её тип и не механику вариантов. Данные партии:',
 };
 
@@ -64,6 +72,18 @@ function cleanMain(raw, sk) {
   }
   return out;
 }
+function cleanEps(raw, sk) {
+  const out = [], got = Array.isArray(raw.eps) ? raw.eps : [];
+  for (const c of sk.eps || []) {
+    const g = got.find(x => x && x.i === c.i);
+    if (!g) continue;
+    const gn = Array.isArray(g.nodes) ? g.nodes : [], go = Array.isArray(g.options) ? g.options : [];
+    out.push({ i: c.i, title: str(g.title, 70),
+      nodes: (c.nodes || []).map(n => ({ id: n.id, x: str((gn.find(z => z && z.id === n.id) || {}).x, 600) })).filter(n => n.x),
+      options: (c.options || []).map(o => ({ key: o.key, l: str((go.find(z => z && z.key === o.key) || {}).l, 70) })).filter(o => o.l) });
+  }
+  return { eps: out };
+}
 function cleanCells(raw, sk) {
   const out = [];
   const got = Array.isArray(raw.cells) ? raw.cells : [];
@@ -86,13 +106,13 @@ function parseJSON(text) {
 async function callOpenRouter(part, sk) {
   const body = {
     model: OR_MODEL,
-    max_tokens: part === 'cells' ? 14000 : 7000,
+    max_tokens: part === 'main' ? 7000 : 14000,
     reasoning: { effort: OR_EFFORT },
     messages: [{ role: 'system', content: SYS }, { role: 'user', content: ASK[part] + '\n' + JSON.stringify(sk) }],
-    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'cells' ? CELLS_SCHEMA : MAIN_SCHEMA } },
+    response_format: { type: 'json_schema', json_schema: { name: 'story_' + part, strict: true, schema: part === 'eps' ? EPS_SCHEMA : part === 'cells' ? CELLS_SCHEMA : MAIN_SCHEMA } },
   };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), part === 'cells' ? 200000 : 110000);
+  const timer = setTimeout(() => ctl.abort(), part === 'main' ? 110000 : 220000);
   try {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST', signal: ctl.signal,
@@ -117,6 +137,7 @@ function mock(part, sk) {
     quests: (sk.quests || []).map(q => ({ n: q.n, name: q.template + ' (летопись)', giver: 'Мельник Тарас', hook: 'Проверочная завязка: ' + q.hook, resolution: 'Проверочная развязка.',
       steps: q.steps.map(s => ({ place: s.place + ' у ручья', scene: 'Проверочная сцена.', options: s.options.map(o => o.label + '!'), win: 'Получилось!', fail: 'Не вышло.' })) })),
   };
+  if (part === 'eps') return { eps: (sk.eps || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', nodes: c.nodes.map(n => ({ id: n.id, x: 'Проверочная сцена: ' + n.ref })), options: c.options.map(o => ({ key: o.key, l: o.ref + '!' })) })) };
   return { cells: (sk.cells || []).map(c => ({ i: c.i, title: c.title + ' (летопись)', text: 'Проверочный текст встречи.', options: c.options.map(o => ({ label: o.label + '!', win: 'Проверочный успех.', fail: 'Проверочная неудача.' })) })) };
 }
 
@@ -135,7 +156,7 @@ function allow(ip) {
 
 async function generate(part, sk, ip) {
   if (!enabled()) throw new Error('Летописец не настроен на сервере.');
-  if (part !== 'main' && part !== 'cells') throw new Error('Неизвестная часть.');
+  if (!['main', 'cells', 'eps'].includes(part)) throw new Error('Неизвестная часть.');
   const why = allow(ip);
   if (why) { const e = new Error(why); e.status = 429; throw e; }
   let raw, lastErr;
@@ -144,7 +165,7 @@ async function generate(part, sk, ip) {
     catch (e) { lastErr = e; console.warn('[летописец] попытка', k + 1, e.message); if (e.name === 'AbortError') break; }
   }
   if (!raw) throw lastErr || new Error('нет ответа');
-  return part === 'main' ? cleanMain(raw, sk) : cleanCells(raw, sk);
+  return part === 'main' ? cleanMain(raw, sk) : part === 'eps' ? cleanEps(raw, sk) : cleanCells(raw, sk);
 }
 
 module.exports = { generate, enabled, model: () => (MOCK ? 'проверочный режим' : OR_MODEL) };

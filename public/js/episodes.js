@@ -142,15 +142,38 @@ const EP={
   d:{x:'«Половину? Скажите спасибо за печать». Ила улетает, оставив вам только её.',r:{xp:3,seal:1},complete:1},
   e:{x:'Ила хохочет до слёз: «Этот чудак со шлагбаумом? Он мой двоюродный брат!» Она отдаёт печать и добавляет кое-что из личных запасов.',r:{xp:5,seal:1,item:'r'},kw:['dolg_ily'],complete:1}}}};
 const QBACK={0:'back-0',1:'back-1',3:'back-3'};
-const epKey=c=>{if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return EP[c.t+'-'+c.k]?c.t+'-'+c.k:null};
+// Обычные встречи тоже становятся эпизодами: первая сцена, исход каждого варианта, особый вариант по навыку
+// и «осмотреться ещё» после первого успеха. Каркас строится из данных встречи и всегда одинаков для той же встречи.
+const AUTO_T=['dialog','dig','art','event'];
+const MORE_TXT={dialog:'Вы задерживаетесь, расспрашиваете о местных тропах и слушаете байки о тумане.',dig:'Вы осматриваете раскоп внимательнее и находите ещё один слой.',event:'Вы оглядываетесь вокруг и замечаете то, что пропустили сначала.'};
+const AUTO={};
+function autoEp(t,k){const key=t+'-'+k;if(AUTO[key])return AUTO[key];const n={},opts=[];let src;
+ if(t==='dialog'||t==='event'){src=(t==='dialog'?DLG:EVT)[k];if(!src)return null;
+  src.o.forEach((o,j)=>{const w='w'+j,f='f'+j;n[w]={x:o.win.x,r:o.win.r,done:1};if(o.s)n[f]={x:o.fail.x||'Не вышло.',r:o.fail.r,done:1};
+   opts.push(o.s?{l:o.l,s:o.s,sk:OPT_SKILL[o.l],dc:o.dc,ok:w,fail:f,cost:o.cost||0}:{l:o.l,go:w,cost:o.cost||0})})}
+ else if(t==='dig'){src=DIG[k];if(!src)return null;n.f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2},done:1};
+  [['Копать вглубь','str',7,'c'],['Изучить слои и знаки','mind',7,'c'],['Разбирать по камешку — шанс на артефакт','agi',8,'r']].forEach(([l,s,dc,it],j)=>{n['w'+j]={x:'Вы бережно извлекаете находку.',r:{xp:2,item:it},done:1};opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w'+j,fail:'f'})})}
+ else if(t==='art'){src=ART[k];if(!src)return null;n.f={x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}};n.w={x:'Находка ваша!',r:{xp:3,item:'r'},done:1};
+  src.o.forEach(([l,s,dc])=>opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w',fail:'f'}))}
+ else return null;
+ const sp=SPECIAL[key];if(sp){n.sp={x:sp.win.x,r:sp.win.r||{},done:1};opts.push({l:sp.l,req:sp.req,go:'sp'})}
+ const first=Object.keys(n).find(id=>/^w/.test(id));if(first&&MORE_TXT[t]){n.m={x:MORE_TXT[t],r:{xp:1,reveal:2}};n[first]={...n[first],opts:[MORE('m')]}}
+ opts.push(t==='event'?{l:'Пройти мимо',leave:1}:LEAVE);n.a={x:src.x,opts};
+ return AUTO[key]={start:'a',n,auto:1}}
+const epDef=key=>{if(EP[key])return EP[key];const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
+const epKey=c=>{if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+// какой эпизод когда-либо будет на клетке (для каркаса летописца)
+const epKeyAny=c=>{if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epStory=i=>{const s=STORY();return s&&s.eps&&s.eps[i]||null};
+const optLabel=(e,k,o)=>{const t=epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
 const hasKw=k=>(G.kw||[]).includes(k)||G.heroes.some(h=>(h.kw||[]).includes(k));
-function epStart(i,key){const c=G.cells[i],ep=EP[key],base=encFor(i);
+function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(st&&st.t)base.title=st.t;
  G.enc={cell:i,e:{ep:key,node:ep.start,tag:base.tag,col:base.col,title:base.title,last:null,chips:[],spend:0}};commit();render()}
-function epNode(e){return EP[e.ep].n[e.node]}
-function epText(e){const n=epNode(e);if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
+function epNode(e){return epDef(e.ep).n[e.node]}
+function epText(e){const n=epNode(e),st=epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
 function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
  if(o.cost&&h.gold<o.cost)return'gold';if(o.ini&&(h.ini||0)<o.ini)return'ini';return'ok'}
-function epEnter(h,next){const e=G.enc.e,n=EP[e.ep].n[next],c=G.cells[G.enc.cell],chips=apply(h,n.r);
+function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.cell],chips=apply(h,n.r);
  for(const k of n.kw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
  for(const k of n.hkw||[]){h.kw=h.kw||[];if(!h.kw.includes(k)){h.kw.push(k);chips.push({t:'В истории героя: '+KW[k],c:'s'})}}
  if(n.done)c.done=true;
@@ -163,14 +186,14 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  if(o.leave){endTurn();return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
- let next=o.go,last={l:o.l};
+ let next=o.go,last={l:optLabel(e,k,o)};
  if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const roll=1+Math.floor(Math.random()*6),st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
   const ok=roll+st+b+skl+2*spend>=o.dc;if(spend){h.ini-=spend;e.spend=0}
-  last={l:o.l,roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok};next=ok?o.ok:o.fail;
+  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
  e.last=last;epEnter(h,next);
- log(h.name+' · '+e.title+': '+o.l.toLowerCase()+(last.s?(last.ok?' — успех':' — неудача'):'')+'.');
+ log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+(last.s?(last.ok?' — успех':' — неудача'):'')+'.');
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide');
@@ -181,9 +204,9 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   if(o.s)ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc}<br><b>${Math.round(chance(h,o.s,o.dc,o.sk,e.spend||0)*100)}%</b>`;
   if(o.req)ch=st==='lock'?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';
   if(o.item)ch=st==='lock'?`нужно: ${esc(IT[o.item].n)}`:'<b>есть с собой</b>';
-  if(o.cost)ch=(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
+  if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
   if(o.ini)ch=(st==='ini'?'нет инициативы · ':'')+'−'+o.ini+' инициатива';
-  const lbl=o.kw?'✦ '+KW[o.kw]+': '+o.l:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+o.l:o.l;
+  const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;
  return aimg(encArt(G.enc.cell),'encart','',1)+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>
@@ -191,7 +214,28 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  ${mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`}
  ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">Дальше</button>${(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
-function cleanEp(e){if(!e||!EP[e.ep]||!EP[e.ep].n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
+function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
  return{ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),
   last:L?{l:String(L.l||'').slice(0,120),roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok}:null,
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
+// ---------- каркас эпизодов для летописца ----------
+const KW_MEAN={zel_ogon:'предупреждение смотрителя маяка: зелёный огонь над водой опасен, к нему нельзя плыть',zv_karta:'звёздные ориентиры экспедиции 1931 года',
+ dolg_ily:'контрабандистка Ила считает отряд честными людьми и друзьями',drug_boksera:'бывший боксёр-проводник считает героя другом и рассказал про боковой штрек в шахте',
+ sova:'ручная сова юного натуралиста знает героя и прилетает на свист',pechat:'нелепая печать самозваного таможенника на ладони',
+ dnevnik:'дневник начальника экспедиции 1931 года с именами участников',pesnya:'припев бродячего ансамбля, который «нравится камням»',
+ mayak:'смотритель вписал героя в журнал маяка тумана; свет маяка помогает найти путь',golos:'голос участника экспедиции 1931 года из приёмника доверился герою',
+ drug_zverey:'зоолог записал героя в друзья зверей; звери ему доверяют'};
+function epEffect(n){const p=[];if(n.r&&Object.keys(n.r).length)p.push(fx(n.r));(n.kw||[]).forEach(k=>p.push('отряд узнаёт: '+KW_MEAN[k]));(n.hkw||[]).forEach(k=>p.push('герой запомнит навсегда: '+KW_MEAN[k]));
+ if(n.complete)p.push('задание выполнено, заказчик отдаёт печать Врат');if(n.qstep)p.push('шаг задания выполнен');if(!n.opts)p.push('последняя сцена');return p.join('; ')}
+function optKind(o){if(o.s)return'проверка: '+SN[o.s]+(o.sk?' + '+SKN[o.sk]:'');if(o.req)return'особый вариант для навыка «'+SKN[o.req[0]]+'»';if(o.kw)return'скрытый вариант, если отряд знает: '+KW_MEAN[o.kw];
+ if(o.item)return'нужна вещь: '+IT[o.item].n;if(o.cost)return'стоит '+o.cost+' золота';if(o.ini)return'осмотреться ещё (за жетон инициативы)';return'выбор без проверки'}
+function skEps(){const out=[];G.cells.forEach((c,i)=>{
+ if(c.t==='danger'){const e=encFor(i,true);out.push({i,type:'Опасность',title:e.title,premise:e.text,nodes:[],options:[]});return}
+ const key=epKeyAny(c);if(!key)return;const ep=epDef(key),base=encFor(i,true),nodes=[],options=[];
+ for(const[id,n]of Object.entries(ep.n).sort((x,y)=>(x[0]===ep.start?-1:0)-(y[0]===ep.start?-1:0))){nodes.push({id,ref:n.x,effect:epEffect(n)});(n.opts||[]).forEach((o,j)=>{if(!o.leave)options.push({key:id+'.'+j,ref:o.l,kind:optKind(o)})})}
+ out.push({i,type:TY[c.t][0],title:base.title,premise:base.text,nodes,options})});return out}
+function runEps(seed,main){const all=skEps(),parts=3,base={expedition:main?{title:main.title,intro:main.intro}:null,party:party(),keywords:KW_MEAN};
+ for(let k=0;k<parts;k++){const ch=all.filter((_,j)=>j%parts===k);if(!ch.length)continue;
+  storyReq('eps',{...base,eps:ch}).then(r=>{const s=STORY();if(!G||G.seed!==seed||!s)return;const eps={...(s.eps||{})};
+   (r.eps||[]).forEach(x=>{eps[x.i]={t:x.title,n:Object.fromEntries((x.nodes||[]).map(z=>[z.id,z.x])),o:Object.fromEntries((x.options||[]).map(z=>[z.key,z.l]))}});
+   setStory({...s,eps});if(UI.scr==='game'&&!UI.sheet)render()}).catch(e=>console.warn('летописец, эпизоды:',e))}}

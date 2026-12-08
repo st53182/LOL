@@ -36,11 +36,11 @@ function makeGame(list){
  log('Экспедиция начинается. Найдите три печати и дойдите до Врат.');
  UI.scr='game';UI.sheet=null;UI.hideEnc=null}
 async function newGame(ids){makeGame(ids.map(id=>({hero:roster.find(x=>x.id===id)})));commit();render();
- const st=await startStory();if(st&&G&&G.seed===st.seed&&!online()){setStory(st);render();showIntro();runCells(st.seed,st)}
+ const st=await startStory();if(st&&G&&G.seed===st.seed&&!online()){setStory(st);render();showIntro();runEps(st.seed,st)}
  if(G&&!UI.sheet)toast('Первым ходит '+act().name)}
 async function newGameOnline(){if(!isHost()||!connected()||UI.gen)return;makeGame(NET.room.players);
  const st=await startStory();if(!online()||!G||!isHost())return;
- commit(true);if(st)setStory(st);render();if(st){showIntro();runCells(st.seed,st)}
+ commit(true);if(st)setStory(st);render();if(st){showIntro();runEps(st.seed,st)}
  if(!UI.sheet)toast('Экспедиция началась. Первым ходит '+act().name)}
 function gainXP(h,n,out){h.xp+=n;h.gain.xp+=n;out.push({t:'+'+n+' опыта',c:'g'});while(h.xp>=h.lvl*10){h.xp-=h.lvl*10;h.lvl++;h.pts++;h.spts=(h.spts||0)+1;h.hp+=2;out.push({t:'Новый уровень: '+h.lvl+' · очко навыка',c:'s'})}}
 function addItem(h,id,out){if(id==='r')id=RARE[Math.floor(Math.random()*RARE.length)];else if(id==='c')id=COMMON[Math.floor(Math.random()*COMMON.length)];const sl=IT[id].sl,wear=!!(sl&&h.eq&&!h.eq[sl]);if(wear)h.eq[sl]=id;else h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n+(wear?' — надето':''),c:IT[id].r?'s':'g'})}
@@ -88,7 +88,7 @@ function rawEnc(i){
 }
 /* ---------- летописец ---------- */
 const STORY=()=>{const s=online()?NET.room&&NET.room.story:G&&G.story;return s&&G&&s.seed===G.seed?s:null};
-function encFor(i,raw){const e=baseEnc(i);if(raw)return e;const s=STORY(),sc=s&&s.cells&&s.cells[i];
+function encFor(i,raw){const e=baseEnc(i);if(raw)return e;const s=STORY(),sc=s&&s.cells&&s.cells[i],se=s&&s.eps&&s.eps[i];if(se&&se.t)e.title=se.t;
  if(sc&&['dialog','dig','art','danger','event'].includes(G.cells[i].t)){if(sc.title)e.title=sc.title;if(sc.text)e.text=sc.text;
   let k=0;e.opts.forEach(o=>{if(o.leave||o.retreat||o.hint||o.special)return;const so=sc.options&&sc.options[k++];if(!so)return;if(so.label)o.l=so.label;if(so.win)o.win={...o.win,x:so.win};if(so.fail&&o.fail)o.fail={...o.fail,x:so.fail}})}
  return e}
@@ -125,6 +125,10 @@ function cleanStory(s){if(!s||typeof s!=='object')return null;const o={seed:+s.s
   steps:(Array.isArray(q.steps)?q.steps:[]).slice(0,3).map(z=>({place:sstr(z&&z.place,70),scene:sstr(z&&z.scene,800),win:sstr(z&&z.win,500),fail:sstr(z&&z.fail,300),options:(z&&Array.isArray(z.options)?z.options:[]).slice(0,4).map(x=>sstr(x,60))}))})});
  const cs=s.cells&&typeof s.cells==='object'?s.cells:{};Object.keys(cs).slice(0,W*H).forEach(k=>{const c=cs[k],i=+k;if(!c||!Number.isInteger(i)||i<0||i>=W*H)return;
   o.cells[i]={title:sstr(c.title,70),text:sstr(c.text,800),options:(Array.isArray(c.options)?c.options:[]).slice(0,4).map(x=>({label:sstr(x&&x.label,60),win:sstr(x&&x.win,500),fail:sstr(x&&x.fail,300)}))}});
+ const es=s.eps&&typeof s.eps==='object'?s.eps:{};o.eps={};Object.keys(es).slice(0,W*H).forEach(k=>{const c=es[k],i=+k;if(!c||!Number.isInteger(i)||i<0||i>=W*H)return;
+  const n={},op={};if(c.n&&typeof c.n==='object')Object.keys(c.n).slice(0,20).forEach(id=>{if(/^[a-z0-9]{1,8}$/.test(id))n[id]=sstr(c.n[id],600)});
+  if(c.o&&typeof c.o==='object')Object.keys(c.o).slice(0,40).forEach(key=>{if(/^[a-z0-9]{1,8}\.\d{1,2}$/.test(key))op[key]=sstr(c.o[key],70)});
+  o.eps[i]={t:sstr(c.t,70),n,o:op}});
  return Number.isFinite(o.seed)?o:null}
 function setStory(s){s=cleanStory(s);if(!s)return;if(online()){if(NET.room){NET.room.story=s;saveSnap();wsSend({t:'story',story:s})}}else if(G&&G.seed===s.seed){G.story=s;commit()}}
 async function runMain(){const ctl=new AbortController(),t0=Date.now();UI.gen={ctl,t0};UI.sheet={kind:'gen'};render();
