@@ -165,7 +165,7 @@ function giveItem(k,hid){const h=act(),x=G.heroes.find(y=>y.id===hid),id=h.inv[k
  h.inv.splice(k,1);x.inv.push(id);log(h.name+' передаёт '+x.name+': «'+IT[id].n+'».');toast('Передано: '+IT[id].n+' → '+x.name);commit()}
 
 /* ---------- фактория: покупка и продажа ---------- */
-const price=id=>{const it=IT[id],b=it.ing?2:it.use?3:it.sup?99:it.r?16:6,s=rep('set');return Math.max(1,b+(s>=2?-1:s<=-2?1:0))};
+const price=id=>{const it=IT[id],b=it.ing?2:it.use?3:it.sup?99:it.r?16:6,s=rep('set');return Math.max(1,b+(s>=2?-1:s<=-2?1:0)-(G&&G.yr==='fair'?1:0))};
 const beaconCost=()=>Math.max(1,(rep('comp')<=-2?9:6)-(G&&G.boon==='escape'?3:0));
 const sellPrice=id=>Math.max(1,Math.floor(price(id)/2));
 function shopOk(S){const h=act();return G&&myTurn()&&S&&G.cells[S.cell]&&G.cells[S.cell].t==='trade'&&h.pos===S.cell}

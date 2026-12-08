@@ -10,7 +10,7 @@ function init() {
       const { Pool } = require('pg');
       pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false }, max: 2 });
       await pool.query('create table if not exists tk_rooms (code text primary key, data jsonb not null, updated timestamptz default now())');
-      await pool.query("delete from tk_rooms where updated < now() - interval '3 days'");
+      await pool.query("delete from tk_rooms where updated < now() - interval '14 days'");
     } catch (e) { console.warn('комнаты: Postgres недоступен —', e.message); pool = null; }
   })();
   return ready;
@@ -28,7 +28,7 @@ function save(room) {
 async function load(code) {
   await init();
   if (!pool) return null;
-  try { const r = await pool.query("select data from tk_rooms where code = $1 and updated > now() - interval '3 days'", [code]); return r.rows[0] ? r.rows[0].data : null; } catch (e) { return null; }
+  try { const r = await pool.query("select data from tk_rooms where code = $1 and updated > now() - interval '14 days'", [code]); return r.rows[0] ? r.rows[0].data : null; } catch (e) { return null; }
 }
 function del(code) { clearTimeout(timers.get(code)); timers.delete(code); if (pool) pool.query('delete from tk_rooms where code = $1', [code]).catch(() => {}); }
 module.exports = { init, save, load, del };

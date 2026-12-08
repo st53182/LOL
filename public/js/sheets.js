@@ -4,11 +4,11 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  const wt=E.watch&&list.find(s=>s.id===E.watch),epi=E.epi&&E.epi.text?E.epi:null;
  if(done&&!E.epiReq&&NET.storyOn){E.epiReq=1;epiRequest(E)}
  $('#app').innerHTML=`<div class="home end"><p class="mut">${done?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${done?(E.day<=(E.max||28)?' — уложились в '+(E.max||28)+' дней':' — дольше ориентира в '+(E.max||28)+' дней'):''} · печатей ${E.seals} из ${E.need||3}${E.pages?' · страниц дневника '+E.pages:''}</p>
- <h1>${esc(epi&&epi.title||T[0])}</h1>
+ <h1>${E.sortie?'Вылазка окончена':esc(epi&&epi.title||T[0])}</h1>
  ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
  ${teaser(E)}
  <p class="small mut">${esc(rw)}</p>
- ${done?'<p><button class="btn" data-a="chshare">Поделиться летописью</button></p>':''}
+ ${done?'<p><button class="btn" data-a="chshare">Поделиться летописью</button> <button class="btn" data-a="postcard">Открытка экспедиции</button></p>':''}
  ${E.ag&&E.ag.length?`<div class="agend"><h3 class="h3">Тайные цели</h3>${E.ag.map(a=>`<p class="small">${esc(a.name)}: <b>${esc(AG[a.k].n)}</b> — ${esc(AG[a.k].d)} <b class="${a.ok?'okc':'badc'}">${a.ok?'Выполнена: +6 опыта, +3 золота':'Не выполнена'}</b></p>`).join('')}</div>`:''}
  ${debriefHTML(E)}
  ${E.season?`<div class="agend"><h3 class="h3">Конец сезона ${E.season.s}</h3><p class="small mut">${E.season.h.map(x=>esc(SEASON_T[x])).join(' → ')}</p><p>${esc(E.season.text)}</p><p class="small mut">Следующая экспедиция откроет новый сезон: мир начнётся заново, герои останутся с вами.</p></div>`:E.cmp?`<p class="small mut">Сезон ${E.cmp.s}: сыграно экспедиций ${E.cmp.n} из ${SEASON_N}. Мир запомнит этот исход: ${esc(CAMP_FX[E.res]||'')}</p>`:''}
@@ -47,6 +47,8 @@ function curSheet(){if(UI.sheet)return UI.sheet;{const b=bondNext();if(b)return{
 function sheetHTML(S){
  if(S.kind==='bond')return bondHTML(S.p);
  if(S.kind==='atlas')return atlasHTML();
+ if(S.kind==='mail')return mailHTML();
+ if(S.kind==='base')return baseHTML();
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();
  if(S.kind==='chron')return chronHTML(S.id);
@@ -75,7 +77,7 @@ function sheetHTML(S){
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
-  ${plotJournal()}${trustHTML()}${compJournal()}
+  ${yearHTML()}${plotJournal()}${trustHTML()}${compJournal()}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   ${routesHTML()}
   ${sqJournal()+gqJournal()?'<h3 class="h3">Побочные задания и поручения</h3><div class="items">'+sqJournal()+gqJournal()+'</div>':''}

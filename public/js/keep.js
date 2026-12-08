@@ -119,3 +119,100 @@ function teaser(E){const x=[];
  return`<div class="agend tease"><h3 class="h3">Что ждёт в следующий раз</h3>${x.map(t=>`<p class="small">${esc(t)}</p>`).join('')}<button class="btn" data-a="atlas">Атлас тумана</button></div>`}
 {const base=endGame;endGame=function(res){try{bondPersist()}catch(e){}base(res)}}
 {const base=handleFin;handleFin=function(){const F=G&&G.fin;if(F)try{atlFin(F)}catch(e){}base()}}
+
+/* ---------- письма между экспедициями ---------- */
+// После экспедиции на радиостанцию лагеря приходят радиограммы о последствиях решений — не сразу, а через часы.
+const LETTERS=[
+ {k:'res-win',f:'Сейсмостанция у стены',ok:F=>F.res==='win',x:'Самописцы третью неделю рисуют одно и то же: толчки раз в сутки, ровно в полночь, всё глубже и всё сильнее. Консорциум велел ленты не хранить. Мы храним. Если пойдёте за стену снова — загляните к старому колодцу у лагеря.'},
+ {k:'res-lull',f:'Канцелярия Консорциума',ok:F=>F.res==='lull',x:'Уведомляем: по факту срыва экспедиции заведено дело. Повестка направлена на ближайшую факторию. Просим явиться лично. Отказ от явки будет истолкован не в вашу пользу.'},
+ {k:'res-watch',f:'Без подписи',ok:F=>F.res==='watch',x:'Вчера у стены горел фонарь, хотя там никого не было. Утром у фонаря лежал тёплый камень. Мы не знаем, кому его отдать. Кажется, вам.'},
+ {k:'res-escape',f:'Пилот гидроплана',ok:F=>F.res==='escape',x:'Я тогда взял на борт всех, кого смог. Не всех. Одна женщина осталась на причале — повариха из лагеря. Я до сих пор вижу её лицо. Если будете в тех местах, проверьте старую опору.'},
+ {k:'set-up',f:'Старатели с дальнего прииска',ok:F=>(F.rep||{}).set>=2,x:'Новую штольню назвали в честь вашего отряда. Названия вы не одобрите, но поверьте — это от сердца. Если нужен будет проводник, спросите у любого костра.'},
+ {k:'set-down',f:'Старатели с дальнего прииска',ok:F=>(F.rep||{}).set<=-2,x:'Не приходите больше на прииск. Мы помним, кому вы помогли, а кому нет.'},
+ {k:'comp-up',f:'Диспетчер Кросс',ok:F=>(F.rep||{}).comp>=2,x:'Ваш отчёт принят без правок, что бывает редко. Совет директоров интересуется: готовы ли вы к экспедиции, о которой не пишут в газетах? Ответ можно дать устно.'},
+ {k:'comp-down',f:'Отдел кадров Консорциума',ok:F=>(F.rep||{}).comp<=-2,x:'Ваш допуск отозван. Снаряжение просим вернуть. Того, что вы видели за стеной, вы не видели.'},
+ {k:'v31',f:'Ночной эфир, частота 31',ok:F=>(F.rep||{}).v31>=2,x:'Спасибо. Мы спим. Пожалуйста, не будите нас.'},
+ {k:'boy',f:'Посёлок у брода',ok:F=>(F.kws||[]).includes('boy_fog'),x:'Мальчик, которого вы вывели из тумана, впервые заговорил. Он сказал: «Они ждут, когда вы вернётесь». Больше он ничего не говорит.'},
+ {k:'pravda',f:'Редакция «Вестника факторий»',ok:F=>(F.kws||[]).includes('pravda')||(F.kws||[]).includes('zapis_pub'),x:'Ваш эфир переписывают от руки и передают дальше. Консорциум ищет того, кто это начал. Будьте осторожны.'},
+ {k:'jonas',f:'Йонас, механик',ok:F=>(F.kws||[]).includes('jonas')||(F.comp||[]).includes('jonas'),x:'Мотор держит, руки помнят. Если ваш вездеход опять закашляет — я рядом. Только не говорите базе, где я.'},
+ {k:'felix',f:'Феликс, радист',ok:F=>(F.comp||[]).includes('felix'),x:'Поймал в эфире то, чего не должно быть: позывной экспедиции 1931 года. Он повторяется каждую ночь, всё ближе к стене. Записал. Приходите слушать.'},
+ {k:'ila',f:'Ила, лётчица',ok:F=>(F.comp||[]).includes('ila'),x:'Видела с воздуха: над архипелагом туман сложился в спираль. Красиво и жутко. Полечу ещё раз — составите компанию?'},
+ {k:'bruno',f:'Бруно',ok:F=>(F.comp||[]).includes('bruno'),x:'Старатели спрашивают, когда вы снова пойдёте. Я сказал — скоро. Не подведите меня.'},
+ {k:'kross',f:'Аурелия Кросс',ok:F=>(F.kws||[]).includes('kross')||(F.comp||[]).includes('kross'),x:'Я ушла из Консорциума. Ищу отца за стеной — он был в той экспедиции 1931 года. Если найдёте его следы, вы знаете, как меня найти.'}];
+function mailFin(F,seed){if(!F||F.mailDone)return;F.mailDone=1;const now=Date.now(),list=LETTERS.filter(L=>{try{return L.ok(F)}catch(e){return false}});
+ const res=list.filter(L=>/^res-/.test(L.k)),rest=shuffle(list.filter(L=>!/^res-/.test(L.k))),pick=[...res,...rest].slice(0,3),gap=[2,7,18].map(h=>h*3600e3);
+ const radio=(PROF.base.radio||0)?.5:1;pick.forEach((L,j)=>{const id=String(seed)+':'+L.k;if(PROF.mail.some(m=>m.id===id))return;PROF.mail.push({id,f:L.f,t:L.f,x:L.x,at:now+Math.round(gap[j]*radio),r:0})});
+ PROF.mail=PROF.mail.slice(-40);saveProf()}
+const mailNew=()=>PROF.mail.filter(m=>m.at<=Date.now()&&!m.r),mailWait=()=>PROF.mail.filter(m=>m.at>Date.now());
+function mailHome(){const n=mailNew().length,w=mailWait().length,all=PROF.mail.filter(m=>m.at<=Date.now()).length;if(!n&&!w&&!all)return'';
+ return`<button class="btn ${n?'pri':''}" data-a="mail">Радиограммы${n?' · новых: '+n:''}${w?' · ещё '+w+' в пути':''}</button>`}
+function mailHTML(){const L=PROF.mail.filter(m=>m.at<=Date.now()).slice().reverse(),w=mailWait();
+ const html=`<div class="tag">Радиостанция лагеря</div><h2>Радиограммы</h2>${L.map(m=>`<div class="mail ${m.r?'':'new'}"><b>${esc(m.f)}</b><p>${esc(m.x)}</p></div>`).join('')||'<p class="mut">Пока тихо.</p>'}
+ ${w.length?`<p class="small mut">Ещё ${w.length} в пути. Следующая придёт ${new Date(Math.min(...w.map(m=>m.at))).toLocaleString('ru-RU',{weekday:'short',hour:'2-digit',minute:'2-digit'})}.</p>`:''}<button class="btn" data-a="close" style="width:100%;margin-top:10px">Закрыть</button>`;
+ if(L.some(m=>!m.r)){PROF.mail.forEach(m=>{if(m.at<=Date.now())m.r=1});saveProf()}return html}
+
+/* ---------- база отряда у стены ---------- */
+// Постройки за золото героев. Действуют в экспедициях, которые начинает этот игрок.
+const BASE={shop:{n:'Мастерская',d:l=>'+'+l+' керосин каждому герою в начале экспедиции',max:2},
+ radio:{n:'Радиовышка',d:l=>'на старте открыто '+2*l+' мест на карте; радиограммы приходят '+(l?'вдвое ':'')+'быстрее',max:2},
+ store:{n:'Склад',d:l=>'+'+2*l+' золота каждому герою в начале экспедиции',max:2},
+ wall:{n:'Стена трофеев',d:()=>'+2 опыта каждому в конце любой экспедиции',max:1}};
+const baseCost=l=>l?25:12;
+function baseHTML(){const B=PROF.base;return`<div class="tag">Лагерь у стены</div><h2>База отряда</h2><p class="small mut">Постройки строятся на золото героев и помогают в каждой экспедиции, которую вы начинаете.</p>
+ <div class="items">${Object.entries(BASE).map(([k,b])=>{const l=B[k]||0,c=baseCost(l),pay=l<b.max?roster.filter(h=>!heroBusy(h)&&h.gold>=c):[];
+  return`<div class="item"><div style="flex:1"><b>${esc(b.n)} · уровень ${l} из ${b.max}</b><div class="small mut">${l?esc(b.d(l)):'Не построено.'}${l<b.max?' Следующий уровень: '+esc(b.d(l+1))+'. Цена '+c+' золота.':''}</div>
+  ${l<b.max?`<div class="row">${pay.length?pay.map(h=>`<button class="btn sm" data-a="build" data-k="${k}" data-id="${esc(h.id)}">Платит ${esc(h.name)} (${h.gold})</button>`).join(''):'<span class="small mut">Ни у кого из героев не хватает золота.</span>'}</div>`:''}</div></div>`}).join('')}</div>
+ <button class="btn" data-a="close" style="width:100%;margin-top:10px">Закрыть</button>`}
+function build(k,hid){const b=BASE[k],h=roster.find(x=>x.id===hid),l=PROF.base[k]||0,c=baseCost(l);if(!b||!h||l>=b.max||heroBusy(h)||h.gold<c)return;h.gold-=c;PROF.base[k]=l+1;saveR();saveProf();toast(b.n+': уровень '+(l+1))}
+function baseApply(){const B=PROF.base;G.bs={shop:B.shop||0,radio:B.radio||0,store:B.store||0,wall:B.wall||0};
+ for(const h of G.heroes){if(G.bs.shop)h.oil=Math.min(OIL_MAX,(h.oil||0)+G.bs.shop);if(G.bs.store){h.gold+=2*G.bs.store}}if(G.bs.radio)revealRandom(2*G.bs.radio)}
+
+/* ---------- условия года ---------- */
+const YEAR={dry:{n:'Сухой туман',d:'Видно дальше: на старте открыты 4 места. Но ночью вне лагеря фонарь сжигает 2 керосина.'},
+ pay:{n:'Консорциум платит вдвое',d:'Золото за победы в бою удваивается.'},
+ restless:{n:'Беспокойные мёртвые',d:'Враги сильнее на 15%, зато каждая победа даёт +2 опыта.'},
+ calm:{n:'Тихий год',d:'Туман наступает на 2 дня реже.'},
+ fair:{n:'Ярмарочный год',d:'В факториях всё на 1 золото дешевле.'}};
+const yrOf=()=>G&&YEAR[G.yr]?G.yr:null;
+function yearStart(){const ks=Object.keys(YEAR);G.yr=ks[Math.floor(Math.random()*ks.length)];if(G.yr==='dry')revealRandom(4);log('Условие года: '+YEAR[G.yr].n+'. '+YEAR[G.yr].d)}
+{const base=nightFall;nightFall=function(){base();if(yrOf()!=='dry'||!G.night)return;for(const h of G.heroes)if(!safeCell(h)&&(h.oil||0)>0){h.oil--;const z=G.night.ch.find(c=>c.n===h.name);if(z)z.c.push({t:'сухой туман: ещё −1 керосин',c:'b'})}}}
+{const base=winFight;winFight=function(f,h,ev,at){base(f,h,ev,at);if(foeOf(f).boss)return;const y=yrOf(),add=[];
+ if(y==='pay'){const g=(DNG[f.k]||DNG[0]).g||0;if(g){h.gold+=g;h.gain.gold+=g;add.push({t:'+'+g+' золота (год)',c:'g'})}}
+ if(y==='restless')add.push(...apply(h,{xp:2}));if(add.length&&f.res&&f.res.chips)f.res.chips.push(...add)}}
+{const base=foeScale;foeScale=function(){const s=base();return yrOf()==='restless'?{...s,h:s.h*1.15,a:s.a*1.15}:s}}
+function yearHTML(){const y=yrOf();return y?`<h3 class="h3">Условие года · ${esc(YEAR[y].n)}</h3><p class="small mut">${esc(YEAR[y].d)}</p>`:''}
+
+/* ---------- вылазка на 10 минут ---------- */
+// Один герой, одна сцена, которой ещё нет в атласе. Опыт и находки сохраняются, как после экспедиции.
+function sortieStart(){if(G)return;const h=roster.find(x=>UI.sel.includes(x.id)&&!x.watch)||roster.find(x=>!x.watch);if(!h){toast('Нет свободного героя');return}
+ const pool=Object.keys(EP).filter(k=>/^dil-[0-8]$/.test(k)),fresh=pool.filter(k=>!atlHas('e',k)),k=(fresh.length?fresh:pool)[Math.floor(Math.random()*(fresh.length?fresh:pool).length)];
+ UI.sortie=1;makeGame([{hero:h}],null,'short');UI.sortie=0;G.sortie=1;G.tev=null;G.ph={s:'act',noX:0};
+ const a=act(),i=nbrs(a.pos).find(j=>!['gate','danger'].includes(G.cells[j].t))||nbrs(a.pos)[0];Object.assign(G.cells[i],{t:'event',dil:+k.split('-')[1],done:false});a.pos=a.prev=i;revealAround(i);
+ log(h.name+' уходит на короткую вылазку.');epStart(i,k);commit();render()}
+{const base=actDone;actDone=function(){base();if(G&&G.sortie&&!G.fin&&!G.enc&&!G.fight){G.heroes.forEach(h=>gainXP(h,3,[]));endGame('quit')}}}
+{const base=startTurn;startTurn=function(){base();if(G&&G.sortie){G.tev=null;G.ph={s:'act',noX:0}}}}
+
+/* ---------- старт экспедиции и финал ---------- */
+{const base=startUnl;startUnl=function(){if(UI.sortie)return;base();baseApply();yearStart()}}
+{const base=endGame;endGame=function(res){if(G&&G.bs&&G.bs.wall&&!G.sortie)G.heroes.forEach(h=>gainXP(h,2,[]));base(res)}}
+{const base=handleFin;handleFin=function(){const F=G&&G.fin,seed=G&&G.seed;if(F){F.sortie=G.sortie?1:0;if(!F.sortie)try{mailFin(F,seed)}catch(e){}}base()}}
+{const base=statsSend;statsSend=function(F){if(G&&G.sortie)return;base(F)}}
+
+/* ---------- открытка экспедиции ---------- */
+function imgLoad(src){return new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src})}
+function wrapText(c,t,x,y,w,lh,max){const words=t.split(/\s+/);let line='',n=0;for(const wd of words){const tt=line?line+' '+wd:wd;if(c.measureText(tt).width>w&&line){c.fillText(line,x,y+n*lh);n++;line=wd;if(n>=max-1&&c.measureText(words.slice(words.indexOf(wd)).join(' ')).width>w){let s=words.slice(words.indexOf(wd)).join(' ');while(c.measureText(s+'…').width>w)s=s.slice(0,-1);c.fillText(s+'…',x,y+n*lh);return n+1}}else line=tt}if(line){c.fillText(line,x,y+n*lh);n++}return n}
+async function postcard(E){const W2=1080,H2=1350,cv=document.createElement('canvas');cv.width=W2;cv.height=H2;const c=cv.getContext('2d');
+ const art=await imgLoad(AP+(E.res==='escape'?'beacon-0.webp':'tile-gate.webp'));
+ c.fillStyle='#0d171c';c.fillRect(0,0,W2,H2);if(art){const s=Math.max(W2/art.width,760/art.height);c.globalAlpha=.85;c.drawImage(art,(W2-art.width*s)/2,0,art.width*s,art.height*s);c.globalAlpha=1}
+ const g=c.createLinearGradient(0,380,0,820);g.addColorStop(0,'rgba(13,23,28,0)');g.addColorStop(1,'#0d171c');c.fillStyle=g;c.fillRect(0,380,W2,440);
+ const T=END_T[E.res]||END_T.quit,epi=E.epi&&E.epi.text?E.epi:null;
+ c.fillStyle='#f2c14e';c.font='600 30px "Alegreya Sans",sans-serif';c.fillText('ТУМАННЫЙ КОМПАС · ЛЕТОПИСЬ',70,690);
+ c.fillStyle='#f3eee0';c.font='700 72px "Alegreya SC",serif';const tl=wrapText(c,epi&&epi.title||T[0],70,780,940,80,2);
+ const q=(epi?epi.text:T[1]).match(/[^.!?…]+[.!?…]/g)||[];c.font='italic 36px Georgia,serif';c.fillStyle='#d8d2bf';wrapText(c,'«'+q.slice(0,2).join(' ').trim()+'»',70,780+tl*80+30,940,48,5);
+ const ps=E.heroes.slice(0,4),y0=1130;for(let j=0;j<ps.length;j++){const h=ps[j],x=70+j*240,im=await imgLoad(portraitSrc(h));c.save();c.beginPath();c.arc(x+60,y0+60,60,0,7);c.closePath();c.clip();if(im)c.drawImage(im,x,y0,120,120);else{c.fillStyle=col(h.color);c.fill()}c.restore();
+  c.strokeStyle=col(h.color);c.lineWidth=5;c.beginPath();c.arc(x+60,y0+60,62,0,7);c.stroke();c.fillStyle='#f3eee0';c.font='600 30px "Alegreya Sans",sans-serif';c.fillText(h.name,x,y0+165)}
+ c.fillStyle='#9db0ac';c.font='28px "Alegreya Sans",sans-serif';c.fillText('Дней в тумане: '+E.day+(E.camp?' · сезон '+E.camp.s:''),70,1325);
+ return new Promise(r=>cv.toBlob(r,'image/jpeg',.9))}
+async function postcardShare(){const E=UI.end;if(!E)return;toast('Рисуем открытку…');try{const b=await postcard(E);if(!b)throw new Error('нет картинки');const f=new File([b],'tumanny-kompas.jpg',{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Туманный Компас'});return}catch(x){if(x&&x.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tumanny-kompas.jpg';document.body.appendChild(a);a.click();a.remove();toast('Открытка сохранена')}catch(e){toast('Не удалось нарисовать открытку')}}

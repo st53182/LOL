@@ -133,8 +133,21 @@ function turnSignal(){navigator.vibrate?.([90,60,90]);tick(0,660,.14,.09);tick(.
  if(!TBLINK){const base=document.title;let on=0;TBLINK=setInterval(()=>{if(!document.hidden){clearInterval(TBLINK);TBLINK=null;document.title=base;return}document.title=(on^=1)?'● Ваш ход!':base},900)}
  if('Notification' in window&&Notification.permission==='granted'){const o={body:'Ваш ход в экспедиции.',tag:'tk-turn',renotify:true};
   try{(navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration():Promise.resolve(null)).then(r=>{if(r)r.showNotification('Туманный Компас',o);else new Notification('Туманный Компас',o)}).catch(()=>{})}catch(e){}}}
-const notifAsk=()=>'Notification' in window&&Notification.permission==='default';
-function notifHTML(){return notifAsk()?'<div class="row"><button class="btn" data-a="notif">Сигнал о моём ходе</button><span class="small mut">если телефон лежит, а вкладка свёрнута</span></div>':''}
+/* ---------- приложение на телефоне и уведомления при закрытой игре ---------- */
+const PUSH_OK=NET_OK&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent),STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(UI.scr==='home')render()});
+if(NET_OK&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').then(()=>{if(LS.get('tk.push',0)&&Notification.permission==='granted')pushOn(true)}).catch(()=>{});
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushOn(quiet){try{const reg=await navigator.serviceWorker.ready;if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted'){if(!quiet)toast('Уведомления запрещены в настройках браузера');return false}}
+ const k=await (await fetch('/api/push/key')).json();let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
+ const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pid:NET.pid,sub:sub.toJSON()})});if(!r.ok)throw new Error('сервер не принял подписку');
+ LS.set('tk.push',1);if(!quiet){toast('Готово: телефон напомнит, когда придёт ваш ход');render()}return true}catch(e){if(!quiet)toast('Не удалось включить уведомления: '+(e.message||e));return false}}
+const notifAsk=()=>PUSH_OK&&!(LS.get('tk.push',0)&&Notification.permission==='granted')&&Notification.permission!=='denied';
+function notifHTML(){if(IOS&&!STANDALONE&&NET_OK)return'<p class="small mut">Чтобы iPhone напоминал о вашем ходе, добавьте игру на экран «Домой»: «Поделиться» → «На экран Домой», и откройте её оттуда.</p>';
+ return notifAsk()?'<div class="row"><button class="btn" data-a="notif">Напоминать о моём ходе</button><span class="small mut">уведомление придёт, даже если игра закрыта</span></div>':''}
+function appHTML(){const inst=INSTALL&&!STANDALONE?'<button class="btn" data-a="install">Установить игру на телефон</button>':'';const n=notifHTML();if(!inst&&!n)return'';
+ return`<section class="appbox">${inst?`<div class="row">${inst}<span class="small mut">своя иконка и полный экран</span></div>`:''}${n}<p class="small mut">Играть можно и не в один вечер: каждый ходит, когда удобно, а комната с партией ждёт две недели.</p></section>`}
 
 /* ---------- вторая глава сезона ---------- */
 // Со второй экспедиции сезона в долине ждёт сцена, которая выросла из прошлого исхода.

@@ -514,3 +514,12 @@ details.pg summary{cursor:pointer;font-weight:600}
 .moms{margin:6px 0 8px;padding-left:20px}
 .moms li{margin:4px 0;font-size:14px}
 .moms .mut{font-size:12px;margin-right:6px}
+
+/* удержание: крючок, атлас, письма, приложение */
+.end .tease{border:1px solid #6b5a2a;background:#2a2414}
+.atl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip.atq{opacity:.55;border-style:dashed}
+.mail{background:var(--panel2);border-radius:10px;padding:8px 12px;margin:8px 0}
+.mail.new{border-left:3px solid var(--gold)}
+.mail p{margin:6px 0 0;font-family:Georgia,serif}
+.appbox{margin-top:10px}

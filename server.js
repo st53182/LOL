@@ -15,6 +15,8 @@ const chron = require('./chron');
 const stats = require('./stats');
 const roomdb = require('./roomdb');
 const tts = require('./tts');
+const push = require('./push');
+push.init().catch(e => console.warn('уведомления:', e.message));
 tts.init().catch(() => {});
 roomdb.init().catch(() => {});
 accounts.init().catch(() => {});
@@ -56,6 +58,9 @@ const server = http.createServer((req, res) => {
     chron.get(url.pathname.slice(3)).then(d => { if (!d) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Летопись не найдена'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' }); res.end(chron.page(d)); }).catch(() => { res.writeHead(500); res.end(); });
     return;
   }
+  // уведомления «Ваш ход»: ключ для подписки и сама подписка устройства
+  if (url.pathname === '/api/push/key' && req.method === 'GET') { push.publicKey().then(k => json(res, 200, { key: k })).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
+  if (url.pathname === '/api/push' && req.method === 'POST') return bodyRoute(req, res, 4096, b => push.subscribe(b));
   // озвучка сцен нейросетевым голосом: POST текст → id, GET /api/tts/<id>.mp3 → звук из кэша
   if (url.pathname === '/api/tts' && req.method === 'POST') return bodyRoute(req, res, 8 * 1024, (b, ip) => tts.make(b, ip));
   if (/^\/api\/tts\/[a-f0-9]{32}\.mp3$/.test(url.pathname) && req.method === 'GET') {
@@ -160,6 +165,13 @@ function detach(ws) {
 }
 function bump(room) { room.v++; room.touched = Date.now(); roomdb.save(room); }
 
+// ход перешёл к игроку, которого нет в комнате (телефон спит или игра закрыта): шлём ему уведомление
+function turnPush(room, was) {
+  const g = room.G; if (!g || g.fin || !Array.isArray(g.heroes)) return;
+  const h = g.heroes[g.turn]; if (!h || !h.pid || h.pid === was || room.clients.has(h.pid)) return;
+  push.notify(h.pid, { title: 'Туманный Компас', body: 'Ваш ход, ' + String(h.name || '').slice(0, 18) + '. День ' + (+g.day || 1) + ', комната ' + room.code + '.', tag: 'tk-turn-' + room.code, url: '/' });
+}
+
 // вход в комнату: из памяти, из базы или из копии игрока (если сервер перезапускался)
 async function joinRoom(ws, m, err) {
       const code = clean(m.code);
@@ -230,7 +242,9 @@ wss.on('connection', ws => {
       if (m.v !== room.v) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
       if (!m.G || typeof m.G !== 'object' || !Array.isArray(m.G.cells) || !Array.isArray(m.G.heroes)) return err('Повреждённое состояние.');
       if (m.start && ws.pid !== room.host) return err('Начать может только хозяин комнаты.');
+      const was = room.G && !room.G.fin && room.G.heroes[room.G.turn] ? room.G.heroes[room.G.turn].pid : null;
       room.G = m.G; if (m.start) room.story = null; bump(room);
+      turnPush(room, was);
       send(ws, { t: 'ack', v: room.v });
       return broadcast(room, ws.pid);
     }
