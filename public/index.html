@@ -70,21 +70,21 @@ details.rules li{margin:6px 0}
 .seals{display:flex;gap:4px}
 .seal{width:16px;height:16px;transform:rotate(45deg);border:2px solid #6b5a2a;border-radius:3px}
 .seal.on{background:var(--gold);border-color:var(--gold);box-shadow:0 0 8px rgba(242,193,78,.6)}
-.stage{position:relative;display:grid;place-items:center;padding:4px 8px}
-.board{display:grid;grid-template-columns:repeat(6,var(--cs,52px));grid-auto-rows:var(--cs,52px);gap:3px;padding:6px;background:#071014;border-radius:14px;box-shadow:0 0 0 1px var(--line),0 12px 30px rgba(0,0,0,.4)}
-.cell{position:relative;border:0;border-radius:7px;padding:0;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--tc),#fff 14%),var(--tc) 55%,color-mix(in srgb,var(--tc),#000 28%));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
-.cell.fog{background:repeating-linear-gradient(135deg,#16222a 0 5px,#121c22 5px 10px);box-shadow:inset 0 0 0 1px #1c2a32}
-.em{width:60%;aspect-ratio:1;border-radius:50%;background:rgba(6,12,15,.55);display:grid;place-items:center;color:var(--ic,#fff)}
-.em svg{width:66%;height:66%}
-.cell.done .em{opacity:.38}
-.cell.gate .em{background:rgba(242,193,78,.22);box-shadow:0 0 0 2px var(--gold)}
-.cell.reach{box-shadow:inset 0 0 0 3px var(--ac),0 0 12px color-mix(in srgb,var(--ac) 50%,transparent)}
-.cell.reach::after{content:"";position:absolute;inset:0;border-radius:7px;background:var(--ac);opacity:.14;animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.02}}
-.qb{position:absolute;top:2px;left:2px;font:700 12px/1 "Alegreya Sans",sans-serif;padding:3px 5px;border-radius:5px;background:var(--qc);color:#14110a}
-.toks{position:absolute;right:2px;bottom:2px;display:flex}
-.tk{width:calc(var(--cs,52px)*.38);height:calc(var(--cs,52px)*.38);border-radius:50%;background:var(--hc);border:2px solid #071014;margin-left:calc(var(--cs,52px)*-.12);display:grid;place-items:center;font:700 calc(var(--cs,52px)*.2)/1 "Alegreya Sans",sans-serif;color:#10161a}
-.tk.on{outline:2px solid #fff;outline-offset:0;z-index:1}
+.stage{position:relative;min-height:0}
+.vp{position:absolute;inset:0;overflow:auto;display:flex;overscroll-behavior:contain;scrollbar-width:none;cursor:grab;background:#0f2f3c;touch-action:pan-x pan-y}
+.vp::-webkit-scrollbar{display:none}
+.vp.drag{cursor:grabbing}
+#map{flex:none;margin:auto;display:block;user-select:none;-webkit-user-select:none}
+.hit{cursor:pointer;outline:none}
+.hit:focus-visible{stroke:#3ad0c0;stroke-width:5}
+.rch{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{fill-opacity:.03}}
+.ring{animation:ring 1.4s ease-in-out infinite}
+@keyframes ring{50%{opacity:.3}}
+.drop{animation:drop .45s cubic-bezier(.3,1.5,.6,1)}
+@keyframes drop{from{transform:translateY(-34px);opacity:.3}}
+.mapctl{position:absolute;right:10px;bottom:10px;display:flex;gap:8px;z-index:2}
+.mapctl .btn{min-height:40px;padding:6px 12px;background:rgba(16,26,31,.9);box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .dock{background:var(--panel);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:grid;gap:8px}
 .who{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
 .who .nm{font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -194,6 +194,12 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 <symbol id="i-gate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21V11a8 8 0 0 1 16 0v10M9 21v-7a3 3 0 0 1 6 0v7M2 21h20"/></symbol>
 <symbol id="i-quest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 8v5"/><circle cx="12" cy="16.3" r=".5" fill="currentColor"/></symbol>
 <symbol id="i-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+<symbol id="t-pine" viewBox="0 0 30 44"><rect x="13" y="33" width="4" height="10" fill="#5a3a22"/><path d="M15 2L27 20H3Z" fill="#2c6a45"/><path d="M15 2L3 20H15Z" fill="#46905d"/><path d="M15 12L29 35H1Z" fill="#245a3a"/><path d="M15 12L1 35H15Z" fill="#387c50"/></symbol>
+<symbol id="t-oak" viewBox="0 0 34 40"><rect x="15" y="25" width="4" height="14" fill="#5a3a22"/><circle cx="17" cy="17" r="14" fill="#2f6b40"/><circle cx="22" cy="21" r="8" fill="#285c37"/><circle cx="12" cy="12" r="8" fill="#4f9659"/></symbol>
+<symbol id="meeple" viewBox="0 0 40 44"><path d="M20 1.5c4.6 0 7.8 3.4 7.8 7.7 0 2.8-1.3 5-3.3 6.4l10.2 4.6c2.6 1.1 4.3 3.4 4.3 5.9 0 3-2.5 5.3-5.6 5.3h-3.2l4.6 10.6H5.2l4.6-10.6H6.6C3.5 31.4 1 29.1 1 26.1c0-2.5 1.7-4.8 4.3-5.9l10.2-4.6c-2-1.4-3.3-3.6-3.3-6.4 0-4.3 3.2-7.7 7.8-7.7z" fill="currentColor" stroke="#0b1014" stroke-width="2" stroke-linejoin="round"/><path d="M15 5.5c1.4-1.5 3-2 5-2" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+<radialGradient id="g-glow"><stop offset="0" stop-color="#ffb14a" stop-opacity=".6"/><stop offset="1" stop-color="#ffb14a" stop-opacity="0"/></radialGradient>
+<radialGradient id="g-portal"><stop offset="0" stop-color="#fff6d0"/><stop offset=".6" stop-color="#f2c14e"/><stop offset="1" stop-color="#b8861f"/></radialGradient>
 </defs>
 </svg>
 <div id="app"></div>
@@ -332,7 +338,7 @@ const fixG=g=>{if(g&&!g.maxDay)g.maxDay=maxDay(g.heroes.length);return g};
 const NET_OK=/^https?:$/.test(location.protocol)&&!/(^|\.)claude\.ai$|claudeusercontent\.com$/.test(location.hostname);
 const NET={ws:null,pid:LS.get('tk.pid',null),room:null,online:[],status:'off',code:null,want:null,retry:0,timer:null};
 if(!NET.pid){NET.pid='p'+rid();LS.set('tk.pid',NET.pid)}
-let UI={scr:'home',mode:'local',sel:roster.slice(0,2).map(h=>h.id),sheet:null,myHero:LS.get('tk.myhero',null),codeDraft:'',hideEnc:null,finSeen:null};
+let UI={zoom:'near',scr:'home',mode:'local',sel:roster.slice(0,2).map(h=>h.id),sheet:null,myHero:LS.get('tk.myhero',null),codeDraft:'',hideEnc:null,finSeen:null};
 let G=fixG(LS.get(KG,null));
 if(G)UI.scr='game';
 const online=()=>UI.mode==='online';
@@ -592,17 +598,109 @@ function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,s
  :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
  <div class="acts">${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
  <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}
-function cellHTML(c,i,reach,h){
- const ty=TY[c.t],here=G.heroes.filter(x=>x.pos===i);
- let inner='';
- if(c.rev){let icn=ty[1],cl=ty[2];if(c.t==='qs'||c.t==='qg'){const q=G.quests[c.q];cl=QT[q.tpl].c;if(c.t==='qs'&&q.step<0)cl='#ffffff'}
-  inner=`<span class="em" style="--ic:${cl}"><svg><use href="#${icn}"/></svg></span>`;
-  if((c.t==='qg'||(c.t==='qs'&&G.quests[c.q].step>=0)))inner+=`<span class="qb" style="--qc:${QT[G.quests[c.q].tpl].c}">${QL[c.q]}</span>`}
- if(here.length)inner+=`<span class="toks">${here.map(x=>`<span class="tk ${x===h?'on':''}" style="--hc:${col(x.color)}">${esc(x.name[0])}</span>`).join('')}</span>`;
- const lab=c.rev?TER[c.tr].n+', '+ty[0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
- return`<button class="cell ${c.rev?'':'fog'} ${c.done?'done':''} ${c.t==='gate'&&c.rev?'gate':''} ${reach?'reach':''}" style="--tc:${TER[c.tr].c}" data-a="cell" data-i="${i}" aria-label="${esc(lab+(here.length?'. Здесь: '+here.map(x=>x.name).join(', '):''))}">${inner}</button>`}
+/* ---------- нарисованная карта ---------- */
+const TT=120,MG=46,BW=W*TT+2*MG,BH=H*TT+2*MG;
+const PAINT=['#3c7150','#839f48','#7b7786','#b8935f','#56693f','#2f6e95','#857d6e'];
+const MF={dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
+const f1=n=>Math.round(n*10)/10;
+const ROSE_IN=ROSE.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+let TCACHE={seed:null,s:''};
+const peak=(px,py,w,h)=>{const a=`${f1(px)} ${f1(py-h)}`,l=`${f1(px-w/2)} ${f1(py)}`,m=`${f1(px+w*.06)} ${f1(py)}`,r=`${f1(px+w/2)} ${f1(py)}`;
+ return`<ellipse cx="${f1(px+w*.18)}" cy="${f1(py)}" rx="${f1(w*.55)}" ry="${f1(w*.1)}" fill="#000" opacity=".25"/><path d="M${a}L${l}L${m}Z" fill="#a29dab"/><path d="M${a}L${m}L${r}Z" fill="#5f5b69"/>`+
+ `<path d="M${a}L${f1(px-w*.17)} ${f1(py-h*.66)}L${f1(px-w*.06)} ${f1(py-h*.58)}L${f1(px+w*.03)} ${f1(py-h*.7)}L${f1(px+w*.15)} ${f1(py-h*.62)}Z" fill="#f1f4f5"/>`};
+const tree=(px,py,sc,pine)=>`<ellipse cx="${f1(px+7*sc)}" cy="${f1(py)}" rx="${f1(13*sc)}" ry="${f1(4*sc)}" fill="#000" opacity=".28"/>`+
+ (pine?`<use href="#t-pine" x="${f1(px-15*sc)}" y="${f1(py-42*sc)}" width="${f1(30*sc)}" height="${f1(44*sc)}"/>`:`<use href="#t-oak" x="${f1(px-17*sc)}" y="${f1(py-38*sc)}" width="${f1(34*sc)}" height="${f1(40*sc)}"/>`);
+function deco(tr,X,Y,r,R){let s='';const P=(a,b,c,d)=>[X+r(a,b),Y+r(c,d)];
+ if(tr===0){const ts=[];for(let k=0,n=7+Math.floor(R()*4);k<n;k++)ts.push([...P(12,108,24,112),r(.8,1.25),R()<.65]);ts.sort((a,b)=>a[1]-b[1]);
+  ts.forEach(([x,y,sc,p])=>s+=tree(x,y,sc,p))}
+ else if(tr===1){for(let k=0;k<9;k++){const[x,y]=P(8,112,10,112);s+=`<path d="M${f1(x)} ${f1(y)}l-3 -7M${f1(x)} ${f1(y)}v-9M${f1(x)} ${f1(y)}l3 -7" stroke="#5f7d31" stroke-width="2" stroke-linecap="round"/>`}
+  const fc=['#f4e27a','#ffffff','#ff9ab0','#d9c2ff'];for(let k=0;k<10;k++){const[x,y]=P(8,112,8,112);s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="2.3" fill="${fc[Math.floor(R()*4)]}"/>`}
+  if(R()<.35){const[x,y]=P(25,95,40,100);s+=tree(x,y,.8,false)}}
+ else if(tr===2){const ps=[];for(let k=0,n=2+Math.floor(R()*2);k<n;k++)ps.push([X+r(26,94),Y+r(62,114),r(48,78),r(42,74)]);ps.sort((a,b)=>a[1]-b[1]);ps.forEach(p=>s+=peak(...p))}
+ else if(tr===3){for(let k=0;k<3;k++){const[x,y]=P(10,80,20,110);s+=`<path d="M${f1(x)} ${f1(y)}q14 -9 30 0" fill="none" stroke="#d8b67e" stroke-width="3" opacity=".7" stroke-linecap="round"/>`}
+  for(let k=0;k<2;k++){const[x,y]=P(15,90,15,100);s+=`<path d="M${f1(x)} ${f1(y)}l7 4l-2 7l8 3" fill="none" stroke="#6e5233" stroke-width="1.6"/>`}
+  for(let k=0;k<3;k++){const[x,y]=P(12,108,14,110),w=r(5,10);s+=`<ellipse cx="${f1(x+2)}" cy="${f1(y+2)}" rx="${f1(w)}" ry="${f1(w*.55)}" fill="#000" opacity=".22"/><ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(w)}" ry="${f1(w*.6)}" fill="#8b7155"/><ellipse cx="${f1(x-w*.3)}" cy="${f1(y-w*.2)}" rx="${f1(w*.4)}" ry="${f1(w*.25)}" fill="#c4a37a"/>`}
+  if(R()<.35){const[x,y]=P(30,90,50,100);s+=`<path d="M${f1(x)} ${f1(y)}v-22m0 8l-9 -8m9 3l8 -9" stroke="#5a4129" stroke-width="3" fill="none" stroke-linecap="round"/>`}}
+ else if(tr===4){for(let k=0;k<3;k++){const[x,y]=P(18,102,18,104);s+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r(12,22))}" ry="${f1(r(6,10))}" fill="#3a5a55" stroke="#728c58" stroke-width="2"/>`}
+  for(let k=0;k<4;k++){const[x,y]=P(10,110,20,112);s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="4" fill="#6f9a4a"/>`}
+  for(let k=0;k<4;k++){const[x,y]=P(10,110,26,112);s+=`<path d="M${f1(x)} ${f1(y)}v-14M${f1(x+4)} ${f1(y)}v-10M${f1(x-4)} ${f1(y)}v-9" stroke="#2f3f22" stroke-width="2" stroke-linecap="round"/><ellipse cx="${f1(x)}" cy="${f1(y-15)}" rx="2" ry="4" fill="#6b4a2a"/>`}}
+ else if(tr===5){for(let k=0;k<6;k++){const[x,y]=P(12,96,14,108);s+=`<path d="M${f1(x)} ${f1(y)}q5 -4 10 0q5 -4 10 0" fill="none" stroke="#9ad2ec" stroke-width="2" opacity=".55" stroke-linecap="round"/>`}
+  for(let k=0;k<3;k++){const[x,y]=P(10,110,10,110);s+=`<path d="M${f1(x)} ${f1(y-3)}v6M${f1(x-3)} ${f1(y)}h6" stroke="#e8f7ff" stroke-width="1.5" opacity=".7"/>`}}
+ else{for(let k=0;k<6;k++){const[x,y]=P(6,96,6,100);s+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(r(14,22))}" height="${f1(r(9,14))}" rx="2" fill="#a59c8d" stroke="#5f584e" stroke-width="1.2" transform="rotate(${f1(r(-12,12))} ${f1(x)} ${f1(y)})"/>`}
+  const cs=[];for(let k=0,n=2+Math.floor(R()*2);k<n;k++)cs.push([X+r(20,100),Y+r(48,110),r(16,38)]);cs.sort((a,b)=>a[1]-b[1]);
+  cs.forEach(([x,y,h])=>s+=`<ellipse cx="${f1(x+6)}" cy="${f1(y)}" rx="13" ry="4" fill="#000" opacity=".3"/><rect x="${f1(x-8)}" y="${f1(y-h)}" width="11" height="${f1(h)}" fill="#ddd4c4"/><rect x="${f1(x+3)}" y="${f1(y-h)}" width="6" height="${f1(h)}" fill="#a99f90"/><path d="M${f1(x-9)} ${f1(y-h)}l5 -5l4 4l4 -6l4 7z" fill="#c9bfae"/>`);
+  for(let k=0;k<4;k++){const[x,y]=P(10,110,10,110);s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="#4f7a3a"/>`}}
+ return s}
+function paintTerrain(){
+ if(TCACHE.seed===G.seed)return TCACHE.s;
+ const R=mulberry((G.seed^0x5bd1e995)>>>0),r=(a,b)=>a+R()*(b-a);
+ let s=`<rect width="${BW}" height="${BH}" fill="#143847"/>`;
+ for(let k=0;k<90;k++){const x=r(0,BW),y=r(0,BH);if(x>MG-26&&x<BW-MG+6&&y>MG-12&&y<BH-MG+6)continue;s+=`<path d="M${f1(x)} ${f1(y)}q5 -5 10 0q5 -5 10 0" fill="none" stroke="#2c6782" stroke-width="2" stroke-linecap="round"/>`}
+ G.cells.forEach((c,i)=>{const[x,y]=xy(i);s+=`<rect x="${MG+x*TT}" y="${MG+y*TT}" width="${TT}" height="${TT}" fill="${PAINT[c.tr]}"/>`});
+ G.cells.forEach((c,i)=>{const[x,y]=xy(i),X=MG+x*TT,Y=MG+y*TT;for(let k=0;k<5;k++)s+=`<ellipse cx="${f1(X+r(12,108))}" cy="${f1(Y+r(12,108))}" rx="${f1(r(12,30))}" ry="${f1(r(6,16))}" fill="${R()<.5?'#fff':'#000'}" opacity="${r(.03,.07).toFixed(3)}"/>`});
+ G.cells.forEach((c,i)=>{if(c.tr!==5)return;const[x,y]=xy(i),X=MG+x*TT,Y=MG+y*TT,sand='#d3bb83';
+  if(y>0&&G.cells[at(x,y-1)].tr!==5)s+=`<rect x="${X}" y="${Y}" width="${TT}" height="8" fill="${sand}"/>`;
+  if(y<H-1&&G.cells[at(x,y+1)].tr!==5)s+=`<rect x="${X}" y="${Y+TT-8}" width="${TT}" height="8" fill="${sand}"/>`;
+  if(x>0&&G.cells[at(x-1,y)].tr!==5)s+=`<rect x="${X}" y="${Y}" width="8" height="${TT}" fill="${sand}"/>`;
+  if(x<W-1&&G.cells[at(x+1,y)].tr!==5)s+=`<rect x="${X+TT-8}" y="${Y}" width="8" height="${TT}" fill="${sand}"/>`});
+ G.cells.forEach((c,i)=>{const[x,y]=xy(i);s+=deco(c.tr,MG+x*TT,MG+y*TT,r,R)});
+ let g='';for(let x=1;x<W;x++)g+=`M${MG+x*TT} ${MG}V${MG+H*TT}`;for(let y=1;y<H;y++)g+=`M${MG} ${MG+y*TT}H${MG+W*TT}`;
+ s+=`<path d="${g}" stroke="#0f1a14" stroke-opacity=".38" stroke-width="1.5" stroke-dasharray="7 6" fill="none"/>`;
+ s+=`<rect x="${MG-4}" y="${MG-4}" width="${W*TT+8}" height="${H*TT+8}" fill="none" stroke="#0b1a20" stroke-width="7"/><rect x="${MG-11}" y="${MG-11}" width="${W*TT+22}" height="${H*TT+22}" fill="none" stroke="#d9c48a" stroke-width="1.5" opacity=".75"/>`;
+ s+=`<svg x="${BW-86}" y="${BH-86}" width="80" height="80" viewBox="0 0 200 200">${ROSE_IN}</svg>`;
+ TCACHE={seed:G.seed,s};return s}
+const med=(cx,cy,face,icon,ink,rr=25)=>`<ellipse cx="${cx+3}" cy="${cy+rr+4}" rx="${rr}" ry="${f1(rr*.3)}" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${rr+3}" fill="#1a1410"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#efe6cf"/><circle cx="${cx}" cy="${cy}" r="${rr-4}" fill="${face}"/><path d="M${cx-rr+7} ${cy-3}a${rr-7} ${rr-7} 0 0 1 ${2*rr-14} 0" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><use href="#${icon}" x="${f1(cx-rr*.62)}" y="${f1(cy-rr*.62)}" width="${f1(rr*1.24)}" height="${f1(rr*1.24)}" style="color:${ink}"/>`;
+const flag=(x,y,qc,letter)=>`<path d="M${x} ${y+30}V${y}" stroke="#3a2a1a" stroke-width="2.5"/><path d="M${x+1} ${y}h22l-6 7.5l6 7.5h-22z" fill="${qc}" stroke="#1a1410" stroke-width="1.5"/><text x="${x+10}" y="${y+12}" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="12" fill="#1a1410">${letter}</text>`;
+function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
+ if(c.t==='start')return`<ellipse cx="${cx-2}" cy="${cy+26}" rx="36" ry="8" fill="#000" opacity=".3"/><path d="M${cx-32} ${cy+24}L${cx-6} ${cy-24}L${cx+20} ${cy+24}Z" fill="#d8c393"/><path d="M${cx-6} ${cy-24}L${cx+20} ${cy+24}H${cx+2}Z" fill="#a28b63"/><path d="M${cx-12} ${cy+24}L${cx-6} ${cy+4}L${cx} ${cy+24}Z" fill="#3a2c1e"/><path d="M${cx+26} ${cy+26}V${cy-32}" stroke="#3a2a1a" stroke-width="3"/><path d="M${cx+27} ${cy-32}h20l-5 7l5 7h-20z" fill="#ff6b4a" stroke="#1a1410" stroke-width="1.5"/>`;
+ if(c.t==='camp')return`<circle cx="${cx}" cy="${cy+4}" r="40" fill="url(#g-glow)"/><ellipse cx="${cx}" cy="${cy+22}" rx="24" ry="7" fill="#000" opacity=".3"/>${[0,1,2,3,4,5,6].map(k=>{const a=k/7*Math.PI*2;return`<circle cx="${f1(cx+Math.cos(a)*20)}" cy="${f1(cy+16+Math.sin(a)*7)}" r="4" fill="#8d8a84" stroke="#4d4a45"/>`}).join('')}<path d="M${cx-16} ${cy+20}l32 -8M${cx-16} ${cy+12}l32 8" stroke="#6b4426" stroke-width="6" stroke-linecap="round"/><path class="flame" d="M${cx} ${cy-22}c8 10 13 16 11 26c-1 7 -6 10 -11 10s-10 -3 -11 -10c-1 -6 3 -10 5 -12c0 5 2 8 4 8c0 -8 -2 -14 2 -22z" fill="#ff7a2f"/><path d="M${cx} ${cy-4}c4 5 6 8 5 13c-1 3 -3 5 -5 5s-5 -2 -5 -5c0 -4 3 -8 5 -13z" fill="#ffd25a"/>`;
+ if(c.t==='gate'){const ay=cy-18,open=G.seals>=3;let sl='';[-1,0,1].forEach((d,k)=>{const a=-Math.PI/2+d*.62,x=cx+Math.cos(a)*27,y=ay+Math.sin(a)*27;sl+=`<path d="M${f1(x)} ${f1(y-6)}l6 6l-6 6l-6 -6z" fill="${k<G.seals?'#f2c14e':'#2a2418'}" stroke="#1a1410" stroke-width="1.5"/>`});
+  return`<ellipse cx="${cx+4}" cy="${cy+32}" rx="46" ry="9" fill="#000" opacity=".35"/><path d="M${cx-20} ${cy+30}V${ay}a20 20 0 0 1 40 0V${cy+30}Z" fill="${open?'url(#g-portal)':'#0c1216'}"/>`+
+  `<path d="M${cx-27} ${cy+30}V${ay}a27 27 0 0 1 54 0V${cy+30}" fill="none" stroke="#8f8a96" stroke-width="14"/><path d="M${cx-33} ${cy+30}V${ay}a33 33 0 0 1 21 -30.7" fill="none" stroke="#b9b4bf" stroke-width="2.5"/>${sl}<rect x="${cx-40}" y="${cy+28}" width="80" height="7" rx="2" fill="#6d6874"/>`}
+ if(c.t==='qs'){const q=G.quests[c.q],qc=QT[q.tpl].c;
+  if(q.step<0)return`<path d="M${cx-14} ${cy-14}l28 28M${cx+14} ${cy-14}l-28 28" stroke="#5b1f12" stroke-width="7" stroke-linecap="round" opacity=".55"/>`;
+  return`<path d="M${cx-16} ${cy-16}l32 32M${cx+16} ${cy-16}l-32 32" stroke="#1a1410" stroke-width="11" stroke-linecap="round" opacity="${c.done?.4:.9}"/><path d="M${cx-16} ${cy-16}l32 32M${cx+16} ${cy-16}l-32 32" stroke="${qc}" stroke-width="6" stroke-linecap="round" opacity="${c.done?.45:1}"/>`+(c.done?'':flag(cx+20,cy-46,qc,QL[c.q]))}
+ if(c.t==='qg'){const q=G.quests[c.q],qc=QT[q.tpl].c;if(q.done)return med(cx,cy,'#59606a','i-check','#e8eee9',18);
+  return med(cx,cy,qc,'i-quest','#1a1410')+flag(cx+22,cy-50,qc,QL[c.q])}
+ if(c.done)return med(cx,cy,'#59606a','i-check','#e8eee9',17);
+ return med(cx,cy,MF[c.t]||'#355a8a',TY[c.t][1],'#ffffff')}
+function dynSVG(h,mine){
+ let fog='',clouds='',hl='',mk='',tk='',hit='';
+ const reach=new Set(mine&&!G.enc?nbrs(h.pos):[]),last=UI.lastPos||{},now={};
+ G.cells.forEach((c,i)=>{const[x,y]=xy(i),X=MG+x*TT,Y=MG+y*TT;
+  if(!c.rev){const R=mulberry((G.seed+i*7919)>>>0),cx=X+TT/2,cy=Y+TT/2;
+   fog+=`<rect x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="#10181d"/><rect x="${X+3}" y="${Y+5}" width="${TT-6}" height="${TT-6}" rx="10" fill="#0a1013"/><rect x="${X+3}" y="${Y+2}" width="${TT-6}" height="${TT-6}" rx="10" fill="#243540"/><path d="M${X+13} ${Y+TT-12}V${Y+14}a10 10 0 0 1 2 -2H${X+TT-14}" fill="none" stroke="#3b5563" stroke-width="2"/>`+
+    `<g transform="translate(${cx} ${cy}) rotate(${Math.floor(R()*4)*90})"><path d="M0 -26L6 -6L26 0L6 6L0 26L-6 6L-26 0L-6 -6Z" fill="#2c414d"/><path d="M0 -26L6 -6L0 0ZM26 0L6 6L0 0ZM0 26L-6 6L0 0ZM-26 0L-6 -6L0 0Z" fill="#1d2c35"/><circle r="34" fill="none" stroke="#2c414d" stroke-width="1.5" stroke-dasharray="2 5"/></g>`;
+   if(R()<.55){const y0=Y+24+R()*(TT-48),a=R()*16-8;clouds+=`<path d="M${f1(X-22)} ${f1(y0)}c${f1(30+R()*20)} ${f1(a-10)} ${f1(70+R()*20)} ${f1(a+10)} ${TT+44} ${f1(a)}" fill="none" stroke="#d3e1e4" stroke-width="${f1(16+R()*12)}" stroke-linecap="round" opacity="${(.04+R()*.04).toFixed(3)}"/>`}}
+  else mk+=markerSVG(c,X,Y);
+  if(reach.has(i))hl+=`<rect class="rch" x="${X+5}" y="${Y+5}" width="${TT-10}" height="${TT-10}" rx="12" fill="${col(h.color)}" fill-opacity=".16" stroke="${col(h.color)}" stroke-width="3" stroke-dasharray="10 7"/>`;
+  const lab=c.rev?TER[c.tr].n+', '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
+  hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
+ const by={};G.heroes.forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
+ const OFF={1:[30],2:[-30,30],3:[-34,0,34],4:[-39,-13,13,39]};
+ for(const p in by){const list=by[p],[x,y]=xy(+p),X=MG+x*TT,Y=MG+y*TT;
+  list.forEach((x2,k)=>{const tx=X+TT/2+OFF[Math.min(list.length,4)][k%4],ty=Y+TT-9,on=x2===h,drop=last[x2.id]!==undefined&&last[x2.id]!==x2.pos;now[x2.id]=x2.pos;
+   tk+=`<g transform="translate(${f1(tx)} ${f1(ty)})"><g class="${drop?'drop':''}"><ellipse rx="17" ry="5" fill="#000" opacity=".45"/>${on?'<ellipse class="ring" rx="23" ry="7.5" fill="none" stroke="#fff" stroke-width="3"/>':''}<use href="#meeple" x="-17" y="-40" width="34" height="38" style="color:${col(x2.color)}"/><text y="-13" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="13" fill="#10161a">${esc(x2.name[0])}</text></g></g>`})}
+ UI.lastPos=now;
+ return fog+`<g>${clouds}</g>`+mk+hl+tk+hit}
+function sizeMap(){const vp=$('#vp'),svg=$('#map');if(!vp||!svg)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
+ let sc;if(UI.zoom==='all')sc=Math.min(w/BW,h/BH);else sc=Math.max(96,Math.min(160,Math.round(Math.min(w,h*1.1)/3.3)))/TT;
+ const nw=Math.round(BW*sc),nh=Math.round(BH*sc),ow=+svg.getAttribute('width')||nw,oh=+svg.getAttribute('height')||nh;
+ if(ow!==nw||!svg.dataset.sized){const fx=(vp.scrollLeft+w/2)/ow,fy=(vp.scrollTop+h/2)/oh;svg.setAttribute('width',nw);svg.setAttribute('height',nh);svg.dataset.sized=1;vp.scrollLeft=fx*nw-w/2;vp.scrollTop=fy*nh-h/2}
+ UI.sc=sc}
+function centerOn(i,behavior){const vp=$('#vp'),svg=$('#map');if(!vp||!svg)return;const[x,y]=xy(i),sc=UI.sc||1,vr=vp.getBoundingClientRect(),sr=svg.getBoundingClientRect();
+ const px=sr.left-vr.left+vp.scrollLeft+(MG+x*TT+TT/2)*sc,py=sr.top-vr.top+vp.scrollTop+(MG+y*TT+TT/2)*sc;
+ vp.scrollTo({left:px-vp.clientWidth/2,top:py-vp.clientHeight/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':behavior})}
+function camera(force){const h=act(),key=G.seed+':'+G.turn+':'+h.pos+':'+UI.zoom;if(!force&&UI.camKey===key)return;const first=!UI.camKey||!UI.camKey.startsWith(G.seed+':');UI.camKey=key;centerOn(h.pos,first?'auto':'smooth')}
 function renderGame(){
- const h=act(),mine=myTurn(),reach=new Set(mine?nbrs(h.pos):[]),c=G.cells[h.pos];
+ const h=act(),mine=myTurn(),c=G.cells[h.pos];
+ if(!$('#game')){
+  $('#app').innerHTML=`<div class="game" id="game"><div class="top" id="gtop"></div><div class="stage" id="stage"><div class="vp" id="vp"><svg id="map" viewBox="0 0 ${BW} ${BH}" role="group" aria-label="Карта экспедиции"><g id="terr"></g><g id="dyn"></g></svg></div><div class="mapctl" id="mapctl"></div></div><div class="dock" id="dock"></div></div>`;
+  ro.disconnect();ro.observe($('#stage'));UI.camKey=null;UI.lastPos=null;
+  if(!LS.get('tk.panhint',0)){LS.set('tk.panhint',1);setTimeout(()=>toast('Карту можно двигать пальцем'),900)}}
+ const map=$('#map');
+ if(map.dataset.seed!==String(G.seed)){$('#terr').innerHTML=paintTerrain();map.dataset.seed=G.seed;UI.lastPos=null}
+ $('#dyn').innerHTML=dynSVG(h,mine);
  const canRetry=c.t!=='gate'&&(c.t==='camp'||c.t==='start'||!c.done);
  const away=online()&&!NET.online.includes(h.pid);
  const stats=ST.map(s=>{const b=bonus(h,s)[0];return`<div class="st"><b>${h.stats[s]}</b>${b?`<sup>+${b}</sup>`:''}<div>${SS[s]}</div></div>`}).join('');
@@ -611,17 +709,24 @@ function renderGame(){
  else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${G.enc&&UI.hideEnc===encKey()?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+': выберите соседнюю клетку.':'Ходит '+h.name+': выберите соседнюю клетку.'):'Ходит '+h.name+'.';
- $('#app').innerHTML=`<div class="game"><div class="top"><button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
- <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div></div>
- <div class="stage" id="stage"><div class="board" id="board" style="--ac:${col(h.color)}">${G.cells.map((c,i)=>cellHTML(c,i,reach.has(i),h)).join('')}</div></div>
- <div class="dock"><div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
+ $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
+ <div class="day">День <b>${G.day}</b>/${G.maxDay}</div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
+ $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
+ $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
  <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}</div></div><div class="gold">${h.gold} зол.</div></div>
  <div class="stats">${stats}<button class="btn" data-a="bag">Сумка ${h.inv.length}</button></div>
  <div class="ctl">${ctl}${party}</div>
- <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div>`;
- ro.disconnect();ro.observe($('#stage'));fit()}
-function fit(){const st=$('#stage'),b=$('#board');if(!st||!b)return;const w=st.clientWidth-16-12-15,hh=st.clientHeight-8-12-21;const cs=Math.floor(Math.min(w/6,hh/8));b.style.setProperty('--cs',Math.max(30,Math.min(cs,92))+'px')}
+ <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+ sizeMap();camera()}
+function fit(){if(!$('#map'))return;sizeMap();camera()}
 const ro=new ResizeObserver(fit);
+/* перетаскивание карты мышью; на телефоне карта прокручивается пальцем сама */
+{let down=false,moved=false,sx=0,sy=0,sl=0,st=0;
+ document.addEventListener('pointerdown',e=>{const vp=e.target.closest&&e.target.closest('#vp');if(!vp||e.pointerType!=='mouse'||e.button!==0)return;down=true;moved=false;sx=e.clientX;sy=e.clientY;sl=vp.scrollLeft;st=vp.scrollTop});
+ window.addEventListener('pointermove',e=>{if(!down)return;const vp=$('#vp');if(!vp){down=false;return}const dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.hypot(dx,dy)>6){moved=true;vp.classList.add('drag')}if(moved){vp.scrollLeft=sl-dx;vp.scrollTop=st-dy}});
+ window.addEventListener('pointerup',()=>{if(!down)return;down=false;$('#vp')?.classList.remove('drag');if(moved)setTimeout(()=>moved=false,0)});
+ document.addEventListener('click',e=>{if(moved&&e.target.closest&&e.target.closest('#vp')){e.stopPropagation();e.preventDefault();moved=false}},true)}
+
 function renderEnd(){const E=UI.end,win=E.res==='win',list=online()?E.heroes:E.heroes;
  $('#app').innerHTML=`<div class="home end"><p class="mut">${win?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day} · печатей ${E.seals} из 3</p>
  <h1>${win?'Врата открыты':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
@@ -704,6 +809,7 @@ const A={
  rest(){if(!myTurn()||G.enc)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
  retry(){if(myTurn()&&!G.enc)enter(act().pos)},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
+ zoom(){UI.zoom=UI.zoom==='all'?'near':'all'},cam(){camera(true)},
  hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null},
  bag(){UI.sheet={kind:'bag'}},
  use(d){if(!myTurn())return;const h=act(),id=h.inv[+d.k];if(!IT[id]?.use)return;h.inv.splice(+d.k,1);const b=h.hp;h.hp=Math.min(hpMax(h),h.hp+IT[id].use);log(h.name+' использует «'+IT[id].n+'» (+'+(h.hp-b)+' здоровья).');commit()},
@@ -712,7 +818,7 @@ const A={
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
  close(){UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
-const NORENDER=new Set(['start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+const NORENDER=new Set(['cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
@@ -721,7 +827,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
 document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
  if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 window.addEventListener('resize',fit);
 
 /* ---------- запуск ---------- */
