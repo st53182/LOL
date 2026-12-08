@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Компас: выбор стиля</title>
+<meta name="claude:search" content="Пробные картинки для игры «Туманный Компас»: экспедиции конца 1970-х в неизведанные земли параллельной вселенной с космическим ужасом, а также отклонённые городские варианты (тайл карты, существо в метро, героиня-фельдшер) и сравнение трёх стилей фэнтези: акварель, гравюра и гуашь. Одни и те же шесть сюжетов — тайл карты, враг, заказчик задания, предмет, иллюстрация боевой карты и портрет героя — нарисованы нейросетью в каждом стиле. Галерея для выбора стиля оформления.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a quiet gallery wall: the pictures speak, words only label and compare
+   IDEA   a studio pin-up board: three columns of prints, one per style, same subjects in rows
+   PICTURE the images themselves, large, in matching cells
+   COLOUR the game's ink ground so colours read as they will in the game
+   TYPE   Alegreya SC + Alegreya Sans
+   LAYOUT laptop: three style columns side by side; phone: style tabs, one column */
+:root{color-scheme:dark;--bg:#0c1317;--panel:#141f25;--line:#2a3d47;--ink:#eef2ea;--mut:#a3b5b1;--gold:#f2c14e;--sea:#3ad0c0;--coral:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,50px)}
+.band{padding:clamp(24px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+p{margin:.5em 0;max-width:70ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.grid{display:grid;grid-template-columns:140px repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.hd{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.hd h2{font-size:24px}
+.hd p{font-size:14px;color:var(--mut);margin:.2em 0 0}
+.rowlab{font-weight:700;padding-top:6px}
+.rowlab span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figure img{display:block;width:100%;height:auto;background:#1a2228}
+.pick{outline:3px solid var(--gold);outline-offset:-3px}
+.tabs{display:none;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{font:inherit;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#1d0d07}
+@media(max-width:820px){
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .tabs{display:flex}
+ .hd{display:none}
+ .grid [data-s]{display:none}
+ .grid[data-show=water] [data-s=water],.grid[data-show=engrave] [data-s=engrave],.grid[data-show=gouache] [data-s=gouache]{display:block}
+ .rowlab{padding-top:16px}
+}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.note h3{font-size:22px;margin-bottom:6px}
+.note ul{margin:.3em 0;padding-left:1.1em;font-size:15px}
+.note.rec{border-color:var(--gold)}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--gold);color:#1a1405;margin-left:6px;vertical-align:3px}
+@media(max-width:820px){.notes{grid-template-columns:minmax(0,1fr)}}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 6px;align-items:start}
+.trio figcaption{padding:10px 12px;font-size:15px;color:var(--mut)}
+.trio figcaption b{color:var(--ink)}
+@media(max-width:820px){.trio{grid-template-columns:minmax(0,1fr)}}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;color:var(--mut);margin-top:10px}
+.facts b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Пробные картинки Туманного Компаса</h1>
+<p>Сверху — выбранный мир: неизведанные земли конца 70-х. Под ним — отклонённые варианты с городом. Ниже — первый пробный набор: фэнтези, шесть одинаковых сюжетов в трёх стилях. Выбранный мир и стиль станут основой всего набора: карты, врагов, персонажей, предметов, карт боя и портретов героев.</p>
+<div class="facts"><span>Модель: <b>Gemini 3.1 Flash Image</b> через OpenRouter</span><span>Цена: <b>$0,067</b> за картинку</span><span>Всего на пробы: <b>28 картинок, $1,89</b></span><span>Все картинки показаны как есть, без отбора</span></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:6px">Выбранный мир: неизведанные земли, 1978 год</h2>
+<p>Параллельная вселенная, конец 70-х. За стеной вечного тумана открыта новая земля, и туда уходят экспедиции: палатки, вездеходы, гидропланы, полевые рации, плёночные фотоаппараты, карты от руки. Земля дикая и красивая, но в ней что-то не так: циклопические руины нечеловеческой цивилизации, спирали на камнях, нечто огромное под озёрами. Приключение с тихим космическим ужасом, без городов и без привязки к реальным странам.</p>
+<div class="trio">
+<figure class="pick"><img src="art/exp-tile.webp" alt="Тайл карты: лес сверху, тропа, палатки, вездеход, антенна, кольцо камней со светящейся спиралью" loading="lazy"><figcaption><b>Тайл карты.</b> Строго сверху: лесная тропа, лагерь с антенной и вездеходом, кольцо камней со спиралью. По краю бумажная рамка — при сборке обрежу края автоматически.</figcaption></figure>
+<figure class="pick"><img src="art/exp-creature.webp" alt="Враг: огромная тень над горным озером, гидроплан у причала, человек с фальшфейером" loading="lazy"><figcaption><b>Враг.</b> Гидроплан у причала, исследователь с фальшфейером, над озером встаёт тень. Минус: тварь получилась почти дословным Ктулху. В наборе существа будут собственные, с намёком на Лавкрафта, а не его готовым монстром.</figcaption></figure>
+<figure class="pick"><img src="art/exp-hero.webp" alt="Героиня: пилот-картограф в лётной куртке с рацией и компасом на фоне мегалитов" loading="lazy"><figcaption><b>Героиня.</b> Пилот и картограф: лётная куртка, очки, рация, латунный компас, карты в сумке. Позади мегалиты со спиралями, лагерь и гидроплан.</figcaption></figure>
+</div>
+<p class="small mut">3 картинки, $0,20.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:6px">Отклонённый вариант: параллельный город, 1979 год</h2>
+<p>Троллейбусы и провода, телефоны-автоматы, кассетники, рации, плёночные фотоаппараты, ламповые телевизоры в окнах, панельки рядом с дореволюционными домами. Туман не уходит, на стенах проступают спирали, под городом движется что-то огромное. Гуашь в выцветших плёночных тонах.</p>
+<div class="trio">
+<figure class="pick"><img src="art/era-tile.webp" alt="Тайл карты: квартал сверху, троллейбус, киоск, телефонная будка, двор со светящейся спиралью" loading="lazy"><figcaption><b>Тайл карты.</b> Троллейбус, киоск, телефонная будка, двор со спиралью, без надписей и луны. Взгляд чуть сбоку, как в изометрии: для поля это даже лучше, если все тайлы будут под одним углом.</figcaption></figure>
+<figure class="pick"><img src="art/era-creature.webp" alt="Враг: многоглазое существо в затопленном метро, мужчина в плаще с фонарём" loading="lazy"><figcaption><b>Враг.</b> Затопленное метро с мозаикой, мужчина в плаще с фонарём и фотоаппаратом. Первая версия получилась с фигуркой в жёлтом дождевике, слишком похожей на героев чужих хорроров, я её перерисовал. Полоску бумаги по краю обрежу.</figcaption></figure>
+<figure class="pick"><img src="art/era-hero.webp" alt="Героиня: фельдшер скорой 1979 года с компасом, рацией и кассетным магнитофоном" loading="lazy"><figcaption><b>Героиня.</b> Фельдшер скорой с латунным компасом, рацией и кассетником на ремне. Без надписей, эпоха читается сразу.</figcaption></figure>
+</div>
+<p class="small mut">4 картинки вместе с перерисовкой, $0,27.</p>
+</div></section>
+
+<section class="band modern" style="padding-top:0"><div class="wrap">
+<h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:6px">Вариант раньше: наши дни</h2>
+<p>Трамваи, панельки, кресты аптек и смартфоны, но туман не уходит, луна слишком большая и зеленоватая, на стенах проступают спиральные знаки, а под рекой движется что-то огромное. Тихий космический ужас без кровищи. Стиль — гуашь в ночной палитре.</p>
+<div class="trio">
+<figure><img src="art/modern-tile.webp" alt="Тайл карты: ночной квартал сверху, трамвайные пути, двор со светящейся спиралью" loading="lazy"><figcaption><b>Тайл карты.</b> Квартал сверху, двор со спиральным знаком. Минус: в углу луна, которой не может быть при взгляде сверху. В наборе уберу её из описания.</figcaption></figure>
+<figure><img src="art/modern-creature.webp" alt="Враг: многоглазое существо поднимается из затопленной станции метро" loading="lazy"><figcaption><b>Враг.</b> Существо в затопленном метро, маленькая фигурка с фонариком для масштаба. Жутко, но без натурализма.</figcaption></figure>
+<figure><img src="art/modern-hero.webp" alt="Героиня: фельдшер в светоотражающей куртке с латунным компасом и смартфоном" loading="lazy"><figcaption><b>Героиня.</b> Фельдшер с латунным компасом и телефоном со знаками. Минус: на вывеске слева обрывок слова «…HARMACY», такие места придётся перегенерировать.</figcaption></figure>
+</div>
+<p class="small mut">3 картинки, $0,20, та же модель Gemini 3.1 Flash Image. Ниже — первый пробный набор: фэнтези в трёх стилях.</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="notes">
+<div class="note"><h3>Акварель</h3><ul><li>Самая «книжная» и мягкая, хорошо ложится под текст летописца.</li><li>Светлый фон: на тёмном столе игры картинки будут как вклеенные страницы.</li><li>Тайл карты светлый — карту придётся сделать светлее.</li></ul></div>
+<div class="note"><h3>Гравюра</h3><ul><li>Самая своеобразная, похожа на старый атлас.</li><li>Мелкая штриховка рябит на маленьком экране, особенно в иконках.</li><li>Тайл карты получился с полоской бумаги — потребует обрезки.</li></ul></div>
+<div class="note rec"><h3>Гуашь <span class="badge">советую</span></h3><ul><li>Самая читаемая на телефоне: крупные формы, насыщенный цвет.</li><li>Подходит к нынешнему тёмному столу игры без переделки интерфейса.</li><li>Тайл карты заполняет квадрат целиком — лучше всех стыкуется.</li></ul></div>
+</div>
+<div class="tabs" role="group" aria-label="Стиль">
+<button data-tab="water" aria-pressed="false">Акварель</button><button data-tab="engrave" aria-pressed="false">Гравюра</button><button data-tab="gouache" aria-pressed="true">Гуашь</button>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="grid" id="grid" data-show="gouache">
+<div class="hd"></div>
+<div class="hd" data-s="water"><h2>Акварель</h2><p>тушь и прозрачные заливки</p></div>
+<div class="hd" data-s="engrave"><h2>Гравюра</h2><p>штрих старого атласа</p></div>
+<div class="hd" data-s="gouache"><h2>Гуашь</h2><p>насыщенная живопись</p></div>
+</div>
+</div></section>
+
+<script>
+{
+const S=['water','engrave','gouache'];
+const R=[['tile','Тайл карты','лес сверху, для поля 6×8'],['troll','Враг','тролль на мосту'],['fisher','Заказчик задания','рыбак без лодки'],['blade','Предмет','клинок шепчущего ветра'],['card','Карта боя','иллюстрация к «Вихрю»'],['hero','Портрет героя','Мира, Следопыт']];
+const g=document.getElementById('grid');
+g.insertAdjacentHTML('beforeend',R.map(([id,t,d])=>`<div class="rowlab">${t}<span>${d}</span></div>`+S.map(s=>`<figure data-s="${s}" class="${s==='gouache'?'pick':''}"><img src="art/${s}-${id}.webp" alt="${t}: ${d}" loading="lazy"></figure>`).join('')).join(''));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{g.dataset.show=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+}
+</script>
+</body>
+</html>

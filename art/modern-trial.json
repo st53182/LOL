@@ -1,0 +1,22 @@
+{
+ "set": "trial",
+ "model": "google/gemini-3.1-flash-image",
+ "width": 640,
+ "jobs": [
+  {
+   "id": "modern-tile",
+   "aspect": "1:1",
+   "prompt": "A square top-down map tile of a city block at night seen straight from above, like a hand-painted board game terrain tile: rooftops, a tram line, a small square with a kiosk, wet streets, fog pooling between buildings, one courtyard whose paving forms a faint glowing spiral sigil. Fills the whole square edge to edge. Setting: a modern-day city in a parallel universe that looks almost like ours (trams, apartment blocks, neon pharmacy crosses, smartphones) but is subtly wrong: the fog never lifts, the moon is too large and faintly green, architecture bends at impossible angles, strange spiral sigils glow faintly on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, deep teal and ink-blue shadows with sickly green and warm sodium-lamp orange accents, soft fog, cinematic lighting. Original world, no readable text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "modern-creature",
+   "aspect": "3:4",
+   "prompt": "In a flooded abandoned metro station, something enormous and only partly visible rises from the dark water: a pale mass with many slow-opening eyes and long tendrils catching the light of a flickering station lamp; a tiny figure with a flashlight stands on the platform for scale. Awe and dread, not gory. Setting: a modern-day city in a parallel universe that looks almost like ours (trams, apartment blocks, neon pharmacy crosses, smartphones) but is subtly wrong: the fog never lifts, the moon is too large and faintly green, architecture bends at impossible angles, strange spiral sigils glow faintly on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, deep teal and ink-blue shadows with sickly green and warm sodium-lamp orange accents, soft fog, cinematic lighting. Original world, no readable text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "modern-hero",
+   "aspect": "3:4",
+   "prompt": "Character portrait of a modern-day investigator in this parallel city: a woman paramedic in a reflective jacket holding an old brass compass, a smartphone in her other hand glowing with strange spiral symbols, wary determined look, waist-up, foggy street with tram wires and a too-large green moon behind her. Setting: a modern-day city in a parallel universe that looks almost like ours (trams, apartment blocks, neon pharmacy crosses, smartphones) but is subtly wrong: the fog never lifts, the moon is too large and faintly green, architecture bends at impossible angles, strange spiral sigils glow faintly on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, deep teal and ink-blue shadows with sickly green and warm sodium-lamp orange accents, soft fog, cinematic lighting. Original world, no readable text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  }
+ ]
+}

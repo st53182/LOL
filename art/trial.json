@@ -1,0 +1,97 @@
+{
+ "set": "trial",
+ "model": "google/gemini-3.1-flash-image",
+ "width": 640,
+ "jobs": [
+  {
+   "id": "water-tile",
+   "aspect": "1:1",
+   "prompt": "A square top-down map tile of a dense pine and oak forest seen straight from above, like a hand-painted board game terrain tile, trees with soft cast shadows, small clearing with a path, fills the whole square edge to edge. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "water-troll",
+   "aspect": "3:4",
+   "prompt": "Portrait of a hulking moss-covered stone troll guarding an old arched stone bridge over a misty river, holding a crude club, grumpy but not gory, dramatic low angle. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "water-fisher",
+   "aspect": "3:4",
+   "prompt": "Portrait of an old fisherman without a boat sitting on a lakeshore mending a net, kind weathered face, misty lake with a sunken chapel bell tower barely visible under the water behind him. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "water-blade",
+   "aspect": "1:1",
+   "prompt": "Item icon: an elegant curved sword whose blade swirls with visible wind and a few leaves, centered on a plain softly lit neutral background, slight drop shadow, game inventory icon. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "water-card",
+   "aspect": "4:3",
+   "prompt": "Card illustration: a swift ranger spinning with a wind-wrapped sword in a whirlwind of leaves, strong motion, dynamic composition, cropped like art for a combat card. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "water-hero",
+   "aspect": "3:4",
+   "prompt": "Character portrait of a young woman ranger with auburn braided hair and freckles, wearing a dusky owl-feather cloak and a small teal amulet, confident friendly look, waist-up, misty forest behind. Style: delicate watercolor storybook illustration with fine sepia ink linework, visible cold-press paper texture, soft washes, muted earthy palette (moss green, ochre, slate blue) with small accents of teal and coral, gentle diffused light. Feels like an illustrated fantasy travel journal. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-tile",
+   "aspect": "1:1",
+   "prompt": "A square top-down map tile of a dense pine and oak forest seen straight from above, like a hand-painted board game terrain tile, trees with soft cast shadows, small clearing with a path, fills the whole square edge to edge. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-troll",
+   "aspect": "3:4",
+   "prompt": "Portrait of a hulking moss-covered stone troll guarding an old arched stone bridge over a misty river, holding a crude club, grumpy but not gory, dramatic low angle. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-fisher",
+   "aspect": "3:4",
+   "prompt": "Portrait of an old fisherman without a boat sitting on a lakeshore mending a net, kind weathered face, misty lake with a sunken chapel bell tower barely visible under the water behind him. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-blade",
+   "aspect": "1:1",
+   "prompt": "Item icon: an elegant curved sword whose blade swirls with visible wind and a few leaves, centered on a plain softly lit neutral background, slight drop shadow, game inventory icon. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-card",
+   "aspect": "4:3",
+   "prompt": "Card illustration: a swift ranger spinning with a wind-wrapped sword in a whirlwind of leaves, strong motion, dynamic composition, cropped like art for a combat card. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "engrave-hero",
+   "aspect": "3:4",
+   "prompt": "Character portrait of a young woman ranger with auburn braided hair and freckles, wearing a dusky owl-feather cloak and a small teal amulet, confident friendly look, waist-up, misty forest behind. Style: hand-carved woodcut and copper-engraving linework with flat limited color fills (deep ink, teal, ochre, coral, bone white), crisp hatching for shadows, slightly rough print texture. Feels like an illustration from an old explorer atlas. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-tile",
+   "aspect": "1:1",
+   "prompt": "A square top-down map tile of a dense pine and oak forest seen straight from above, like a hand-painted board game terrain tile, trees with soft cast shadows, small clearing with a path, fills the whole square edge to edge. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-troll",
+   "aspect": "3:4",
+   "prompt": "Portrait of a hulking moss-covered stone troll guarding an old arched stone bridge over a misty river, holding a crude club, grumpy but not gory, dramatic low angle. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-fisher",
+   "aspect": "3:4",
+   "prompt": "Portrait of an old fisherman without a boat sitting on a lakeshore mending a net, kind weathered face, misty lake with a sunken chapel bell tower barely visible under the water behind him. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-blade",
+   "aspect": "1:1",
+   "prompt": "Item icon: an elegant curved sword whose blade swirls with visible wind and a few leaves, centered on a plain softly lit neutral background, slight drop shadow, game inventory icon. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-card",
+   "aspect": "4:3",
+   "prompt": "Card illustration: a swift ranger spinning with a wind-wrapped sword in a whirlwind of leaves, strong motion, dynamic composition, cropped like art for a combat card. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "gouache-hero",
+   "aspect": "3:4",
+   "prompt": "Character portrait of a young woman ranger with auburn braided hair and freckles, wearing a dusky owl-feather cloak and a small teal amulet, confident friendly look, waist-up, misty forest behind. Style: rich painterly gouache illustration for a premium cooperative board game, bold readable shapes, saturated but harmonious colors, warm golden key light with cool blue shadows, soft edges, cozy and adventurous mood. Original fantasy world, no text, no letters, no logos, no watermark, no border or frame, single cohesive image."
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "set": "trial",
+ "model": "google/gemini-3.1-flash-image",
+ "width": 640,
+ "jobs": [
+  {
+   "id": "era-tile",
+   "aspect": "1:1",
+   "prompt": "A square map tile seen strictly top-down from directly above, like a hand-painted board game terrain tile: rooftops of a city block, a street with trolleybus wires and two boxy cars, a small square with a newspaper kiosk and a payphone booth, wet asphalt, fog pooling between buildings, one courtyard whose paving forms a faint glowing spiral sigil. No sky, no moon, no horizon. Fills the whole square edge to edge. Setting: a city in a parallel universe in the late 1970s to early 1980s. Era details: trolleybuses and trams with overhead wires, boxy sedans, rotary payphone booths, glowing CRT televisions in windows, cassette recorders, film cameras, walkie-talkies, typewriters, sodium street lamps, concrete apartment blocks next to old pre-war buildings. Something is subtly wrong: the fog never lifts, architecture bends at impossible angles, faint spiral sigils glow on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. No smartphones or modern devices. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, slightly faded retro film colors, deep teal and ink-blue shadows with sickly green and warm sodium-orange accents, soft fog, cinematic lighting. Original world, absolutely no text, no letters, no numbers, no signage lettering, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "era-creature",
+   "aspect": "3:4",
+   "prompt": "In a flooded, abandoned metro station with 1970s mosaic walls and round ceiling lamps, something enormous and only partly visible rises from the dark water: a pale mass with many slow-opening eyes and long tendrils catching the light of a flickering lamp; a small adult man in a long dark grey trench coat and flat cap stands on the platform holding a flashlight, for scale (no children). Awe and dread, not gory. Setting: a city in a parallel universe in the late 1970s to early 1980s. Era details: trolleybuses and trams with overhead wires, boxy sedans, rotary payphone booths, glowing CRT televisions in windows, cassette recorders, film cameras, walkie-talkies, typewriters, sodium street lamps, concrete apartment blocks next to old pre-war buildings. Something is subtly wrong: the fog never lifts, architecture bends at impossible angles, faint spiral sigils glow on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. No smartphones or modern devices. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, slightly faded retro film colors, deep teal and ink-blue shadows with sickly green and warm sodium-orange accents, soft fog, cinematic lighting. Original world, absolutely no text, no letters, no numbers, no signage lettering, no logos, no watermark, no border or frame, single cohesive image."
+  },
+  {
+   "id": "era-hero",
+   "aspect": "3:4",
+   "prompt": "Character portrait of an investigator in this parallel city around 1979: a woman ambulance paramedic in a period uniform jacket with reflective stripes, an old brass compass in one hand and a chunky walkie-talkie in the other, a cassette recorder on a shoulder strap, wary determined look, waist-up, foggy street with trolleybus wires and a too-large faintly green moon behind her. Setting: a city in a parallel universe in the late 1970s to early 1980s. Era details: trolleybuses and trams with overhead wires, boxy sedans, rotary payphone booths, glowing CRT televisions in windows, cassette recorders, film cameras, walkie-talkies, typewriters, sodium street lamps, concrete apartment blocks next to old pre-war buildings. Something is subtly wrong: the fog never lifts, architecture bends at impossible angles, faint spiral sigils glow on walls, and vast unseen things move beneath the river. Quiet cosmic dread and mystery, no gore. No smartphones or modern devices. Style: moody painterly gouache illustration for a premium cooperative board game, bold readable shapes, slightly faded retro film colors, deep teal and ink-blue shadows with sickly green and warm sodium-orange accents, soft fog, cinematic lighting. Original world, absolutely no text, no letters, no numbers, no signage lettering, no logos, no watermark, no border or frame, single cohesive image."
+  }
+ ]
+}
