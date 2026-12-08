@@ -109,7 +109,7 @@ function renderGame(){
  const stats=ST.map(s=>{const b=bonus(h,s)[0];return`<div class="st"><b>${h.stats[s]}</b>${b?`<sup>+${b}</sup>`:''}<div>${SS[s]}</div></div>`}).join('');
  let ctl;
  if(mine)ctl=`<button class="btn" data-a="rest">Отдохнуть +2</button>${canRetry?'<button class="btn" data-a="retry">Исследовать</button>':''}`;
- else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${G.enc&&UI.hideEnc===encKey()?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
+ else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${(G.enc&&UI.hideEnc===encKey())||(G.fight&&UI.hideFight===fightKey())?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
  const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+': выберите соседнюю клетку.':'Ходит '+h.name+': выберите соседнюю клетку.'):'Ходит '+h.name+'.';
  $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>

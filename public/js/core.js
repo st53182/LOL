@@ -5,7 +5,7 @@ const maxDay=n=>n===1?28:22;
 const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.max(Math.abs(ax-bx),Math.abs(ay-by))};
 const nbrs=i=>{const[x,y]=xy(i),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if((dx||dy)&&nx>=0&&nx<W&&ny>=0&&ny<H)r.push(at(nx,ny))}return r};
 const shuffle=(a,R=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const hpMax=h=>6+h.stats.str+h.lvl;
+const hpMax=h=>10+h.stats.str+2*h.lvl;
 // Снаряжение: бонусы дают только надетые вещи, в сумме не больше +3 к характеристике.
 const BCAP=3;
 const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);

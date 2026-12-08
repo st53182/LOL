@@ -133,3 +133,58 @@ const LOOK={sex:[['f','Женщина'],['m','Мужчина']],age:[['y','Мо�
  hc:[['black','Чёрные'],['brown','Каштановые'],['red','Рыжие'],['blond','Светлые'],['grey','Седые']],
  ex:[['glasses','Очки'],['scar','Шрам'],['freckles','Веснушки'],['beard','Борода'],['tattoo','Татуировка-спираль']]};
 const LOOKN={sex:'Пол',age:'Возраст',skin:'Кожа',hair:'Волосы',hc:'Цвет волос',ex:'Детали, до трёх'};
+// ---------- Бой на картах ----------
+// Карта: n — название, c — стоимость в выносливости, t — тип (atk атака, def защита, skl приём),
+// d — эффекты: dmg урон (hits раз), block броня, draw взять карт, en +выносливость, heal лечение,
+// weak ослабить врага (его урон −25%), vuln уязвимость врага (+50% урона по нему), bleed кровотечение, stun оглушение.
+const CARDS={
+ strike:{n:'Удар',c:1,t:'atk',d:{dmg:5}},
+ guard:{n:'Укрыться',c:1,t:'def',d:{block:5}},
+ smash:{n:'Сокрушить',c:2,t:'atk',d:{dmg:11}},
+ roar:{n:'Боевой рык',c:1,t:'skl',d:{block:3,weak:2}},
+ dash:{n:'Рывок',c:0,t:'atk',d:{dmg:3,draw:1}},
+ dodge:{n:'Уклониться',c:1,t:'def',d:{block:8}},
+ weakspot:{n:'Найти слабость',c:1,t:'skl',d:{vuln:2,draw:1}},
+ reckon:{n:'Расчёт',c:0,t:'skl',d:{en:1,draw:1}},
+ flash:{n:'Вспышка камеры',c:1,t:'skl',d:{stun:1}},
+ talk:{n:'Заговорить зубы',c:1,t:'skl',d:{weak:2,block:4}},
+ parley:{n:'Переговоры',c:1,t:'skl',d:{weak:2,vuln:1}},
+ // карты вещей
+ c_compass:{n:'Сверить курс',c:0,t:'skl',d:{draw:2},it:'compass'},
+ c_rope:{n:'Захлестнуть',c:1,t:'atk',d:{dmg:4,weak:1},it:'rope'},
+ c_fang:{n:'Ярость зверя',c:1,t:'atk',d:{dmg:8},it:'fang'},
+ c_flute:{n:'Мелодия',c:1,t:'skl',d:{heal:3},it:'flute'},
+ c_lantern:{n:'Ослепить светом',c:1,t:'atk',d:{dmg:3,vuln:1},it:'lantern'},
+ c_boots:{n:'Сменить позицию',c:0,t:'def',d:{block:4},it:'boots'},
+ c_gauntlet:{n:'Удар ледорубом',c:1,t:'atk',d:{dmg:7,bleed:2},it:'gauntlet'},
+ c_ring:{n:'Талисман удачи',c:0,t:'skl',d:{en:1},it:'ring'},
+ c_helmet:{n:'Пригнуться',c:1,t:'def',d:{block:7},it:'helmet'},
+ c_goggles:{n:'Зоркий глаз',c:0,t:'skl',d:{draw:1,vuln:1},it:'goggles'},
+ c_jacket:{n:'Плотная ткань',c:1,t:'def',d:{block:6,draw:1},it:'jacket'},
+ c_flightjacket:{n:'Кураж',c:1,t:'def',d:{block:5,en:1},it:'flightjacket'},
+ c_mirror:{n:'Чёрное отражение',c:1,t:'def',d:{block:10},it:'mirror'},
+ c_windblade:{n:'Вихрь',c:2,t:'atk',d:{dmg:5,hits:3},it:'windblade'},
+ c_owlcloak:{n:'Уйти в туман',c:1,t:'def',d:{block:12},it:'owlcloak'},
+ c_crown:{n:'Безмолвный приказ',c:1,t:'skl',d:{stun:1,weak:1},it:'crown'},
+ c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:10,block:6},it:'heart'},
+ c_feather:{n:'Падающая звезда',c:1,t:'atk',d:{dmg:6,draw:1},it:'feather'},
+ c_north:{n:'Стрелка вверх',c:0,t:'skl',d:{en:1,draw:1},it:'north'},
+ c_selfmap:{n:'Знакомая тропа',c:0,t:'def',d:{block:5},it:'selfmap'},
+ // подмога товарищей с соседних клеток
+ ally_blade:{n:'Плечо проводника',c:0,t:'atk',d:{dmg:5},ally:'blade'},
+ ally_ranger:{n:'Отвлекающий манёвр',c:0,t:'def',d:{block:4,draw:1},ally:'ranger'},
+ ally_seer:{n:'Подсказка учёного',c:0,t:'skl',d:{vuln:1,draw:1},ally:'seer'},
+ ally_bard:{n:'Ободрение',c:0,t:'skl',d:{en:1},ally:'bard'}};
+Object.values(CARDS).forEach(c=>{if(c.it)IT[c.it].card=Object.keys(CARDS).find(k=>CARDS[k]===c)});
+const ARCH_CARDS={blade:['smash','roar'],ranger:['dash','dodge'],seer:['weakspot','reckon'],bard:['flash','talk']};
+// Враги опасностей (по порядку DNG): здоровье и колода намерений.
+// Намерение: atk урон (hits раз), block броня, weak/vuln на героя, heal лечение себя.
+const FOES=[
+ {hp:36,i:[{atk:5,hits:2},{atk:10},{block:6,atk:4}]},
+ {hp:50,i:[{atk:15},{block:10,atk:3},{atk:8,block:6}]},
+ {hp:24,i:[{atk:3,hits:4},{vuln:1,atk:4}]},
+ {hp:28,i:[{weak:2,atk:3},{atk:10},{heal:6,atk:4}]},
+ {hp:40,i:[{atk:11},{atk:5,hits:2},{block:8,atk:4}]},
+ {hp:30,i:[{atk:9},{weak:1,atk:4},{atk:11}]},
+ {hp:60,i:[{block:12,atk:4},{atk:16},{atk:9,hits:2}]},
+ {hp:30,i:[{atk:4,hits:3},{vuln:2,atk:3},{atk:11}]}];

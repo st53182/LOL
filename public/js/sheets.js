@@ -9,7 +9,7 @@ function renderEnd(){const E=UI.end,win=E.res==='win',list=online()?E.heroes:E.h
  ${online()?'<button class="btn pri" data-a="endroom">В комнату</button>':'<button class="btn pri" data-a="home">К героям</button>'}</div>`}
 
 function itemRow(id,k,o){const it=IT[id];o=o||{};
- return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.fx?'; '+it.fx:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}</div>`}
+ return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${it.fx?'; '+it.fx:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}</div>`}
 function portraitSrc(h){const r=h.pt?null:roster.find(x=>x.id===h.id&&x.pt);return h.pt||(r&&r.pt)||(h.ph?'/api/portrait/'+h.ph:AP+'arch-'+h.arch+'.webp')}
 function lookHTML(h,S){const l=cleanLook(h.look)||randomLook();
  const grp=k=>`<div class="lk"><span class="sn">${LOOKN[k]}</span><div class="row">${LOOK[k].map(([v,n])=>{const on=k==='ex'?l.ex.includes(v):l[k]===v;return`<button class="chip2 ${on?'on':''}" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div></div>`;
@@ -26,8 +26,9 @@ function gearHTML(h,can,useOk){
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
  <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div>`}
-function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
+ if(S.kind==='fight')return fightHTML();
  if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
   const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
   const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
@@ -40,7 +41,7 @@ function sheetHTML(S){
   <div class="opts">${e.opts.map((o,k)=>{let ch='';if(o.s&&SN[o.s])ch=`${SN[o.s]} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc)*100)}%</b>`;const dis=!mine||(o.cost&&h.gold<o.cost);
    return`<button class="opt" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
-  ${gearHTML(h,mine,mine)}<button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+  ${gearHTML(h,mine,mine)}${deckLine(h)}<button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
@@ -55,7 +56,7 @@ function sheetHTML(S){
   <p class="small mut">Опыт ${h.xp} из ${h.lvl*10} · ${h.gold} золота · экспедиций ${h.runs}, побед ${h.wins}</p>
   ${h.pts?`<p><b>Свободных очков: ${h.pts}.</b> ${busy?'Распределить можно после экспедиции.':'Нажмите «+», чтобы усилить характеристику.'}</p>`:''}
   <div class="sgrid">${ST.map(s=>`<div class="st"><b>${h.stats[s]}</b><div>${SN[s]}</div>${h.pts&&!busy?`<button class="btn" data-a="pt" data-s="${s}" aria-label="Повысить: ${SN[s]}">+</button>`:''}</div>`).join('')}</div>
-  <h3 class="h3">Снаряжение</h3>${busy?'<p class="small mut">Герой в экспедиции: переодеться можно в игре, в свой ход.</p>':''}${gearHTML(h,!busy,false)}
+  <h3 class="h3">Снаряжение</h3>${busy?'<p class="small mut">Герой в экспедиции: переодеться можно в игре, в свой ход.</p>':''}${gearHTML(h,!busy,false)}${deckLine(h)}
   ${lookHTML(h,S)}
   <div class="acts"><button class="btn" data-a="close">Закрыть</button>${busy?'':`<button class="btn warn" data-a="del">${S.d?'Удалить навсегда?':'Удалить героя'}</button>`}</div>`}
  if(S.kind==='create'){const d=S.dr;return`<div class="tag">Новый герой</div><h2>Кто отправится в туман?</h2>
@@ -66,7 +67,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 function render(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();

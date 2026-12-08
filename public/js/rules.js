@@ -146,6 +146,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);g.maxDay=int(g.maxDay,1,99,maxDay(g.heroes.length));
  g.start=int(g.start,0,W*H-1,0);g.log=Array.isArray(g.log)?g.log.slice(0,30).map(String):[];
  if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
+ g.fight=cleanFight(g.fight);g.cells.forEach(c=>{if('ehp' in c)c.ehp=int(c.ehp,0,999,0)});
  if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
  return g}
 function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.code||'').replace(/\D/g,'').slice(0,4);r.v=int(r.v,0,1e9,0);
@@ -155,6 +156,7 @@ function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.cod
 /* ---------- ход ---------- */
 function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.phase,G.enc.e.opts.length].join('.'):''}
 function enter(i){const c=G.cells[i];
+ if(c.t==='danger'&&!c.done){startFight(i);return}
  if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
  log(act().name+': здесь уже всё исследовано.');endTurn()}
 function moveTo(i){const h=act();h.prev=h.pos;h.pos=i;revealAround(i);enter(i)}
@@ -180,7 +182,7 @@ function choose(k){
  e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,dc:o.dc,x,chips,l:o.l};
  log(h.name+' · '+e.title+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');
  commit();render()}
-function endTurn(){const n=G.heroes.length;G.enc=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
+function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
  if(G.day>G.maxDay){endGame('lose');return}
  commit();render();
  if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
