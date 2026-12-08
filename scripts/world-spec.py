@@ -211,6 +211,29 @@ SCN = {
  'beacon-0': 'a rusty radio beacon mast on the edge of the fog with a generator shed and a transmitter under canvas',
  'sec-desert': 'a bottomless ancient stone well in the desert at night, carved steps spiralling down into faint golden light',
  'sec-isles': 'a drowned lighthouse rising from the sea, its lamp room above water glowing green, waves around it',
+ # дилеммы: тяжёлый выбор, тихая драма без жестокости
+ 'dil-0': 'a cold river ford at dusk: a worried mother on a rock holding a feverish little girl wrapped in a blanket, and a short distance away a surveyor in a khaki jacket with a splinted leg sitting on a boulder, an open first-aid kit with a single glass vial between them',
+ 'dil-1': 'a calm barefoot boy of about eight in a white shirt sitting on top of a stone cairn by a trail in thick fog, his face softly blurred like a long-exposure photo, and at the edge of the fog a tall faceless figure in a tattered 1930s storm jacket waiting, its face smooth like a river stone',
+ 'dil-2': 'inside a timber-propped mine tunnel a vein of ore glowing green in the rock wall, prospectors with kerosene lamps and pickaxes staring at it, a plain unmarked wooden crate with a few red sticks beside it, thick fog creeping in from the tunnel mouth',
+ 'dil-3': 'a small stranded caravan of three exhausted prospectors among orange desert dunes under a white sun, a fallen pack camel, nearly empty canvas water bags, one of them holding out a hand-drawn map',
+ 'dil-4': 'a shimmering heat mirage above a cracked pale salt flat: a ghostly column of 1930s explorers in storm jackets walking toward a colossal stone gate that is not really there, the bearded leader turning to look back at the viewer',
+ 'dil-5': 'a wrecked boxy expedition jeep in the shadow of a desert dune, a mechanic in oil-stained overalls sitting beside a wooden crate of engine parts and airship gears, looking up pleadingly',
+ 'dil-6': 'a lighthouse on a sea cliff at night in thick fog, an old woman keeper with her hand on the unlit lamp, far below a small fishing boat lost among dark reefs, and a huge faint shape beneath the dark water',
+ 'dil-7': 'a drowned man in a decayed 1930s expedition wool sweater sitting peacefully in shallow turquoise water among rocks, pale and calm, holding a large black pearl in his cupped hands and gazing at it',
+ 'dil-8': 'an abandoned island radio room: an old valve radio receiver glowing orange, a reel-to-reel tape recorder with turning reels, headphones on the desk, a window onto foggy sea',
+ # личные истории героев
+ 'pl-blade-0': 'a hunting knife with a stacked-leather handle lying on top of a stone cairn by a mountain trail in fog, clean and freshly sharpened',
+ 'pl-blade-1': 'a night campfire of rough hunters in khaki, one grey-bearded older man looking up, a string of small brass tags hanging from his belt, rifles leaning on a log',
+ 'pl-blade-2': 'a tall faceless man in a worn hunter jacket standing at the edge of fog, his face smooth like a river stone, holding out a small smooth pebble on his open palm',
+ 'pl-ranger-0': 'a field radio in a tent at night, headphones and a glowing dial, a pilot logbook and an old family photo of a pilot beside a cargo plane',
+ 'pl-ranger-1': 'the wreck of a 1960s twin-engine cargo plane overgrown with moss on a mountain slope, open wooden crates holding brass cylinders, a leather logbook on the pilot seat',
+ 'pl-ranger-2': 'a pilot alone at a field radio at dawn holding a leather logbook, choosing, a seaplane on a lake outside the tent',
+ 'pl-seer-0': 'charcoal formulas, diagrams and calculations written on the wall of ancient cyclopean ruins, a scientist with glasses holding a lamp up to them',
+ 'pl-seer-1': 'a long handwritten list in charcoal on a ruined stone wall at night, a lantern on the ground, a stick of charcoal left on the ledge',
+ 'pl-seer-2': 'a faceless figure wearing round glasses with one cracked lens, standing in ancient ruins and holding out a piece of charcoal, its face smooth like a river stone',
+ 'pl-bard-0': 'a reporter in a tent developing film, hanging photo prints showing a camp at night with tall faceless silhouettes standing in a ring around it facing outward',
+ 'pl-bard-1': 'a typewriter on a camp table with a blank folded paper slip pinned beside it (no writing visible), two stacks of manuscript pages, a film camera and a kerosene lamp',
+ 'pl-bard-2': 'a reporter speaking into a field radio microphone at night, holding a thick folder of typed pages, distant campfires burning on dark hills',
 }
 for k, d in SCN.items():
     add(k, '16:9' if k.startswith('travel') else '4:3', f'Scene illustration: {d}.', 960 if k.startswith('travel') else 720)
