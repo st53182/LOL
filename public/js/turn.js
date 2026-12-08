@@ -17,7 +17,7 @@ function rollTev(){let i;do{i=Math.floor(Math.random()*TEV.length)}while(TEV.len
  return e}
 // туман возвращается на открытые, но не исследованные клетки вдали от героев
 function fogBack(n){const keep=new Set(['start','gate','camp','qg','qs']);
- const list=shuffle(G.cells.map((c,i)=>c.rev&&!c.done&&!keep.has(c.t)&&!G.heroes.some(h=>dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0)).slice(0,n);
+ const list=shuffle(G.cells.map((c,i)=>c.rev&&!c.done&&!keep.has(c.t)&&!G.heroes.some(h=>here(h)&&dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0)).slice(0,n);
  list.forEach(i=>G.cells[i].rev=false);return list.length}
 function tevApply(e,T,r){const list=e.who<0?G.heroes:[G.heroes[e.who]||act()];r=r?{...r}:{};const ini=r.ini||0;delete r.ini;
  for(const h of list){const ch=apply(h,r);if(h.hp<1)h.hp=1;
@@ -49,8 +49,8 @@ function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
 // полоска трёх шагов хода в нижней панели
 function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='done'?3:2;
  return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
-function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
-const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
+function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='airship'||c.t==='sub')return'К машине';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
+const canExplore=c=>c.t==='airship'||c.t==='sub'||c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
  if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
  if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';
@@ -72,15 +72,16 @@ function obsEnc(){const g=G.gr,leave={l:'Уйти',leave:1};
  const opts=shuffle([{l:seq(g.sol),ans:true,gkey:1,win,fail},...wrong.map(a=>({l:seq(a),ans:false,gtry:1,fd:0,win,fail}))],R);
  opts.push({l:'Вглядеться в звёздную карту',s:'mind',sk:'lore',dc:7,hint:1},leave);
  return{tag:'Загадка Спящего',col:TY.obs[2],title:'Заброшенная обсерватория',
-  text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, знаки нужно вложить в верном порядке. Знаки спрятаны в разных местах долины. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),opts}}
-function beaconEnc(i){const here=G.heroes.filter(x=>x.pos===i),gold=here.reduce((s,x)=>s+x.gold,0),all=G.heroes.length;
- const lock=here.length<all?'нужен весь отряд: '+here.length+' из '+all:gold<6?'нужно 6 золота на всех, есть '+gold:'';
+  text:'Под провалившимся куполом — три пустых гнезда и шесть каменных знаков: '+GSYM.join(', ')+'. Чтобы получить Ключ Спящего, знаки нужно вложить в верном порядке. Знаки спрятаны в разных землях: в долине, в пустыне и на островах. '+(known.length?'Вы знаете: '+known.join(', ')+'.':'Вы пока не нашли ни одного.'),opts}}
+function beaconEnc(i){const here2=G.heroes.filter(x=>here(x)&&x.pos===i),gold=here2.reduce((s,x)=>s+x.gold,0),all=G.heroes.length;
+ const lock=here2.length<all?'нужен весь отряд: '+here2.length+' из '+all:gold<6?'нужно 6 золота на всех, есть '+gold:'';
  return{tag:'Другой путь домой',col:TY.beacon[2],title:'Радиомаяк на краю тумана',
-  text:'Ржавая мачта радиомаяка, будка с генератором и передатчик под брезентом. Если починить передатчик, по пеленгу прилетит гидроплан. Для этого нужен весь отряд у маяка ('+here.length+' из '+all+') и 6 золота на горючее (у вас вместе '+gold+'). Врата так и останутся закрытыми, зато все вернутся домой.',
+  text:'Ржавая мачта радиомаяка, будка с генератором и передатчик под брезентом. Если починить передатчик, по пеленгу прилетит гидроплан. Для этого нужен весь отряд у маяка ('+here2.length+' из '+all+') и 6 золота на горючее (у вас вместе '+gold+'). Врата так и останутся закрытыми, зато все вернутся домой.',
   opts:[{l:'Починить передатчик и вызвать гидроплан',s:'mind',sk:'mech',dc:7,beacon:1,fd:0,lock,win:{x:'Сквозь треск пробивается голос пилота: «Вижу ваш сигнал, иду на снижение». Через час гидроплан садится на озеро у маяка.',r:{}},fail:{x:'Искра, дым — лампа передатчика сгорела. Можно попробовать снова.',r:{hp:-1}}},{l:'Уйти',leave:1}]}}
 function routesHTML(){const g=G.gr,key=G.heroes.find(hasKey),beacon=G.cells.findIndex(c=>c.t==='beacon');
  const found=g?g.f.filter(Boolean).length:0;
  return`<h3 class="h3">Пути домой</h3><div class="items">
+ <div class="item"><div><b>Земли</b><div class="small mut">Дирижабль: ${G.veh&&G.veh.airship?G.veh.airship.hp+' из '+G.veh.airship.max:'—'} · подлодка: ${G.veh&&G.veh.sub?G.veh.sub.hp+' из '+G.veh.sub.max:'—'}. Дирижабль везёт в Пустыню Шёпота, подлодка — к Туманным островам. Ремонт: «${esc(needText(VEH.airship.need))}» и «${esc(needText(VEH.sub.need))}» + золото. Аккумуляторы для подлодки добывают в пустыне. Знаки Спящего разбросаны по трём землям.</div></div></div>
  <div class="item"><div><b>Врата и Страж</b><div class="small mut">Три печати из заданий (сейчас ${G.seals}), у Врат — бой со Стражем Спящего Колосса.</div></div></div>
  <div class="item"><div><b>Ключ Спящего</b><div class="small mut">${!g?'Загадки в этой экспедиции нет.':g.done?'Ключ у героя '+esc(key?key.name:'отряда')+': Врата откроются с одной печатью, а Песнь Ключа может усыпить Стража без боя.':'Найдите три знака на карте (найдено '+found+' из 3) и сложите их в Обсерватории.'}</div>
   ${g?`<div class="chips">${g.sol.map((s,j)=>`<span class="chip ${g.f[j]?'s':''}">${ORD[j]}: ${g.f[j]?GSYM[s]:'?'}</span>`).join('')}</div>`:''}</div></div>
@@ -89,12 +90,12 @@ function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return
  return`<div class="gfn"><svg><use href="#i-eye"/></svg><span>Здесь вы нашли знак Спящего: <b>${ORD[c.gf]} — «${esc(GSYM[G.gr.sol[c.gf]])}»</b>. Его место — в Обсерватории.</span></div>`+tipHTML('sign')}
 
 /* ---------- просмотр клетки: что там, без подробностей ---------- */
-const PEEK_T={dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
+const PEEK_T={airship:'Дирижабль: можно починить и улететь в Пустыню Шёпота.',sub:'Подводная лодка: можно починить и уплыть к Туманным островам.',dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
  danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
  obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',trade:'Фактория старателей: купить и продать вещи и ингредиенты.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
 function regionName(i){const s=STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
 function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
- const who=G.heroes.filter(x=>x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
+ const who=G.heroes.filter(x=>here(x)&&x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
  else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из 3.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
   if(c.t==='qg'||c.t==='qs'){const T2=QX(c.q);txt=(c.t==='qg'?'Заказчик задания':'Место задания')+' «'+T2.n+'», буква '+QL[c.q]+'.'+(c.t==='qs'&&G.quests[c.q].step<0?' Сначала возьмите задание у заказчика.':'')}
@@ -127,7 +128,7 @@ function totemEnc(i){const c=G.cells[i],T=TITLES[c.tk],h=act();
   text:T.x+' Тот, кто пройдёт обряд, станет: «'+T.n+'». Это навсегда: новая карта «'+CARDS[T.card].n+'», умение «'+T.act+'» ('+T.actd+') и дар: '+T.pas+' Подношение: '+needText(T.need)+'. Посвящение у героя может быть только одно.',
   opts:[{l:'Пройти обряд',s:T.s,sk:T.sk,dc:T.dc,rite:c.tk,wd:0,fd:0,lock,win:{x:'Тотем принимает подношение. Мир на миг становится чётким, как в первый день творения, — и вы уже не тот, кем были.',r:{xp:3}},fail:{x:'Обряд сорвался: в глазах темнеет, подношение уцелело. Можно попробовать снова.',r:{hp:-2}}},{l:'Уйти',leave:1}]}}
 function titleAct(){const h=act(),T=h.title&&TITLES[h.title];if(!T)return;let msg='';
- if(h.title==='priest'){G.heroes.forEach(x=>{if(dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+3)});msg='проводит обряд исцеления: +3 здоровья всем рядом'}
+ if(h.title==='priest'){G.heroes.forEach(x=>{if(here(x)&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+3)});msg='проводит обряд исцеления: +3 здоровья всем рядом'}
  else if(h.title==='hunter'){const out=[];apply(h,{ing:'any2'});msg='выслеживает добычу и находит 2 ингредиента'}
  else if(h.title==='storm'){let n=0;G.cells.forEach((c,i)=>{if(!c.rev&&dist(i,h.pos)<=2){c.rev=true;n++}});msg='разгоняет туман: открыто клеток — '+n}
  log(h.name+' '+msg+'.');toast(T.act+': '+msg);actDone()}
@@ -161,7 +162,7 @@ function quietEnc(i,dorm){const c=G.cells[i],w=c.wk;
  return{tag:'Тихое место · '+num(i),col:TY.none[2],title:'Место '+num(i),text:'Ветер, трава и камни. Ничего особенного — разве что можно пополнить запасы.',opts:[{l:'Осмотреться',win:{x:'Вы обходите место кругом.',r:Math.random()<.5?{ing:'any'}:{xp:1}}},{l:'Уйти',leave:1}]}}
 
 /* ---------- передача вещей товарищам ---------- */
-const nearMates=h=>G?G.heroes.filter(x=>x!==h&&dist(x.pos,h.pos)<=1):[];
+const nearMates=h=>G?G.heroes.filter(x=>x!==h&&here(x)&&dist(x.pos,h.pos)<=1):[];
 function giveHTML(h,S){const k=S.give;if(k==null||!h.inv[k])return'';const id=h.inv[k],it=IT[id];
  return`<div class="givep"><b>Кому передать «${esc(it.n)}»${it.ing?' (1 шт.)':''}?</b><div class="ctl2">${nearMates(h).map(x=>{const dup=uniqueIt(id)&&owned(x,id);return`<button class="btn" data-a="giveto" data-h="${esc(x.id)}" ${dup?'disabled':''}>${esc(x.name)}${dup?' — уже есть':x.pos===h.pos?'':' · рядом'}</button>`}).join('')}<button class="btn ghost" data-a="givex">Отмена</button></div></div>`}
 function giveItem(k,hid){const h=act(),x=G.heroes.find(y=>y.id===hid),id=h.inv[k];if(!x||!id||!nearMates(h).includes(x)||(uniqueIt(id)&&owned(x,id)))return;

@@ -45,7 +45,7 @@ const IT={
  shell:{n:'Поющая раковина',sl:'off',b:{cha:2},r:1,cls:'bard',cb:{cha:1},card:'c_song',en:'a spiral sea shell that hums softly'},
  bonemask:{n:'Маска из кости',sl:'head',b:{str:1,cha:1},r:1,card:'c_mask',en:'a pale mask carved from an unknown bone'},
  // ингредиенты: складываются, из них по рецептам делают вещи, их приносят в жертву тотемам
- g_moss:{n:'Туманный мох',ing:1},g_resin:{n:'Янтарная смола',ing:1},g_bone:{n:'Кость зверя',ing:1},g_iron:{n:'Метеоритное железо',ing:1},g_spore:{n:'Светящиеся споры',ing:1},g_glass:{n:'Звёздная пыль',ing:1},
+ g_moss:{n:'Туманный мох',ing:1},g_resin:{n:'Янтарная смола',ing:1},g_bone:{n:'Кость зверя',ing:1},g_iron:{n:'Метеоритное железо',ing:1},g_spore:{n:'Светящиеся споры',ing:1},g_glass:{n:'Звёздная пыль',ing:1},g_battery:{n:'Аккумулятор пустыни',ing:1},
  // вещи по рецептам
  meteor:{n:'Клинок метеоритного железа',sl:'hand',b:{str:2,agi:1,card:'c_meteor'},r:1,craft:1,en:'a heavy blade forged from dark pitted meteoric iron'},
  sporelamp:{n:'Фонарь светящихся спор',sl:'off',b:{mind:2,cha:1,card:'c_spore'},r:1,craft:1,en:'a glass lantern full of softly glowing green spores'},
@@ -55,6 +55,8 @@ const IT={
  windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,cls:'blade',cb:{str:1},en:'a machete of dark sky-metal with faint silver veins'},
  owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,cls:'ranger',cb:{agi:1},en:'a hooded half-transparent cloak woven from grey mist'},
  crown:{n:'Каменный обруч со спиралями',sl:'head',b:{cha:2},r:1,cls:'bard',cb:{cha:1},en:'a thin stone circlet carved with faintly glowing spirals'},
+ mirage:{n:'Флакон миража',sl:'neck',b:{agi:2,cha:1},r:1,sup:1,cls:'ranger',cb:{agi:1},d:'Реликвия Пустыни Шёпота.',en:'a small glass flask with a shimmering desert mirage swirling inside',card:'c_mirage'},
+ pearl:{n:'Чёрная жемчужина',sl:'off',b:{mind:2,cha:1},r:1,sup:1,cls:'seer',cb:{mind:1},d:'Реликвия Туманных островов.',en:'a large black pearl glowing faintly in an open palm',card:'c_pearl'},
  sleeperkey:{n:'Ключ Спящего',sl:'neck',b:{mind:1,cha:1,str:1},r:1,sup:1,d:'Сверхартефакт. Открывает Врата с одной печатью, усыпляет Стража.',en:'a heavy key of dark stone on a cord, its bow shaped like a glowing eye'},
  heart:{n:'Сердце Колосса',sl:'neck',b:{str:1,mind:1},r:1,en:'a heart-shaped stone glowing like embers on a chain'},
  feather:{n:'Перо падающей звезды',sl:'head',b:{agi:1,cha:1},r:1,en:'a glowing iridescent star feather tucked in the hair'},
@@ -71,7 +73,7 @@ const TITLES={
  hunter:{n:'Охотник духов',tot:'Тотем Зверя',x:'Огромный череп неизвестного зверя на шесте. Под ним — кострище и кости, сложенные кругом.',need:{g_bone:2},s:'str',sk:'surv',dc:7,card:'spirit_hunt',act:'Выследить добычу',actd:'найти 2 ингредиента в округе',pas:'После боя можно взять на одну находку больше.'},
  storm:{n:'Заклинатель бури',tot:'Тотем Бури',x:'Железная мачта, оплавленная молниями. Воздух вокруг пахнет грозой, волосы встают дыбом.',need:{g_iron:1,g_glass:1},s:'cha',sk:'nav',dc:7,card:'storm_call',act:'Разогнать туман',actd:'туман рассеивается на 2 клетки вокруг',pas:'+1 к выносливости.'}};
 const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'}];
-const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],totem:['Тотем','i-totem','#e0a46a'],none:['Тихое место','i-mark','#8fa3ad'],trade:['Фактория','i-trade','#ffd36b'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
+const TY={dialog:['Встреча','i-dialog','#3ad0c0'],riddle:['Загадка','i-riddle','#f2c14e'],dig:['Раскопка','i-dig','#e8c89a'],art:['Находка','i-art','#c9a8ff'],danger:['Опасность','i-danger','#ff7a5a'],event:['Событие','i-event','#ffffff'],camp:['Метеостанция','i-camp','#ffb36b'],start:['Базовый лагерь','i-start','#ffffff'],gate:['Врата Спящего Колосса','i-gate','#f2c14e'],totem:['Тотем','i-totem','#e0a46a'],none:['Тихое место','i-mark','#8fa3ad'],trade:['Фактория','i-trade','#ffd36b'],airship:['Дирижабль','i-airship','#9be3ff'],sub:['Подлодка','i-sub','#9be3ff'],obs:['Обсерватория','i-eye','#9be3ff'],beacon:['Радиомаяк','i-beacon','#ff9a3a'],qg:['Задание','i-quest','#f2c14e'],qs:['Место задания','i-mark','#f2c14e']};
 const O=(l,s,dc,wx,wr,fx,fr,cost)=>({l,s,dc,win:{x:wx,r:wr||{}},fail:{x:fx||'',r:fr||{}},cost:cost||0});
 const DLG=[
  {t:'Смотритель сухопутного маяка',x:'Посреди луга стоит маяк, до ближайшей воды — день пути. Старик-смотритель просит рассказать, какие сегодня звёзды: свои он перестал узнавать.',o:[
@@ -245,6 +247,8 @@ const CARDS={
  rite_mist:{n:'Обряд тумана',c:1,t:'skl',d:{heal:3,regen:2,weak:1},title:'priest'},
  spirit_hunt:{n:'Охота духов',c:1,t:'atk',d:{dmg:7,bleed:2,fury:1},title:'hunter'},
  storm_call:{n:'Зов бури',c:2,t:'atk',d:{dmg:4,hits:2,stun:1},title:'storm'},
+ c_mirage:{n:'Мираж',c:1,t:'def',d:{block:9,weak:2},it:'mirage'},
+ c_pearl:{n:'Глубинный свет',c:1,t:'skl',d:{vuln:2,heal:3,en:1},it:'pearl'},
  c_key:{n:'Песнь Ключа',c:1,t:'skl',d:{stun:1,weak:2,vuln:2,draw:1},it:'sleeperkey'},
  c_heart:{n:'Пульс Колосса',c:2,t:'atk',d:{dmg:9,block:6,fury:1},it:'heart'},
  c_feather:{n:'Падающая звезда',c:1,t:'atk',d:{dmg:6,draw:1},it:'feather'},

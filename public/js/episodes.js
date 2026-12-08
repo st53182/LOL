@@ -163,7 +163,7 @@ function autoEp(t,k){const key=t+'-'+k;if(AUTO[key])return AUTO[key];const n={},
 /* ---------- побочные задания: прячутся под событиями, проходятся разными путями ---------- */
 // Заказчик стоит на клетке-событии (sr:'g'), цель — спящая клетка (sr:'t'), оживает, когда задание взято (слово sqN_t).
 // Вариант fight:k — бой с врагом FOES[k]; wkw — кодовые слова за победу; fr — награда за победу.
-const SQ=[{n:'Касса экспедиции',g:'dlg-2',t:'dng-4'},{n:'Долг шулера',g:'dlg-8',t:'dlg-3'},{n:'Последний рейс «Альбатроса»',g:'dlg-9',t:'dlg-6'}];
+const SQ=[{n:'Касса экспедиции',g:'dlg-2',t:'dng-4',land:'valley'},{n:'Долг шулера',g:'dlg-8',t:'dlg-3',land:'desert'},{n:'Последний рейс «Альбатроса»',g:'dlg-9',t:'dlg-6',land:'isles'}];
 Object.assign(KW,{sq0_t:'ПОИСКИ РАДИСТА',sq0_truth:'ТАЙНА КАССЫ',sq0_box:'ЯЩИК С КАССОЙ',sq0_back:'РАДИСТ ВЕРНЁТСЯ',sq0_let:'РАДИСТ ОТПУЩЕН',
  sq1_t:'ДОЛГ БРУНО',sq1_cheat:'КРАПЛЁНЫЕ КОСТИ',sq1_paid:'ДЕНЬГИ БРУНО',sq1_bruno:'БРУНО НА ВАШЕЙ СТОРОНЕ',
  sq2_t:'КООРДИНАТЫ «АЛЬБАТРОСА»',sq2_log:'БОРТЖУРНАЛ 1931',sq2_rest:'ПИЛОТ УПОКОЕН'});
@@ -239,8 +239,8 @@ Object.assign(EP,{
   b:{x:'Мертвец склоняет голову и рассыпается прахом. Бортжурнал лежит на сиденье.',r:{xp:3},kw:['sq2_rest','sq2_log'],done:1},
   c:{x:'Журнал у вас. Пилот провожает вас пустыми глазницами.',r:{xp:2},kw:['sq2_log'],done:1},
   f:{x:'Мертвец рывком выбирается из кабины!',opts:[ATK(13,'Сразиться',{xp:2},['sq2_rest','sq2_log']),{l:'Бежать',leave:1}]}}}});
-function sqJournal(){return SQ.map((q,n)=>{const gi=G.cells.findIndex(c=>c.sq===n&&c.sr==='g'),ti=G.cells.findIndex(c=>c.sq===n&&c.sr==='t');if(gi<0||!hasKw('sq'+n+'_t'))return'';
- const g=G.cells[gi],t=ti>=0?G.cells[ti]:null,st=g.done?'завершено':t&&t.done?'вернуться к заказчику (место '+num(gi)+')':'цель: место '+(ti>=0?num(ti):'?');
+function sqJournal(){return SQ.map((q,n)=>{const G0=findCell(c=>c.sq===n&&c.sr==='g')[0],T0=findCell(c=>c.sq===n&&c.sr==='t')[0];if(!G0||!hasKw('sq'+n+'_t'))return'';
+ const g=G0.c,t=T0&&T0.c,st=g.done?'завершено':t&&t.done?'вернуться к заказчику: '+mapName(G0.map)+', место '+g.n:'цель: '+(T0?mapName(T0.map)+', место '+t.n:'?');
  return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
 const epDef=key=>{if(EP[key])return EP[key];const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
 const epKey=c=>{if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};

@@ -27,7 +27,7 @@ function genMap(seed){
  const obs=pick([i=>normal(i)&&xy(i)[1]>=2&&xy(i)[1]<=5&&dist(i,start)>=3,i=>normal(i)]);Object.assign(cells[obs],{t:'obs',k:0,rev:true});
  const beacon=pick([i=>normal(i)&&xy(i)[1]<=1&&dist(i,gate)>=3,i=>normal(i)&&xy(i)[1]<=2&&dist(i,gate)>=2,i=>normal(i)]);Object.assign(cells[beacon],{t:'beacon',k:0,rev:true});
  const fr=[],gfT=['dialog','riddle','dig','art','event'];
- for(let j=0;j<3;j++){const g=pick([i=>gfT.includes(cells[i].t)&&cells[i].gf==null&&dist(i,obs)>=2&&fr.every(q=>dist(q,i)>=3),i=>gfT.includes(cells[i].t)&&cells[i].gf==null]);if(g!=null){cells[g].gf=j;fr.push(g)}}
+ for(let j=0;j<1;j++){const g=pick([i=>gfT.includes(cells[i].t)&&cells[i].gf==null&&dist(i,obs)>=2&&fr.every(q=>dist(q,i)>=3),i=>gfT.includes(cells[i].t)&&cells[i].gf==null]);if(g!=null){cells[g].gf=j;fr.push(g)}}
  shuffle(Object.keys(TITLES),R).slice(0,2).forEach((k,n)=>{const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&dist(i,obs)>=2,i=>normal(i)&&cells[i].gf==null]);if(t!=null)Object.assign(cells[t],{t:'totem',k:n,tk:k})});
  // фактория старателей: торговля вещами и ингредиентами
  {const gearC=COMMON.filter(x=>IT[x].sl);for(let j=0;j<2;j++){const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&cells.every((c,q)=>c.t!=='trade'||dist(q,i)>=3),i=>normal(i)&&cells[i].gf==null]);
@@ -36,13 +36,14 @@ function genMap(seed){
  const plain=i=>['dialog','riddle','dig','art','event','danger'].includes(cells[i].t)&&cells[i].gf==null&&cells[i].sq==null;
  // побочные задания: заказчик выглядит как событие, цель спит до взятия задания
  SQ.forEach((q,n)=>{const g=pick([i=>plain(i)&&!cells[i].wk&&cells[i].t!=='danger'&&dist(i,start)>=2,i=>plain(i)&&!cells[i].wk]);if(g==null)return;Object.assign(cells[g],{t:'event',k:cells[g].k%EVT.length,sq:n,sr:'g'});
-  const t=pick([i=>plain(i)&&!cells[i].wk&&dist(i,g)>=3,i=>plain(i)&&!cells[i].wk]);if(t!=null)Object.assign(cells[t],{t:'event',k:cells[t].k%EVT.length,sq:n,sr:'t',wk:{c:'kwid',v:'sq'+n+'_t'}})});
+  if(q.land!=='valley')return;const t=pick([i=>plain(i)&&!cells[i].wk&&dist(i,g)>=3,i=>plain(i)&&!cells[i].wk]);if(t!=null)Object.assign(cells[t],{t:'event',k:cells[t].k%EVT.length,sq:n,sr:'t',wk:{c:'kwid',v:'sq'+n+'_t'}})});
  for(let j=0;j<6;j++){const e=pick([plain]);if(e!=null)Object.assign(cells[e],{t:'none',k:0})}
  const WK=[{c:'day',v:5},{c:'day',v:9},{c:'seal',v:1},{c:'sign',v:1},{c:'title',v:1},{c:'kw',v:1}];
  shuffle(WK,R).slice(0,5).forEach(w=>{const d=pick([i=>plain(i)&&!cells[i].wk]);if(d!=null)cells[d].wk={...w}});
  const nums=shuffle(Array.from({length:89},(_,q)=>q+11),R);cells.forEach((c,q)=>c.n=nums[q]);
  const sol=shuffle(GSYM.map((_,i)=>i),R).slice(0,3);
- return{cells,start,gate,quests,gr:{sol,f:[0,0,0],done:0,tries:0}};
+ const vc={};for(const v of ['airship','sub']){const t=pick([i=>plain(i)&&!cells[i].wk&&cells[i].t!=='danger'&&dist(i,start)>=2&&dist(i,start)<=4,i=>plain(i)&&!cells[i].wk]);if(t!=null){Object.assign(cells[t],{t:v,k:0,rev:true,done:false});vc[v]=t}}
+ return{cells,start,gate,quests,vc,gr:{sol,f:[0,0,0],done:0,tries:0}};
 }
 function revealAround(i){G.cells[i].rev=true;nbrs(i).forEach(n=>G.cells[n].rev=true)}
 function revealRandom(n){const f=shuffle(G.cells.map((c,i)=>c.rev?-1:i).filter(i=>i>=0)).slice(0,n);f.forEach(i=>G.cells[i].rev=true);return f.length}
@@ -51,7 +52,9 @@ function makeGame(list){
  const heroes=list.map(({hero,pid})=>{const h=JSON.parse(JSON.stringify(hero));normHero(h);if(pid)h.pid=pid;
   if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
   h.pos=h.prev=m.start;h.hp=hpMax(h);h.ini=iniMax(h);h.sta=staMax(h);h.gain={xp:0,gold:0,items:[]};return h});
- G={seed,day:1,turn:0,maxDay:maxDay(heroes.length),heroes,...m,seals:0,log:[],enc:null,fin:null};
+ G={seed,day:1,turn:0,maxDay:maxDay(heroes.length),heroes,...m,seals:0,log:[],enc:null,fin:null,cur:'valley'};delete G.vc;heroes.forEach(h=>h.map='valley');
+ G.maps={desert:genSub(seed,'desert'),isles:genSub(seed,'isles')};
+ G.veh={airship:{hp:0,max:3,at:{valley:m.vc.airship,desert:G.maps.desert.start}},sub:{hp:0,max:3,at:{valley:m.vc.sub,isles:G.maps.isles.start}}};
  revealAround(m.start);startTurn();
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
  log('Экспедиция начинается. Путей домой три: печати и Врата, Ключ Спящего из Обсерватории или Радиомаяк.');
@@ -101,9 +104,9 @@ function rawEnc(i){
  case 'dialog':{const d=DLG[c.k];return{tag:'Встреча',col:TY.dialog[2],title:d.t,text:d.x,opts:[...d.o.map(o=>({...o})),leave]}}
  case 'riddle':{const r=RID[c.k];const ans=shuffle(r.a.map((a,j)=>({l:a,ans:j===0,win:{x:'Верно! В стене открывается тайник.',r:{xp:3,item:Math.random()<.3?'r':'c'}},fail:{x:'Неверно. Камень недовольно скрежещет и осыпает вас крошкой. Правильный ответ: '+r.a[0]+'.',r:{hp:-1}}})));
   return{tag:'Загадка',col:TY.riddle[2],title:ASK[c.k%ASK.length],text:'«'+r.q+'»',opts:[...ans,{l:'Подумать подольше',s:'mind',dc:6,hint:1}]}}
- case 'dig':{const d=DIG[c.k];const w=x=>({x:'Вы бережно извлекаете находку.',r:{xp:2,item:Math.random()<x?'r':'c',ing:'any'}}),f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2}};
+ case 'dig':{const d=DIG[c.k];const w=x=>({x:'Вы бережно извлекаете находку.',r:{xp:2,item:Math.random()<x?'r':'c',ing:c.bat?'g_battery':'any'}}),f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2}};
   return{tag:'Раскопка',col:TY.dig[2],title:d.t,text:d.x,opts:[{l:'Копать вглубь',s:'str',dc:7,win:w(.25),fail:f},{l:'Изучить слои и знаки',s:'mind',dc:7,win:w(.25),fail:f},{l:'Разбирать по камешку — шанс на артефакт',s:'agi',dc:8,win:w(.6),fail:f},leave]}}
- case 'art':{const a=ART[c.k];return{tag:'Артефакт',col:TY.art[2],title:a.t,text:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
+ case 'art':{const a=ART[c.k];return{tag:c.relic?'Реликвия · '+mapName(G.cur):'Артефакт',col:TY.art[2],title:c.relic?IT[c.relic].n:a.t,text:c.relic?'Здесь хранится реликвия этой земли — то, что не найти больше нигде. '+a.x:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:c.relic||'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
  case 'event':{const e=EVT[c.k%EVT.length];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
  case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4,ini:1,sta:1}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
@@ -116,6 +119,7 @@ function rawEnc(i){
  case 'obs':return obsEnc();
  case 'totem':return totemEnc(i);
  case 'none':return quietEnc(i,0);
+ case 'airship':case 'sub':return vehEnc(i);
  case 'trade':return{tag:'Фактория',col:TY.trade[2],title:'Фактория старателей',text:'Бревенчатые склады, причал для лодок и лавка, где пахнет керосином и кофе. Старатели скупают находки и продают снаряжение. Ассортимент у каждой фактории свой.',opts:[{l:'Торговать',shop:1},{l:'Уйти',leave:1}]};
  case 'beacon':return beaconEnc(i);
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
@@ -127,7 +131,7 @@ function rawEnc(i){
   return{tag:q.step<0?'Тайна':'Задание · '+T.n,col:T.c,title:q.step<0?'Странное место':T.st[c.s].t,text:q.step<0?'Здесь явно что-то важное, но непонятно, что искать. Кто-то в этих краях знает об этом месте больше.':'Сначала нужно разобраться с другим местом этого задания: '+T.st[q.step].t+'.',opts:[{l:'Идти дальше',leave:1}]}}}
 }
 /* ---------- летописец ---------- */
-const STORY=()=>{const s=online()?NET.room&&NET.room.story:G&&G.story;return s&&G&&s.seed===G.seed?s:null};
+const STORY=()=>{const s=online()?NET.room&&NET.room.story:G&&G.story;return s&&G&&s.seed===G.seed&&(G.cur||'valley')==='valley'?s:null};
 function encFor(i,raw){const e=baseEnc(i);if(raw)return e;const s=STORY(),sc=s&&s.cells&&s.cells[i],se=s&&s.eps&&s.eps[i];if(se&&se.t)e.title=se.t;
  if(sc&&['dialog','dig','art','danger','event'].includes(G.cells[i].t)){if(sc.title)e.title=sc.title;if(sc.text)e.text=sc.text;
   let k=0;e.opts.forEach(o=>{if(o.leave||o.retreat||o.hint||o.special)return;const so=sc.options&&sc.options[k++];if(!so)return;if(so.label)o.l=so.label;if(so.win)o.win={...o.win,x:so.win};if(so.fail&&o.fail)o.fail={...o.fail,x:so.fail}})}
@@ -204,7 +208,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
  else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
- g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=!WKN[w.c]?undefined:w.c==='kwid'?(KW[w.v]?{c:'kwid',v:w.v}:undefined):{c:w.c,v:int(w.v,0,99,1)};if(!c.wk)delete c.wk}if(c.sq!=null&&SQ[c.sq]&&(c.sr==='g'||c.sr==='t'))c.sq=int(c.sq,0,SQ.length-1,0);else{delete c.sq;delete c.sr}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk;if(c.t==='trade')c.stock=(Array.isArray(c.stock)?c.stock:[]).filter(x=>IT[x]).slice(0,8);else delete c.stock});
+ const cleanCells=cs=>{cs.forEach(c=>{if(!TY[c.t])c.t='event';c.tr=int(c.tr,0,TER.length-1,0);c.k=int(c.k,0,99,0);if(c.relic&&!IT[c.relic])delete c.relic;c.bat=c.bat?1:0});cs.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=!WKN[w.c]?undefined:w.c==='kwid'?(KW[w.v]?{c:'kwid',v:w.v}:undefined):{c:w.c,v:int(w.v,0,99,1)};if(!c.wk)delete c.wk}if(c.sq!=null&&SQ[c.sq]&&(c.sr==='g'||c.sr==='t'))c.sq=int(c.sq,0,SQ.length-1,0);else{delete c.sq;delete c.sr}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk;if(c.t==='trade')c.stock=(Array.isArray(c.stock)?c.stock:[]).filter(x=>IT[x]).slice(0,8);else delete c.stock})};cleanCells(g.cells);cleanWorld(g,cleanCells);
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit'].includes(g.over))delete g.over;
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
@@ -232,6 +236,7 @@ function choose(k){
  if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
  if(o.leave){G.enc=null;G.ph.s='act';commit();render();return}
  if(o.shop){UI.sheet={kind:'shop',cell:S.cell};render();return}
+ if(o.travel){if(o.lock)return;vehTravel(S.cell,o.travel);return}
  if(o.boss){log(h.name+' вкладывает печати во Врата. Пробуждается Страж!');startFight(S.cell,BOSS);return}
  if(o.lock)return;
  if(o.retreat){h.pos=h.prev;log(h.name+' отступает.');actDone();return}
@@ -251,8 +256,9 @@ function choose(k){
   else x+=' Следующая цель: '+T.st[q.step].t+'.'}
  else if(ok&&o.final)G.over='win';
  else if(ok&&o.rite){const T=TITLES[o.rite];for(const[k,n]of Object.entries(T.need))for(let q=0;q<n;q++){const j=h.inv.indexOf(k);if(j>=0)h.inv.splice(j,1)}h.title=o.rite;if(o.rite==='storm')h.sta=staMax(h);chips.push({t:'Посвящение: '+T.n,c:'s'},{t:'Новая карта: '+CARDS[T.card].n,c:'s'});log(h.name+' проходит обряд и становится: '+T.n+'.')}
+ else if(ok&&o.repair){if(o.lock)return;vehRepair(h,o.repair)}
  else if(ok&&o.gkey){G.gr.done=1;c.done=true;log(h.name+' разгадывает загадку Спящего и получает Ключ!')}
- else if(ok&&o.beacon){let need=6;for(const x of [h,...G.heroes.filter(y=>y!==h&&y.pos===S.cell)]){const g=Math.min(need,x.gold);x.gold-=g;x.gain.gold-=g;need-=g}G.over='escape';log('Гидроплан летит за отрядом!')}
+ else if(ok&&o.beacon){let need=6;for(const x of [h,...G.heroes.filter(y=>y!==h&&here(y)&&y.pos===S.cell)]){const g=Math.min(need,x.gold);x.gold-=g;x.gain.gold-=g;need-=g}G.over='escape';log('Гидроплан летит за отрядом!')}
  else if(ok?o.wd!==0:o.fd!==0)c.done=true;
  if(!ok&&o.push)h.pos=h.prev;
  if(!ok&&o.gtry&&G.gr)G.gr.tries++;
@@ -262,7 +268,7 @@ function choose(k){
  commit();render()}
 // действие хода сделано: ход заканчивает только сам игрок кнопкой «Закончить ход»
 function actDone(){G.enc=null;G.fight=null;if(!G.ph)G.ph={s:'done',noX:0};G.ph.s='done';commit();render()}
-function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;
+function endTurn(){const n=G.heroes.length;G.enc=null;G.fight=null;G.turn=(G.turn+1)%n;if(G.turn===0)G.day++;setMap(act().map||'valley');
  startTurn();commit();render();
  if(n>1&&!online())toast('Ходит '+act().name+' — передайте телефон')}
 function endGame(res){

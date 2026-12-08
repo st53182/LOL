@@ -2,7 +2,7 @@
 /* ---------- нарисованная карта ---------- */
 const TT=120,MG=46,BW=W*TT+2*MG,BH=H*TT+2*MG;
 const PAINT=['#3c7150','#839f48','#7b7786','#b8935f','#56693f','#2f6e95','#857d6e'];
-const MF={trade:'#8a6a1e',obs:'#2f6f8f',beacon:'#b8562a',dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
+const MF={airship:'#2f6f8f',sub:'#1f4f7a',trade:'#8a6a1e',obs:'#2f6f8f',beacon:'#b8562a',dialog:'#1d7a70',riddle:'#a77a16',dig:'#7d5229',art:'#5e43a3',danger:'#a8361f',event:'#355a8a'};
 const f1=n=>Math.round(n*10)/10;
 const ROSE_IN=ROSE.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
 let TCACHE={seed:null,s:''};
@@ -33,8 +33,8 @@ function deco(tr,X,Y,r,R){let s='';const P=(a,b,c,d)=>[X+r(a,b),Y+r(c,d)];
   for(let k=0;k<4;k++){const[x,y]=P(10,110,10,110);s+=`<circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="#4f7a3a"/>`}}
  return s}
 function paintTerrain(){
- if(TCACHE.seed===G.seed)return TCACHE.s;
- const R=mulberry((G.seed^0x5bd1e995)>>>0),r=(a,b)=>a+R()*(b-a);
+ const mk=G.seed+':'+(G.cur||'valley');if(TCACHE.seed===mk)return TCACHE.s;
+ const R=mulberry((G.seed^0x5bd1e995^((G.cur||'valley').length*7919))>>>0),r=(a,b)=>a+R()*(b-a);
  let s=`<rect width="${BW}" height="${BH}" fill="#143847"/>`;
  for(let k=0;k<90;k++){const x=r(0,BW),y=r(0,BH);if(x>MG-26&&x<BW-MG+6&&y>MG-12&&y<BH-MG+6)continue;s+=`<path d="M${f1(x)} ${f1(y)}q5 -5 10 0q5 -5 10 0" fill="none" stroke="#2c6782" stroke-width="2" stroke-linecap="round"/>`}
  G.cells.forEach((c,i)=>{const[x,y]=xy(i);s+=`<rect x="${MG+x*TT}" y="${MG+y*TT}" width="${TT}" height="${TT}" fill="${PAINT[c.tr]}"/>`});
@@ -50,7 +50,7 @@ function paintTerrain(){
  s+=`<path d="${g}" stroke="#0b1210" stroke-opacity=".55" stroke-width="2.5" fill="none"/><path d="${g}" stroke="#f3e6c0" stroke-opacity=".12" stroke-width="1" transform="translate(1.5 1.5)" fill="none"/>`;
  s+=`<rect x="${MG-4}" y="${MG-4}" width="${W*TT+8}" height="${H*TT+8}" fill="none" stroke="#0b1a20" stroke-width="7"/><rect x="${MG-11}" y="${MG-11}" width="${W*TT+22}" height="${H*TT+22}" fill="none" stroke="#d9c48a" stroke-width="1.5" opacity=".75"/>`;
  s+=`<svg x="${BW-86}" y="${BH-86}" width="80" height="80" viewBox="0 0 200 200">${ROSE_IN}</svg>`;
- TCACHE={seed:G.seed,s};return s}
+ TCACHE={seed:mk,s};return s}
 const med=(cx,cy,face,icon,ink,rr=25)=>`<ellipse cx="${cx+3}" cy="${cy+rr+4}" rx="${rr}" ry="${f1(rr*.3)}" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${rr+3}" fill="#1a1410"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#efe6cf"/><circle cx="${cx}" cy="${cy}" r="${rr-4}" fill="${face}"/><path d="M${cx-rr+7} ${cy-3}a${rr-7} ${rr-7} 0 0 1 ${2*rr-14} 0" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><use href="#${icon}" x="${f1(cx-rr*.62)}" y="${f1(cy-rr*.62)}" width="${f1(rr*1.24)}" height="${f1(rr*1.24)}" style="color:${ink}"/>`;
 const flag=(x,y,qc,letter)=>`<path d="M${x} ${y+30}V${y}" stroke="#3a2a1a" stroke-width="2.5"/><path d="M${x+1} ${y}h22l-6 7.5l6 7.5h-22z" fill="${qc}" stroke="#1a1410" stroke-width="1.5"/><text x="${x+10}" y="${y+12}" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="12" fill="#1a1410">${letter}</text>`;
 function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
@@ -86,7 +86,7 @@ function dynSVG(h,mine){
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
  let labels='';const sty=STORY();if(sty&&sty.regions.length)regionsOf().forEach(r=>{const nm=(sty.regions.find(x=>x.id===r.id)||{}).name;if(!nm||!r.cells.some(i=>G.cells[i].rev))return;let sx=0,sy=0;r.cells.forEach(i=>{const[x,y]=xy(i);sx+=MG+x*TT+TT/2;sy+=MG+y*TT+TT/2});
   labels+=`<text x="${f1(sx/r.cells.length)}" y="${f1(sy/r.cells.length-44)}" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="21" fill="#f7efd9" stroke="#1a1410" stroke-width="5" paint-order="stroke" stroke-linejoin="round" opacity=".92" pointer-events="none">${esc(nm)}</text>`});
- const by={};G.heroes.forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
+ const by={};G.heroes.filter(here).forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
  const OFF={1:[30],2:[-30,30],3:[-34,0,34],4:[-39,-13,13,39]};
  for(const p in by){const list=by[p],[x,y]=xy(+p),X=MG+x*TT,Y=MG+y*TT;
   list.forEach((x2,k)=>{const tx=X+TT/2+OFF[Math.min(list.length,4)][k%4],ty=Y+TT-9,on=x2===h,drop=last[x2.id]!==undefined&&last[x2.id]!==x2.pos;now[x2.id]=x2.pos;
@@ -109,7 +109,7 @@ function renderGame(){
   ro.disconnect();ro.observe($('#stage'));UI.camKey=null;UI.lastPos=null;
   if(!LS.get('tk.panhint',0)){LS.set('tk.panhint',1);setTimeout(()=>toast('Карту можно двигать пальцем'),900)}}
  const map=$('#map');
- if(map.dataset.seed!==String(G.seed)){$('#terr').innerHTML=paintTerrain();map.dataset.seed=G.seed;UI.lastPos=null}
+ const mkey=G.seed+':'+(G.cur||'valley');if(map.dataset.seed!==mkey){$('#terr').innerHTML=paintTerrain();map.dataset.seed=mkey;UI.lastPos=null;UI.camKey=null}
  $('#dyn').innerHTML=dynSVG(h,mine);
  const away=online()&&!NET.online.includes(h.pid);
  const stats=ST.map(s=>{const b=bonus(h,s)[0];return`<div class="st"><b>${h.stats[s]}</b>${b?`<sup>+${b}</sup>`:''}<div>${SS[s]}</div></div>`}).join('');
@@ -121,9 +121,9 @@ function renderGame(){
  else if(mine&&ph==='extra')ctl=`<button class="btn" data-a="xback">Не идти дальше</button>`;
  else if(mine)ctl=`${canExplore(c)?`<button class="btn pri" data-a="retry">${esc(exploreLabel(c))}</button>`:''}${G.ph&&G.ph.noX?'':'<button class="btn" data-a="xstep">Ещё шаг</button>'}${h.title&&TITLES[h.title]?`<button class="btn" data-a="titleact">${esc(TITLES[h.title].act)}</button>`:''}<button class="btn" data-a="rest">Отдохнуть</button><button class="btn" data-a="endturn">Закончить ход</button>`;
  else ctl=`<span class="waitline">${online()&&NET.status!=='ok'?'Нет связи, переподключаемся…':'Ходит '+esc(h.name)+(away?', не в сети':'')+'. Ждём…'}</span>${away&&connected()?'<button class="btn" data-a="skip">Пропустить ход</button>':''}${(G.enc&&UI.hideEnc===encKey())||(G.fight&&UI.hideFight===fightKey())||(G.tev&&UI.hideTev===tevKey())?'<button class="btn" data-a="showenc">Что там?</button>':''}`;
- const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
+ const party=G.heroes.length>1?`<div class="party">${G.heroes.filter(x=>x!==h).map(x=>`<div class="tok ${online()&&!NET.online.includes(x.pid)?'off':''} ${online()&&x.pid===NET.pid?'me':''}" style="--hc:${col(x.color)}" title="${esc(x.name)}${here(x)?'':' — '+esc(mapName(x.map))}">${esc(x.name[0])}${pimg(x)}<i><b style="width:${Math.round(x.hp/hpMax(x)*100)}%"></b></i></div>`).join('')}</div>`:'';
  const hint=mine?(online()?'Ваш ход, '+h.name+'. ':'Ходит '+h.name+'. ')+phaseHint(h):'Ходит '+h.name+'.';
- $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${online()?'Комната '+esc(NET.code||''):'Туманный Компас'}</div>
+ $('#gtop').innerHTML=`<button class="btn ghost" data-a="menu">Меню</button><div class="disp">${esc(mapName(G.cur))}${online()?' · комната '+esc(NET.code||''):''}</div>
  <div class="day ${G.day>28?'late':''}" title="Ориентир — уложиться за 28 дней">День <b>${G.day}</b><span class="small"> · цель 28</span></div><div class="seals" aria-label="Печати: ${G.seals} из 3">${[0,1,2].map(k=>`<span class="seal ${k<G.seals?'on':''}"></span>`).join('')}</div>`;
  if(UI.peekTurn!==G.day+':'+G.turn){UI.peek=null;UI.peekTurn=G.day+':'+G.turn}
  $('#peekw').innerHTML=peekHTML()||phaseTip();

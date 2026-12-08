@@ -33,7 +33,7 @@ const A={
  skinfo(d){UI.skOpen=UI.skOpen===d.s?null:d.s},
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
  rest(){if(!myTurn()||G.enc||G.fight||G.tev||phase()==='done')return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);h.sta=staMax(h);
-  if(h.title==='priest')G.heroes.forEach(x=>{if(x!==h&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+2)});
+  if(h.title==='priest')G.heroes.forEach(x=>{if(x!==h&&here(x)&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+2)});
   log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья)':'')+', выносливость восстановлена.');actDone()},
  titleact(){if(myTurn()&&!G.enc&&!G.fight&&!G.tev&&phase()==='act')titleAct()},
  craft(d){if(myTurn())craftItem(+d.k)},crafts(){UI.sheet={kind:'craft'}},

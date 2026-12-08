@@ -48,7 +48,7 @@ function targetsOf(f,id){const c=CARDS[id];if(!c||!f)return[];const d=c.d;
  return[]}
 
 function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k;const F=FOES[k]||FOES[0];
- const allies=G.heroes.filter(x=>x!==h&&dist(x.pos,i)<=1);
+ const allies=G.heroes.filter(x=>x!==h&&here(x)&&dist(x.pos,i)<=1);
  const deck=deckOf(h).concat(allies.map(x=>ARCH_ALLY[x.arch]).filter(Boolean));
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;
  const sc=foeScale(),bk=F.boss?0.75:1,zm=F.z.map(Z=>Z.t==='skl'?Z.n2+sc.n:Math.max(4,Math.round(Z.hp*sc.h*bk)));
