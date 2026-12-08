@@ -127,6 +127,10 @@ ITEMS = {
  'feather': 'a long iridescent feather that glows like a falling star',
  'north': 'a brass compass whose needle points straight up out of the dial',
  'selfmap': 'a folded paper map with lines that draw themselves in glowing ink',
+ 'helmet': 'a khaki pith helmet with a leather band',
+ 'goggles': 'a pair of vintage leather aviator goggles',
+ 'jacket': 'a rugged khaki field jacket with many pockets, folded',
+ 'flightjacket': 'a brown leather flight jacket with a sheepskin collar',
 }
 for k, d in ITEMS.items():
     add(f'item-{k}', '1:1', f'Item icon: {d}, centered on a plain softly lit warm neutral background, slight drop shadow, game inventory icon.', 256)

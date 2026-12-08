@@ -1,0 +1,78 @@
+// Туманный Компас — Итоги, окна (встреча, рюкзак, меню, герой, создание), отрисовка.
+function renderEnd(){const E=UI.end,win=E.res==='win',list=online()?E.heroes:E.heroes;
+ $('#app').innerHTML=`<div class="home end"><p class="mut">${win?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day} · печатей ${E.seals} из 3</p>
+ <h1>${win?'Врата открыты':E.res==='quit'?'Возвращение домой':'Тропы закрылись'}</h1>
+ <p>${win?'Колосс проснулся и благодарит героев: каждый получает 8 опыта и артефакт.':'Герои возвращаются в лагерь с тем, что успели найти. Опыт и предметы остаются с ними.'}</p>
+ <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
+ <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
+ ${s.gain.items.length?`<div class="chips">${s.gain.items.map(i=>`<span class="chip ${IT[i].r?'s':'g'}">${esc(IT[i].n)}</span>`).join('')}</div>`:''}</div></div>`).join('')}</div>
+ ${online()?'<button class="btn pri" data-a="endroom">В комнату</button>':'<button class="btn pri" data-a="home">К героям</button>'}</div>`}
+
+function itemRow(id,k,o){const it=IT[id];o=o||{};
+ return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.fx?'; '+it.fx:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}</div>`}
+function portraitSrc(h){const r=h.pt?null:roster.find(x=>x.id===h.id&&x.pt);return h.pt||(r&&r.pt)||(h.ph?'/api/portrait/'+h.ph:AP+'arch-'+h.arch+'.webp')}
+function lookHTML(h,S){const l=cleanLook(h.look)||randomLook();
+ const grp=k=>`<div class="lk"><span class="sn">${LOOKN[k]}</span><div class="row">${LOOK[k].map(([v,n])=>{const on=k==='ex'?l.ex.includes(v):l[k]===v;return`<button class="chip2 ${on?'on':''}" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div></div>`;
+ const can=NET.portraitOn,busyGen=S.pgen;
+ return`<h3 class="h3">Облик и портрет</h3><p class="small mut">Портрет рисует нейросеть по облику и по надетым вещам. Переоделись — можно перерисовать.</p>
+ ${['sex','age','skin','hair','hc','ex'].map(grp).join('')}
+ ${busyGen?`<div class="wait"><span class="spin" aria-hidden="true"></span><div><b>Рисуем портрет…</b><div class="small mut">Обычно 15–30 секунд.</div></div></div>`
+ :`<button class="btn pri" data-a="portrait" style="width:100%;margin-top:10px" ${can?'':'disabled'}>${h.pt?'Перерисовать портрет':'Нарисовать портрет'} · около 7 центов</button>${can?'':'<p class="small mut">Портреты рисуются на сайте игры, когда на сервере есть ключ OpenRouter.</p>'}`}`}
+function heroBusy(h){const LG=localGame();return!!((LG&&LG.heroes.some(x=>x.id===h.id))||(NET.room&&NET.room.G&&!NET.room.G.fin&&NET.room.G.heroes.some(x=>x.id===h.id&&x.pid===NET.pid)))}
+function gearHTML(h,can,useOk){
+ const slot=([k,nm])=>{const id=h.eq&&h.eq[k],it=id&&IT[id];
+  return`<button class="slot ${it?'on':''} ${it&&it.r?'r':''}" ${can&&it?`data-a="uneq" data-s="${k}"`:'disabled'} aria-label="${nm}${it?': '+esc(it.n)+(can?'. Нажмите, чтобы снять':''):': пусто'}">${it?aimg('item-'+id,'sico'):'<span class="sico ph"></span>'}<span class="st2"><span class="sn">${nm}</span>${it?`<b>${esc(it.n)}</b><span class="sb">${bstr(it)}</span>`:'<span class="mut">пусто</span>'}</span></button>`};
+ return`<div class="gear"><div class="gcol">${SLOTS.slice(0,3).map(slot).join('')}</div>
+ <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
+ <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
+ <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>itemRow(id,k,{eq:can,use:useOk})).join('')||'<p class="mut">Пусто.</p>'}</div>`}
+function curSheet(){if(UI.sheet)return UI.sheet;if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
+function sheetHTML(S){
+ if(S.kind==='enc'){const e=G.enc.e,h=act(),mine=myTurn();
+  const watch=mine?'':`<p class="small mut">Сейчас выбирает ${esc(h.name)}, а вы смотрите вместе.</p>`;
+  const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
+  const art=aimg(encArt(G.enc.cell),'encart','',1);
+  if(e.phase==='res'){const r=e.res;return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p class="mut">${esc(r.l)}</p>
+   ${r.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+r.roll}">${+r.roll}</div><div><div class="${r.ok?'ok':'bad'}">${r.ok?'Успех':'Неудача'}</div><div class="small mut">${+r.roll} + ${esc(SN[r.s]||'')} ${+r.st}${r.b?' + предмет '+(+r.b):''} = ${(+r.roll)+(+r.st)+(+r.b)}, нужно ${+r.dc}</div></div></div>`:''}
+   <p>${esc(r.x)}</p>${r.chips.length?`<div class="chips">${r.chips.map(c=>`<span class="chip ${c.c==='g'||c.c==='b'||c.c==='s'?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
+   ${mine?`<button class="btn pri" data-a="next" style="width:100%">${G.over==='win'?'Завершить экспедицию':'Дальше'}</button>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`}${hide}`}
+  return art+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2><p>${esc(e.text)}</p>${e.note?`<p class="small mut">${esc(e.note)}</p>`:''}${watch}
+  <div class="opts">${e.opts.map((o,k)=>{let ch='';if(o.s&&SN[o.s])ch=`${SN[o.s]} · сл. ${+o.dc}<br><b>${Math.round(chance(h,o.s,+o.dc)*100)}%</b>`;const dis=!mine||(o.cost&&h.gold<o.cost);
+   return`<button class="opt" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
+ if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
+  ${gearHTML(h,mine,mine)}<button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+ if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
+ if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
+ if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
+  <div class="items">${G.quests.map((q,n)=>{const T=QX(n),st=q.done?'выполнено':q.step<0?'не взято, заказчик: '+T.g.t:q.step<q.steps.length?'цель: '+T.st[q.step].t:'вернуться: '+T.g.t;return`<div class="item"><div><b>${QL[n]} · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div>${q.step>=0&&!q.done?`<div class="small" style="margin-top:4px">${esc(T.g.x)}</div>`:''}</div></div>`}).join('')}</div>
+  <button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+ if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>
+  <div class="opts"><button class="opt" data-a="journal">Летопись и задания</button>${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
+  ${canQuit?`<button class="opt" data-a="quit" style="${S.q?'border-color:#ff6b4a':''}">${S.q?'Точно? Нажмите ещё раз':'Завершить экспедицию досрочно'}<span class="ch">находки сохранятся</span></button>`:''}
+  <button class="opt" data-a="close">Вернуться к игре</button></div>`}
+ if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h)return'';const busy=heroBusy(h);
+  return`<div class="tag" style="color:${col(h.color)}">${ARCH[h.arch].n} · уровень ${h.lvl}</div><h2>${esc(h.name)}</h2>
+  <p class="small mut">Опыт ${h.xp} из ${h.lvl*10} · ${h.gold} золота · экспедиций ${h.runs}, побед ${h.wins}</p>
+  ${h.pts?`<p><b>Свободных очков: ${h.pts}.</b> ${busy?'Распределить можно после экспедиции.':'Нажмите «+», чтобы усилить характеристику.'}</p>`:''}
+  <div class="sgrid">${ST.map(s=>`<div class="st"><b>${h.stats[s]}</b><div>${SN[s]}</div>${h.pts&&!busy?`<button class="btn" data-a="pt" data-s="${s}" aria-label="Повысить: ${SN[s]}">+</button>`:''}</div>`).join('')}</div>
+  <h3 class="h3">Снаряжение</h3>${busy?'<p class="small mut">Герой в экспедиции: переодеться можно в игре, в свой ход.</p>':''}${gearHTML(h,!busy,false)}
+  ${lookHTML(h,S)}
+  <div class="acts"><button class="btn" data-a="close">Закрыть</button>${busy?'':`<button class="btn warn" data-a="del">${S.d?'Удалить навсегда?':'Удалить героя'}</button>`}</div>`}
+ if(S.kind==='create'){const d=S.dr;return`<div class="tag">Новый герой</div><h2>Кто отправится в туман?</h2>
+  <div class="field"><label for="hname">Имя</label><input type="text" id="hname" maxlength="18" value="${esc(d.name)}" placeholder="${esc(d.ph)}"></div>
+  <div class="field"><label>Призвание</label><div class="pick">${Object.entries(ARCH).map(([k,a])=>`<button class="pk pkp ${d.arch===k?'on':''}" data-a="arch" data-v="${k}">${aimg('arch-'+k,'pkimg')}<b>${a.n}</b><span>${a.d}</span></button>`).join('')}</div></div>
+  <div class="field"><label>Дополнительное очко</label><div class="pick">${ST.map(s=>`<button class="pk ${d.free===s?'on':''}" data-a="free" data-v="${s}"><b>${SN[s]} ${ARCH[d.arch].s[s]+(d.free===s?1:0)}</b></button>`).join('')}</div></div>
+  <div class="field"><label>Цвет фишки</label><div class="row">${COLORS.map((c,k)=>`<button class="sw ${d.ci===k?'on':''}" style="--hc:${c}" data-a="color" data-v="${k}" aria-label="Цвет ${k+1}"></button>`).join('')}</div></div>
+  <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
+ return''}
+function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
+ const tg=S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+function render(){
+ if(UI.scr==='game'&&G)renderGame();
+ else if(UI.scr==='end'&&UI.end)renderEnd();
+ else if(UI.scr==='room'&&online())renderRoom();
+ else{UI.scr='home';if(online()){UI.mode='local';G=fixG(LS.get(KG,null))}renderHome()}
+ renderSheet()}
+function toLocal(){UI.mode='local';G=fixG(LS.get(KG,null));UI.sheet=null;UI.hideEnc=null}
+function toRoomMode(){UI.mode='online';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;UI.hideEnc=null}
+

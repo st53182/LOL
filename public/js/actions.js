@@ -1,0 +1,82 @@
+// Туманный Компас — Действия игрока, обработчики и запуск.
+const A={
+ sel(d){if(localGame())return;const i=UI.sel.indexOf(d.id);if(i>=0)UI.sel.splice(i,1);else if(UI.sel.length<4)UI.sel.push(d.id);else toast('В экспедицию идут не больше 4 героев')},
+ hero(d){UI.sheet={kind:'hero',id:d.id}},
+ create(){const used=new Set(roster.map(h=>h.color));UI.sheet={kind:'create',dr:{name:'',ph:NAMES[Math.floor(Math.random()*NAMES.length)],arch:'seer',free:'cha',ci:Math.max(0,COLORS.findIndex(c=>!used.has(c)))}}},
+ arch(d){UI.sheet.dr.arch=d.v},free(d){UI.sheet.dr.free=d.v},color(d){UI.sheet.dr.ci=+d.v},
+ save(){const d=UI.sheet.dr,h=mkHero((d.name.trim()||d.ph).slice(0,18),d.arch,d.ci,d.free);roster.push(h);if(UI.sel.length<4)UI.sel.push(h.id);if(!UI.myHero){UI.myHero=h.id;LS.set('tk.myhero',h.id)}h.look=randomLook();normHero(h);saveR();UI.sheet={kind:'hero',id:h.id};toast(h.name+' готов к пути. Выберите облик и нарисуйте портрет')},
+ pt(d){const h=roster.find(x=>x.id===UI.sheet.id);if(h&&h.pts>0){h.stats[d.s]++;h.pts--;saveR();if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}},
+ del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
+ start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G)newGame(ids)},
+ cont(){toLocal();UI.scr=G?'game':'home'},
+ mkroom(){NET.code=null;NET.room=null;LS.del('tk.snap');UI.lv=0;goOnline({t:'create',pid:NET.pid,hero:strip(myHero())})},
+ joinroom(){const code=(UI.codeDraft||'').replace(/\D/g,'');if(code.length!==4){toast('Введите код из 4 цифр');UI.focusCode=1;render();return}NET.code=code;NET.room=null;UI.lv=0;goOnline(joinMsg(code))},
+ openroom(){UI.lv=0;toRoomMode();UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(!NET.ws)connect()},
+ myhero(d){UI.myHero=d.id;LS.set('tk.myhero',d.id);const h=roster.find(x=>x.id===d.id);if(h&&NET.room)wsSend({t:'pick',hero:strip(h)})},
+ ostart(){newGameOnline()},
+ togame(){if(G)UI.scr='game'},
+ toroom(){UI.sheet=null;UI.scr='room'},
+ endroom(){UI.end=null;UI.scr='room'},
+ leave(){if(NET.room&&!UI.lv){UI.lv=1;return}UI.lv=0;wsSend({t:'leave'});leftRoom()},
+ kick(d){wsSend({t:'kick',pid:d.pid})},
+ invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
+  (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
+ cell(d){const i=+d.i,h=act();if(myTurn()&&!G.enc&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
+ opt(d){if(myTurn()&&G.enc)choose(+d.k)},
+ next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'){endGame('win');return}endTurn()},
+ rest(){if(!myTurn()||G.enc)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
+ retry(){if(myTurn()&&!G.enc)enter(act().pos)},
+ skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
+ skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
+ zoom(){UI.zoom=UI.zoom==='all'?'near':'all'},cam(){camera(true)},
+ hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null},
+ bag(){UI.sheet={kind:'bag'}},
+ eq(d){gearDo(h=>equip(h,+d.k))},
+ look(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h)return;const l=cleanLook(h.look)||randomLook();
+  if(d.k==='ex'){l.ex=l.ex.includes(d.v)?l.ex.filter(x=>x!==d.v):[...l.ex,d.v].slice(-3)}else l[d.k]=d.v;h.look=cleanLook(l);saveR();syncPick(h)},
+ portrait(){if(UI.sheet&&UI.sheet.kind==='hero')drawPortrait(UI.sheet.id)},uneq(d){gearDo(h=>unequip(h,d.s))},
+ use(d){if(!myTurn())return;const h=act(),id=h.inv[+d.k];if(!IT[id]?.use)return;h.inv.splice(+d.k,1);const b=h.hp;h.hp=Math.min(hpMax(h),h.hp+IT[id].use);log(h.name+' использует «'+IT[id].n+'» (+'+(h.hp-b)+' здоровья).');commit()},
+ menu(){UI.sheet={kind:'menu'}},
+ tohome(){UI.sheet=null;if(online())toLocal();UI.scr='home'},
+ quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
+ close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
+ home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
+const NORENDER=new Set(['portrait','cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
+ if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}}return}
+ const a=t.dataset.a;if(!A[a])return;
+ if(a==='cell'&&(UI.sheet||!G||(G.enc&&myTurn())))return;
+ A[a](t.dataset);
+ if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
+document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
+ if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+window.addEventListener('resize',fit);
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const fb=t.dataset.fb;if(fb&&!t.src.endsWith(fb)){t.src=fb;return}t.classList.add('noimg')},true);
+// Переодевание: в игре — герой, чей ход; дома — герой из списка, если он не в экспедиции.
+function syncPick(h){if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}
+function gearDo(fn){const S=UI.sheet;if(!S)return;
+ if(S.kind==='bag'){if(!myTurn()||!G)return;if(fn(act()))commit();return}
+ if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h||heroBusy(h))return;if(fn(h)){saveR();syncPick(h)}}}
+
+/* ---------- запуск ---------- */
+{const q=new URLSearchParams(location.search).get('room');if(q)UI.codeDraft=q.replace(/\D/g,'').slice(0,4)}
+if(NET_OK)fetch('/api/story/status').then(r=>r.json()).then(j=>{NET.storyOn=!!j.on;NET.storyModel=String(j.model||'');NET.portraitOn=!!j.portraits;if(UI.sheet&&UI.sheet.kind==='hero')render()}).catch(()=>{});
+// Портреты: уменьшаем до 384×512 JPEG, храним у себя и кладём на сервер, чтобы их видели товарищи по комнате.
+async function shrink(src){const img=new Image();img.src=src;await img.decode();const W2=384,H2=512,c=document.createElement('canvas');c.width=W2;c.height=H2;
+ const x=c.getContext('2d'),k=Math.max(W2/img.width,H2/img.height),w=img.width*k,hh=img.height*k;x.drawImage(img,(W2-w)/2,(H2-hh)/2,w,hh);return c.toDataURL('image/jpeg',.82)}
+async function uploadPortrait(h){if(!NET_OK||!h.pt)return;try{const r=await fetch('/api/portrait',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:h.pt})});const j=await r.json();if(r.ok&&j.id&&j.id!==h.ph){h.ph=j.id;saveR();syncPick(h)}}catch(e){}}
+async function drawPortrait(id){const h=roster.find(x=>x.id===id);if(!h||!UI.sheet||UI.sheet.pgen)return;h.look=cleanLook(h.look)||randomLook();saveR();
+ UI.sheet.pgen=1;render();
+ try{const r=await fetch('/api/portrait/gen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({arch:h.arch,look:h.look,gear:eqList(h)})});
+  const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.img)throw new Error((j&&j.error)||'Художник не ответил');
+  h.pt=await shrink(j.img);saveR();await uploadPortrait(h);toast('Портрет готов')}
+ catch(e){toast(String(e.message||e))}
+ if(UI.sheet&&UI.sheet.id===id)UI.sheet.pgen=0;render()}
+if(NET_OK)setTimeout(()=>roster.filter(h=>h.pt).forEach(uploadPortrait),1500);
+const saved=NET_OK?LS.get('tk.net',null):null;
+if(saved&&saved.code){NET.code=String(saved.code);UI.mode='online';const s=LS.get('tk.snap',null);
+ G=s&&s.code===NET.code?cleanG(s.G):null;UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(G&&G.fin)G=null,UI.scr='room';connect()}
+else if(UI.codeDraft&&!G)UI.focusCode=1;
+render();
+

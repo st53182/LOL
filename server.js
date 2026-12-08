@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const story = require('./story');
+const portrait = require('./portrait');
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -19,7 +20,15 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
-  if (url.pathname === '/api/story/status') return json(res, 200, { on: story.enabled(), model: story.model() });
+  if (url.pathname === '/api/story/status') return json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled() });
+  if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
+  if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
+  if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {
+    const buf = portrait.get(url.pathname.slice('/api/portrait/'.length));
+    if (!buf) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=604800, immutable' });
+    return res.end(buf);
+  }
   if (url.pathname === '/api/story' && req.method === 'POST') return storyRoute(req, res);
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
   if (!p || p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
@@ -36,17 +45,18 @@ function json(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
-function storyRoute(req, res) {
+function bodyRoute(req, res, limit, handler) {
   let size = 0; const chunks = [];
-  req.on('data', c => { size += c.length; if (size > 256 * 1024) { req.destroy(); } else chunks.push(c); });
+  req.on('data', c => { size += c.length; if (size > limit) { req.destroy(); } else chunks.push(c); });
   req.on('end', async () => {
     let body;
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'Неверный запрос.' }); }
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-    try { json(res, 200, await story.generate(body && body.part, (body && body.sk) || {}, ip)); }
-    catch (e) { json(res, e.status || 502, { error: e.message || 'Летописец не ответил.' }); }
+    try { json(res, 200, await handler(body, ip)); }
+    catch (e) { json(res, e.status || 502, { error: e.message || 'Сервер не ответил.' }); }
   });
 }
+const storyRoute = (req, res) => bodyRoute(req, res, 256 * 1024, (b, ip) => story.generate(b && b.part, (b && b.sk) || {}, ip));
 
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG });
 const rooms = new Map(); // code -> { code, v, host, players:[{pid,hero}], G, clients:Map(pid->ws), touched }

@@ -1,0 +1,63 @@
+// Туманный Компас — Экраны: главный, комната.
+/* ---------- экраны ---------- */
+const AP='art/world/';
+const aimg=(id,cls,alt,eager)=>`<img class="${cls}" src="${AP}${id}.webp" alt="${esc(alt||'')}"${eager?'':' loading="lazy"'} decoding="async">`;
+const tileArt=(c,i)=>c.t==='start'?'tile-start':c.t==='camp'?'tile-camp':c.t==='gate'?'tile-gate':`tile-${c.tr}-${(((G.seed>>>0)+i*2654435761)>>>0)%3}`;
+function encArt(i){const c=G.cells[i];switch(c.t){case'dialog':return'dlg-'+c.k;case'riddle':return'ask-'+(c.k%4);case'dig':return'dig-'+c.k;case'art':return'art-'+c.k;case'danger':return'dng-'+c.k;case'event':return'evt-'+c.k;
+ case'qg':return'q'+G.quests[c.q].tpl+'-g';case'qs':return'q'+G.quests[c.q].tpl+'-s'+c.s;default:return tileArt(c,i)}}
+const tok=(h,cls='')=>`<div class="tok ${cls}" style="--hc:${col(h.color)}">${esc((h.name||'?')[0])}${ARCH[h.arch]?pimg(h):''}</div>`;
+const pimg=h=>`<img class="pimg" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="" loading="lazy" decoding="async">`;
+const heroesWord=n=>n===1?'герой':n<5?'героя':'героев';
+const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" fill="#13222a" stroke="#2f4d59" stroke-width="2"/><circle cx="100" cy="100" r="76" fill="none" stroke="#2f4d59" stroke-width="2" stroke-dasharray="2 7"/>';
+ for(let k=0;k<8;k++){const L=k%2?52:84,w=k%2?8:13,a=k*45;s+=`<g transform="rotate(${a} 100 100)"><path d="M100 ${100-L}L${100+w} 100H100Z" fill="${k===0?'#ff6b4a':k%2?'#4f6d78':'#d9e2dc'}"/><path d="M100 ${100-L}L${100-w} 100H100Z" fill="${k===0?'#b8432c':k%2?'#33505a':'#93a6a0'}"/></g>`}
+ return s+'<circle cx="100" cy="100" r="11" fill="#f2c14e" stroke="#13222a" stroke-width="3"/><ellipse cx="62" cy="150" rx="58" ry="14" fill="#cfe3e0" opacity=".1"/><ellipse cx="146" cy="52" rx="46" ry="11" fill="#cfe3e0" opacity=".08"/></svg>'})();
+
+function renderHome(){
+ const LG=localGame(),me=myHero();
+ const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
+  ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
+  <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}</div>
+  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}</div></button>
+  <button class="chkb" data-a="sel" data-id="${h.id}" aria-label="Взять в экспедицию на одном телефоне" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button></div>`}).join('');
+ const net=!NET_OK?`<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>`
+  :NET.code?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b><div class="small mut">${NET.room&&NET.room.G&&!NET.room.G.fin?'Экспедиция идёт, день '+NET.room.G.day:'Ждём начала экспедиции'}</div></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
+  :`<div class="netrow"><button class="btn pri" data-a="mkroom" ${me?'':'disabled'}>Создать комнату</button>
+   <div class="join"><label class="sr" for="rcode">Код комнаты</label><input type="text" id="rcode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Код из 4 цифр" value="${esc(UI.codeDraft)}"><button class="btn" data-a="joinroom" ${me?'':'disabled'}>Войти</button></div></div>
+   <p class="small mut">${me?'Ваш герой: <b>'+esc(me.name)+'</b>. Сменить можно в комнате.':'Сначала создайте героя.'}</p>`;
+ $('#app').innerHTML=`<div class="home">${aimg('cover','cover','Экспедиция подъезжает к стене тумана',1)}<header class="mast"><div><h1>Туманный Компас</h1>
+ <p>1978 год. За стеной вечного тумана открыта новая земля. Соберите экспедицию из 1–4 героев: каждая партия — новая карта 6×8, а герои и находки остаются с вами.</p></div>${ROSE}</header>
+ ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} из ${LG.maxDay} · печатей ${LG.seals} из 3 · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
+ <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
+ <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>Создать героя</button>
+ <button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
+ <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>
+ <details class="rules"><summary>Как играть</summary><ul>
+ <li>Игроки ходят по очереди. За ход герой шагает на любую соседнюю клетку (и по диагонали) или отдыхает.</li>
+ <li>На новой клетке происходит её событие. Проверка: кубик d6 + характеристика + лучший бонус предмета к ней, нужно набрать сложность. Шанс виден на кнопке.</li>
+ <li>Щиты — заказчики трёх заданий, их видно сразу. Взявшись за задание, вы увидите на карте связанные места с той же буквой. Каждое выполненное задание даёт печать.</li>
+ <li>Соберите 3 печати и войдите во Врата, пока не кончились дни: 22 дня для отряда, 28 для одиночки. Иначе туман закроет тропы.</li>
+ <li>Опасность при неудаче отбрасывает назад, артефакт и задание можно пробовать снова. Без сил герой возвращается в лагерь и теряет 2 золота.</li>
+ <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
+ <li>Если на сервере включён летописец, каждую экспедицию Claude пишет заново: название, персонажей, задания и встречи. Перечитать можно в меню, «Летопись и задания».</li>
+ <li>Опыт, золото и предметы сохраняются после экспедиции, даже неудачной. Новый уровень даёт очко характеристики.</li></ul></details>
+ <p class="note">Герои-примеры можно удалить. Герои хранятся в этом браузере.</p></div>`;
+ if(UI.focusCode){UI.focusCode=0;$('#rcode')?.focus()}}
+function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,st=NET.status;
+ const back='<div class="row" style="margin-bottom:12px"><button class="btn ghost" data-a="tohome">К героям</button></div>';
+ if(!R){$('#app').innerHTML=`<div class="home">${back}<p class="mut">${NET.code?'Комната '+esc(NET.code):'Новая комната'}</p>
+  <div class="wait"><span class="spin" aria-hidden="true"></span><div><b>${st==='retry'?'Связь пропала, переподключаемся…':'Подключаемся к серверу…'}</b><div class="small mut">Если сервер спал, первое подключение займёт до минуты.</div></div></div>
+  <div class="acts"><button class="btn" data-a="leave">Отмена</button></div></div>`;return}
+ const g=R.G&&!R.G.fin?R.G:null,me=myHero(),inGame=g&&g.heroes.some(h=>h.pid===NET.pid);
+ const card=p=>{const on=NET.online.includes(p.pid),h=p.hero;return`<div class="hc" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)}${p.pid===NET.pid?'<span class="badge">вы</span>':''}${p.pid===R.host?'<span class="badge h">хозяин</span>':''}</div>
+  <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${on?'<span class="live">в сети</span>':'не в сети'}</div></div>
+  ${isHost()&&p.pid!==NET.pid&&!g?`<button class="btn ghost" data-a="kick" data-pid="${esc(p.pid)}" aria-label="Убрать игрока ${esc(h.name)}">Убрать</button>`:'<span></span>'}</div>`};
+ $('#app').innerHTML=`<div class="home">${back}<p class="mut" style="margin:0">Комната</p><div class="code">${esc(R.code)}</div>
+ <div class="row"><button class="btn" data-a="invite">Скопировать приглашение</button><span class="small mut">или продиктуйте код друзьям</span></div>
+ ${st!=='ok'?'<p class="netbar">Нет связи с сервером, переподключаемся…</p>':''}
+ <div class="rhead"><h2>Игроки</h2><span class="mut small">${R.players.length} из 4</span></div>
+ <div class="roster">${R.players.map(card).join('')}</div>
+ ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} из ${g.maxDay} · печатей ${g.seals} из 3</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
+ :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
+ <div class="acts">${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
+ <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}

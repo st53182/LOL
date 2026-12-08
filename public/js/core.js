@@ -1,0 +1,36 @@
+// Туманный Компас — Общие помощники, герои и хранилище.
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const xy=i=>[i%W,Math.floor(i/W)],at=(x,y)=>y*W+x;
+const maxDay=n=>n===1?28:22;
+const dist=(a,b)=>{const[ax,ay]=xy(a),[bx,by]=xy(b);return Math.max(Math.abs(ax-bx),Math.abs(ay-by))};
+const nbrs=i=>{const[x,y]=xy(i),r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if((dx||dy)&&nx>=0&&nx<W&&ny>=0&&ny<H)r.push(at(nx,ny))}return r};
+const shuffle=(a,R=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hpMax=h=>6+h.stats.str+h.lvl;
+// Снаряжение: бонусы дают только надетые вещи, в сумме не больше +3 к характеристике.
+const BCAP=3;
+const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
+const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=IT[i]?.b?.[s]||0;if(v){b+=v;n.push(IT[i].n)}}return[Math.min(b,BCAP),n.join(', ')]};
+const itemScore=id=>Object.values(IT[id]?.b||{}).reduce((a,v)=>a+v,0);
+const bstr=it=>it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):it.use?'восстанавливает '+it.use+' здоровья':'';
+function normHero(h){if(!h||typeof h!=='object')return h;if(!Array.isArray(h.inv))h.inv=[];h.inv=h.inv.filter(i=>IT[i]);
+ const fresh=!h.eq||typeof h.eq!=='object';const e=fresh?{}:h.eq;h.eq={};
+ for(const[k]of SLOTS){const id=e[k];if(id&&IT[id]&&IT[id].sl===k)h.eq[k]=id;else{h.eq[k]=null;if(id&&IT[id])h.inv.push(id)}}
+ if(fresh){const pack=h.inv.slice().sort((a,b)=>itemScore(b)-itemScore(a));h.inv=[];for(const id of pack){const sl=IT[id].sl;if(sl&&!h.eq[sl])h.eq[sl]=id;else h.inv.push(id)}}
+ return h}
+function cleanLook(l){if(!l||typeof l!=='object')return null;const o={};
+ for(const k of ['sex','age','skin','hair','hc']){const v=String(l[k]);o[k]=LOOK[k].some(x=>x[0]===v)?v:LOOK[k][0][0]}
+ o.ex=Array.isArray(l.ex)?[...new Set(l.ex)].filter(x=>LOOK.ex.some(y=>y[0]===x)).slice(0,3):[];return o}
+const randomLook=()=>{const r=a=>a[Math.floor(Math.random()*a.length)][0];return{sex:r(LOOK.sex),age:r(LOOK.age),skin:r(LOOK.skin),hair:r(LOOK.hair),hc:r(LOOK.hc),ex:[]}};
+function equip(h,k){const id=h.inv[k],sl=IT[id]&&IT[id].sl;if(!sl)return null;h.inv.splice(k,1);const old=h.eq[sl];h.eq[sl]=id;if(old)h.inv.push(old);return id}
+function unequip(h,sl){const id=h.eq&&h.eq[sl];if(!id)return null;h.eq[sl]=null;h.inv.push(id);return id}
+const chance=(h,s,dc)=>Math.max(0,Math.min(6,7-(dc-h.stats[s]-bonus(h,s)[0])))/6;
+
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let roster=LS.get(KR,null);
+function mkHero(name,arch,ci,free){const s={...ARCH[arch].s};if(free)s[free]++;return{id:'h'+rid(),name,arch,color:COLORS[ci],stats:s,lvl:1,xp:0,pts:0,gold:3,inv:[],eq:null,runs:0,wins:0}}
+if(!roster){const a=mkHero('Мира','ranger',1,'mind'),b=mkHero('Хьюго','blade',0,'str');a.inv=['rope','potion','goggles'];b.inv=['gauntlet','jacket'];a.sample=b.sample=1;roster=[a,b]}
+roster.forEach(normHero);
+const saveR=()=>LS.set(KR,roster);
+saveR();
+const fixG=g=>{if(g&&!g.maxDay)g.maxDay=maxDay(g.heroes.length);return g};
+
