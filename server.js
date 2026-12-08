@@ -12,9 +12,12 @@ const portrait = require('./portrait');
 const modules = require('./modules');
 const accounts = require('./accounts');
 const chron = require('./chron');
+const stats = require('./stats');
+const roomdb = require('./roomdb');
+roomdb.init().catch(() => {});
 accounts.init().catch(() => {});
 portrait.setPersist(accounts.portraitSave);
-const authIp = new Map(), chronIp = new Map();
+const authIp = new Map(), chronIp = new Map(), statIp = new Map();
 // номер сборки: им подписываются скрипты и стили, и открытая игра узнаёт об обновлении
 const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12);
 const bearer = req => String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -51,6 +54,9 @@ const server = http.createServer((req, res) => {
     chron.get(url.pathname.slice(3)).then(d => { if (!d) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Летопись не найдена'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' }); res.end(chron.page(d)); }).catch(() => { res.writeHead(500); res.end(); });
     return;
   }
+  // обезличенная статистика партий
+  if (url.pathname === '/api/stats' && req.method === 'POST') return bodyRoute(req, res, 8 * 1024, (b, ip) => { limitIp(statIp, ip, 20, 3600e3); return stats.add(b); });
+  if (url.pathname === '/api/stats' && req.method === 'GET') { stats.summary().then(d => json(res, 200, d)).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
   // аккаунты и герои
   if (url.pathname === '/api/auth/register' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 20, 3600e3); return accounts.register(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });
@@ -143,31 +149,21 @@ function detach(ws) {
   ws.room = null;
   presence(room);
 }
-function bump(room) { room.v++; room.touched = Date.now(); }
+function bump(room) { room.v++; room.touched = Date.now(); roomdb.save(room); }
 
-wss.on('connection', ws => {
-  ws.isAlive = true;
-  ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('message', raw => {
-    let m;
-    try { m = JSON.parse(raw); } catch { return; }
-    if (!m || typeof m.t !== 'string') return;
-    const err = why => send(ws, { t: 'error', why, op: m.t });
-
-    if (m.t === 'ping') return send(ws, { t: 'pong' });
-
-    if (m.t === 'create') {
-      if (!okPid(m.pid) || !okHero(m.hero)) return err('Не хватает данных героя.');
-      const room = { code: newCode(), v: 1, host: m.pid, players: [{ pid: m.pid, hero: m.hero }], G: null, clients: new Map(), touched: Date.now() };
-      rooms.set(room.code, room);
-      attach(ws, room, m.pid);
-      return send(ws, { t: 'room', room: pub(room), online: online(room) });
-    }
-
-    if (m.t === 'join') {
+// вход в комнату: из памяти, из базы или из копии игрока (если сервер перезапускался)
+async function joinRoom(ws, m, err) {
       const code = clean(m.code);
       if (!okPid(m.pid)) return err('Нет идентификатора игрока.');
       let room = rooms.get(code);
+      // Сервер перезапускался: сначала ищем комнату в базе.
+      if (!room) {
+        const d = await roomdb.load(code);
+        room = rooms.get(code);
+        const mine = m.snap && m.snap.code === code && (+m.snap.v || 0) > (+(d && d.v) || 0); // своя копия свежее базы
+        if (ws.readyState !== 1) return;
+        if (!room && !mine && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
+      }
       // Сервер перезапускался: восстанавливаем комнату из копии игрока, который в ней был.
       if (!room && m.snap && m.snap.code === code && Array.isArray(m.snap.players) && m.snap.players.some(p => p.pid === m.pid)) {
         room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, story: m.snap.story || null, clients: new Map(), touched: Date.now() };
@@ -186,7 +182,28 @@ wss.on('connection', ws => {
       send(ws, { t: 'room', room: pub(room), online: online(room) });
       if (!inRoom) broadcast(room, m.pid); else presence(room);
       return;
+}
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', raw => {
+    let m;
+    try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m.t !== 'string') return;
+    const err = why => send(ws, { t: 'error', why, op: m.t });
+
+    if (m.t === 'ping') return send(ws, { t: 'pong' });
+
+    if (m.t === 'create') {
+      if (!okPid(m.pid) || !okHero(m.hero)) return err('Не хватает данных героя.');
+      const room = { code: newCode(), v: 1, host: m.pid, players: [{ pid: m.pid, hero: m.hero }], G: null, clients: new Map(), touched: Date.now() };
+      rooms.set(room.code, room); roomdb.del(room.code); roomdb.save(room);
+      attach(ws, room, m.pid);
+      return send(ws, { t: 'room', room: pub(room), online: online(room) });
     }
+
+    if (m.t === 'join') { joinRoom(ws, m, err).catch(() => err('Не удалось войти в комнату.')); return; }
 
     const room = ws.room;
     if (!room) return err('Вы не в комнате.');
@@ -217,6 +234,14 @@ wss.on('connection', ws => {
       return;
     }
 
+    if (m.t === 'bond') {
+      // ответ на вопрос о связи героев: записывает телефон ходящего
+      if (!Number.isInteger(m.k) || m.k < 0 || m.k > 2) return;
+      const msg = { t: 'bond', pid: ws.pid, k: m.k };
+      for (const [, w] of room.clients) send(w, msg);
+      return;
+    }
+
     if (m.t === 'vote') {
       // голос за вариант в общей сцене: не меняет состояние игры, просто расходится по комнате
       if (typeof m.ep !== 'string' || typeof m.node !== 'string' || !Number.isInteger(m.k) || m.k < 0 || m.k > 9) return;
@@ -227,7 +252,7 @@ wss.on('connection', ws => {
 
     if (m.t === 'story') {
       if (!m.story || typeof m.story !== 'object' || !room.G || m.story.seed !== room.G.seed) return;
-      room.story = m.story; room.touched = Date.now();
+      room.story = m.story; room.touched = Date.now(); roomdb.save(room);
       for (const [pid, w] of room.clients) if (pid !== ws.pid) send(w, { t: 'story', story: room.story });
       return;
     }
@@ -241,7 +266,7 @@ wss.on('connection', ws => {
       }
       detach(ws);
       send(ws, { t: 'left' });
-      if (!room.players.length) rooms.delete(room.code); else broadcast(room);
+      if (!room.players.length) { rooms.delete(room.code); roomdb.del(room.code); } else broadcast(room);
       return;
     }
 

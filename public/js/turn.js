@@ -28,7 +28,7 @@ function tevApply(e,T,r){const list=e.who<0?G.heroes:[G.heroes[e.who]||act()];r=
  if(T.fog){const n=fogBack(T.fog);e.chips.push(n?{t:'Туман скрыл '+n+' кл.',c:'b'}:{t:'Туман прошёл стороной',c:''})}
  if(T.noX){G.ph.noX=1;e.chips.push({t:'В этот ход без лишнего шага',c:'b'})}}
 function tevChoose(k){const e=G.tev,T=e&&TEV[e.i],o=T&&T.o&&T.o[k],h=act();if(!o||e.phase!=='pick'||(o.cost&&h.gold<o.cost))return;
- let ok=true,roll=null;if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)>=o.dc}
+ let ok=true,roll=null;if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)>=o.dc;rollNote(h,roll,ok,TEV[e.i].t||'событие дня')}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  const res=ok?o.win:(o.fail||o.win);e.x=res.x;e.roll=roll;e.ok=ok;e.l=o.l;e.s=o.s||null;
  tevApply(e,{},res.r);if(ok&&o.sk&&o.s)practice(h,o.sk,e.chips);

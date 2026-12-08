@@ -51,7 +51,7 @@ function agInit(){G.ag={};if(G.heroes.length<2)return;const ks=shuffle(AG.map((_
 function agFin(res){if(!G.ag)return[];return G.heroes.filter(h=>G.ag[h.id]!=null).map(h=>{const k=G.ag[h.id],ok=!!AG[k].ok(res);if(ok){gainXP(h,6,[]);h.gold+=3;h.gain.gold+=3}return{id:h.id,name:h.name,k,ok}})}
 // кто смотрит на телефон: по сети — свой герой, на одном телефоне — ходящий
 function agHTML(h){if(!G||!G.ag||G.ag[h.id]==null)return'';if(online()&&h.pid!==NET.pid)return'';const A=AG[G.ag[h.id]],open=UI.agOpen===h.id;
- return`<div class="agbox"><b>Тайная цель</b>${open?`<p><b>${esc(A.n)}.</b> ${esc(A.d)}</p><p class="small mut">Выполните её — и в конце получите 6 опыта и 3 золота. Остальные узнают о ней только в эпилоге.</p>`:`<p class="small mut">${online()?'Её видите только вы.':'Убедитесь, что товарищи не смотрят на экран.'}</p>`}<button class="btn" data-a="agshow" data-id="${esc(h.id)}">${open?'Спрятать':'Показать'}</button></div>`}
+ return`<div class="agbox"><b>Тайная цель</b>${open?`<p><b>${esc(A.n)}.</b> ${esc(A.d)}</p><p class="small mut">Выполните её — и в конце получите 6 опыта и 3 золота. Остальные узнают о ней только в эпилоге. Цели в отряде бывают противоположными: у товарища может быть задача, которая исключает вашу.</p>`:`<p class="small mut">${online()?'Её видите только вы.':'Убедитесь, что товарищи не смотрят на экран.'}</p>`}<button class="btn" data-a="agshow" data-id="${esc(h.id)}">${open?'Спрятать':'Показать'}</button></div>`}
 
 /* ---------- спутники ---------- */
 // Спутник идёт с отрядом (до двух), даёт карту в бой ходящему и +1 к навыку. У каждого свои ценности: нарушите — уйдёт.

@@ -49,8 +49,8 @@ function targetsOf(f,id){const c=CARDS[id];if(!c||!f)return[];const d=c.d;
 
 function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k;const F=FOES[k]||FOES[0];
  if(FEAR.has(k)||k===BOSS){const d=rep('v31')<=-2&&k===7?-2:-1;snAdd(h,d,null);log(h.name+': от этого зрелища стынет кровь, рассудок '+d+'.')}
- const allies=G.heroes.filter(x=>x!==h&&here(x)&&dist(x.pos,i)<=1);
- const deck=deckOf(h).concat(allies.map(x=>ARCH_ALLY[x.arch]).filter(Boolean));
+ const near=G.heroes.filter(x=>x!==h&&here(x)&&dist(x.pos,i)<=1),allies=trustOf()<=-2?[]:near;
+ const deck=deckOf(h).concat(allies.flatMap(x=>trustOf()>=2?[ARCH_ALLY[x.arch],ARCH_ALLY[x.arch]]:[ARCH_ALLY[x.arch]]).filter(Boolean));
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;
  const sc=foeScale(),bk=F.boss?0.75:1,zm=F.z.map(Z=>Z.t==='skl'?Z.n2+sc.n:Math.max(4,Math.round(Z.hp*sc.h*bk)));
  const f={cell:i,k,round:1,over:null,redo:false,ini:0,res:null,log:[],allies:allies.map(x=>x.name),exh:[],
@@ -62,7 +62,7 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
  if(eff(h,'cha')>=3)f.me.hand.push('parley');
  drawN(f,handSize(h)-f.me.hand.length);
  fl(f,'Закройте все зоны врага: атаку — уроном, защиту — бронёй, приём — картами приёмов.');
- if(allies.length)fl(f,'На подмогу пришли: '+allies.map(x=>x.name).join(', ')+'.');
+ if(allies.length)fl(f,'На подмогу пришли: '+allies.map(x=>x.name).join(', ')+'.');else if(near.length)fl(f,near.map(x=>x.name).join(', ')+(near.length>1?' рядом, но не спешат':' рядом, но не спешит')+' на помощь: в отряде трещина.');
  setFx(f,[],{deal:1,intro:1});
  G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;UI.aim=null;commit();render()}
 
@@ -126,7 +126,7 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  for(const s of ['weak','vuln']){if(fo.st[s])fo.st[s]--;if(me.st[s])me.st[s]--}
  if(fo.st.bleed)fo.st.bleed--;
  if(allClosed(f)){winFight(f,h,ev,t);setFx(f,ev);commit();render();return}
- if(h.hp<=0){f.over='lose';f.res={chips:[{t:'Вы без сил',c:'b'}]};fl(f,'Вы теряете силы.');ev.push({t:'lose',who:'me',d:t+200});setFx(f,ev);commit();render();return}
+ if(h.hp<=0){f.over='lose';fightLost(f,h);f.res={chips:[{t:'Вы без сил',c:'b'}]};fl(f,'Вы теряете силы.');ev.push({t:'lose',who:'me',d:t+200});setFx(f,ev);commit();render();return}
  f.round++;if(me.st.keep)me.st.keep=0;else me.block=0;me.disc.push(...me.hand);me.hand=[];me.energy=PLAYS;f.redo=false;drawN(f,handSize(h));
  setFx(f,ev,{deal:1,dealAt:t+100});commit();render()}
 
@@ -299,7 +299,7 @@ function assistSend(id){const f=G.fight,me=myAlly(f);if(!me||f.over||assisted(f,
  wsSend({t:'assist',card:id,round:f.round});UI.astSent=f.cell+':'+f.round;toast('Карта отправлена в бой');render()}
 function assistApply(pid,id,round){const f=G.fight;if(!f||f.over||!myTurn()||round!==f.round)return;const ally=G.heroes.find(x=>x.pid===pid);
  if(!ally||!(f.allies||[]).includes(ally.name)||assisted(f,ally)||!assistCards(ally).includes(id))return;
- f.ast=[...(f.ast||[]),ally.name];f.me.hand.push(id);f.me.energy++;const k=f.me.hand.length-1,tg=defTarget(f,id);
+ f.ast=[...(f.ast||[]),ally.name];f.me.hand.push(id);f.me.energy++;if(trustOf()>=2)f.me.energy++;stat(ally,'help');if(f.ast.length===1)trustAdd(1,ally.name+' помогает в бою');const k=f.me.hand.length-1,tg=defTarget(f,id);
  playCard(k,tg,false);const j=f.me.disc.lastIndexOf(id);if(j>=0)f.me.disc.splice(j,1);
  fl(f,ally.name+' помогает: «'+CARDS[id].n+'».');log(ally.name+' помогает в бою картой «'+CARDS[id].n+'».');commit();render()}
 function assistHTML(f){const me=myAlly(f);if(!me||f.over)return'';const sent=assisted(f,me)||UI.astSent===f.cell+':'+f.round;

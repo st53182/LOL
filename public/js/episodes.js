@@ -273,13 +273,14 @@ function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.c
 function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||epOptState(h,o)!=='ok')return;
  if(o.leave){if(e.last)actDone();else{G.enc=null;G.ph.s='act';commit();render()}return}
  if(o.rep){const ch=[];repAdd(o.rep,ch)}
+ if(epNode(e).vote&&voteOn())voteTrust(e,k);
  plotLog(e,optLabel(e,k,o));
  if(o.fight!=null){const cell=G.enc.cell;if(/^(gq-\d-g|sq-\d-g)/.test(e.ep))repAdd({set:-1});log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+' — бой!');G.enc=null;startFight(cell,o.fight);if(G.fight){G.fight.fr=o.fr||null;G.fight.wkw=o.wkw||[];commit();render()}return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
  let next=o.go,last={l:optLabel(e,k,o)};
  if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const roll=1+Math.floor(Math.random()*6),st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
-  const ok=roll+st+b+skl+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}
+  const ok=roll+st+b+skl+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
   last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h)};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
@@ -288,7 +289,7 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide'),vt=n.vote&&voteOn()?votes(e):null,myV=vt&&voteOf(e)?voteOf(e).v[NET.pid]:null;
- const roll=L&&L.s?`<div class="roll"><div class="die" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
+ const roll=L&&L.s?`<div class="roll"><div class="die" data-k="${G.seed}:${esc(e.ep)}:${esc(e.node)}:${G.day}.${G.turn}:${+L.roll}" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
  const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
  const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:'';
  const btns=opts.map(({o,k,st})=>{let ch='';

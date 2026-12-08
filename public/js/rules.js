@@ -57,7 +57,8 @@ function makeGame(list,seed0,len){
  G.maps={desert:genSub(seed,'desert'),isles:genSub(seed,'isles')};
  G.sec={desert:[0,0],isles:[0,0,0],done:{desert:0,isles:0}};
  G.veh={airship:{hp:0,max:3,at:{valley:m.vc.airship,desert:G.maps.desert.start}},sub:{hp:0,max:3,at:{valley:m.vc.sub,isles:G.maps.isles.start}}};
- placeGQ(seed);G.comp=[];campInit();agInit();
+ G.diff=DIFFS[UI.diff]?UI.diff:'normal';heroes.forEach(h=>{h.oil=Math.max(0,OIL_START+DIFFS[G.diff].oil)});
+ placeGQ(seed);G.comp=[];campInit();agInit();bondInit();ch2Place();
  revealAround(m.start);startTurn();
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
  log('Экспедиция начинается. Путей домой три: печати и Врата, Ключ Спящего из Обсерватории или Радиомаяк.');
@@ -238,7 +239,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit','lull','watch'].includes(g.over))delete g.over;
  g.plot=cleanPlot(g.plot)||{act:0,pg:[],pl:{},d2:0,log:[]};g.rep=cleanRep(g.rep);delete g.vote;g.night=cleanNight(g.night);delete g.tut;g.camp=g.camp?{...cleanCmp(g.camp),fogN:g.camp.fogN===5?5:undefined,hard:g.camp.hard?1:undefined}:null;g.comp=(Array.isArray(g.comp)?g.comp:[]).filter(k=>COMP[k]).slice(0,2);g.gone=(Array.isArray(g.gone)?g.gone:[]).filter(k=>COMP[k]);if(g.ag&&typeof g.ag==='object'){const a={};for(const h of g.heroes)if(g.ag[h.id]!=null)a[h.id]=int(g.ag[h.id],0,AG.length-1,0);g.ag=a}else g.ag={};if(typeof g.watch!=='string')delete g.watch;
- const dilc=cs=>cs.forEach(c=>{if(c.dil!=null){c.dil=int(c.dil,0,8,0);if(!EP['dil-'+c.dil])delete c.dil}});dilc(g.cells);for(const id in g.maps||{})if(g.maps[id].cells)dilc(g.maps[id].cells);
+ cleanParty(g);const dilc=cs=>cs.forEach(c=>{if(c.dil!=null){c.dil=int(c.dil,0,12,0);if(!EP['dil-'+c.dil])delete c.dil}});dilc(g.cells);for(const id in g.maps||{})if(g.maps[id].cells)dilc(g.maps[id].cells);
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
  if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
  return g}
@@ -277,7 +278,7 @@ function choose(k){
  let ok=true,roll=null;
  if(o.req&&skillOf(h,o.req[0])<o.req[1])return;
  const spend=o.s&&!o.hint?Math.min(e.spend||0,h.ini||0):0;
- if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}}
+ if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}if(!o.hint)rollNote(h,roll,ok,e.title)}
  if('ans' in o)ok=o.ans;
  if(o.hint&&(e.riddle||e.obs)){e.opts.splice(k,1);e.note=ok?'Кубик '+roll+': '+(e.riddle?riddleHint(S.cell):obsHint()):'Кубик '+roll+': мысли путаются. Придётся думать самому.';commit();render();return}
  if(o.giveup){const r=RID[c.k%RID.length];c.done=true;e.phase='res';e.res={ok:false,roll:null,s:null,x:'Камень гаснет. Ответ был: «'+r.a[0]+'».',chips:[],l:'Сдаться'};log(h.name+' · загадка: сдаётся.');commit();render();return}
@@ -316,8 +317,8 @@ function endGame(res){
  if(res==='watch')G.heroes.forEach(h=>{gainXP(h,10,[]);addItem(h,'r')});
  if(res==='escape')G.heroes.forEach(h=>gainXP(h,4,[]));
  G.enc=null;G.over=res;
- G.fin={res,seed:G.seed,day:G.day,seals:G.seals,need:needS(),max:G.maxDay,len:lenOf(G),prem,rep:{...(G.rep||{})},plog:(G.plot&&G.plot.log||[]).slice(-20),act:G.plot?G.plot.act:0,pages:G.plot?G.plot.pg.length:0,kws:[...new Set([...(G.kw||[]),...G.heroes.flatMap(h=>h.kw||[])])],watch:res==='watch'?G.watch||null:null,cmp:CF.cmp,season:CF.season,ag:AGR,camp:G.camp?{s:G.camp.s,n:G.camp.n}:null,comp:comps(),heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
- commit();handleFin()}
+ G.fin={res,seed:G.seed,day:G.day,seals:G.seals,need:needS(),max:G.maxDay,len:lenOf(G),prem,rep:{...(G.rep||{})},plog:(G.plot&&G.plot.log||[]).slice(-20),act:G.plot?G.plot.act:0,pages:G.plot?G.plot.pg.length:0,kws:[...new Set([...(G.kw||[]),...G.heroes.flatMap(h=>h.kw||[])])],watch:res==='watch'?G.watch||null:null,cmp:CF.cmp,season:CF.season,ag:AGR,camp:G.camp?{s:G.camp.s,n:G.camp.n}:null,comp:comps(),aw:awards(),mom:(G.mom||[]).slice(-12),trust:trustOf(),bonds:bondLines(),diff:diffOf(),heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
+ statsSend(G.fin);commit();handleFin()}
 // прогресс экспедиции переходит в героев списка (только с аккаунтом)
 function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
  for(const fh of F.heroes){

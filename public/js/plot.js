@@ -45,7 +45,7 @@ const ACTN=['Пролог','Акт I · Зов','Акт II · Лица в тум
 
 /* ---------- наступление тумана ---------- */
 // Каждые 4 дня (после ориентира в днях — каждые 2) туман отвоёвывает открытые места, будит опасность и давит на рассудок.
-const fogDue=()=>{const n=G.camp&&G.camp.fogN||4;return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
+const fogDue=()=>{const n=(G.camp&&G.camp.fogN||4)+(typeof DIFFS!=='undefined'?DIFFS[diffOf()].fog:0);return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
 function fogAdvance(){const n=fogBack(3),dk=G.cells.filter(c=>c.t==='danger').map(c=>c.k);
  const cand=G.cells.map((c,i)=>c.t==='none'&&!c.wk&&c.dil==null&&!c.rev&&!G.heroes.some(h=>here(h)&&dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0);
  let woke=0;if(dk.length&&cand.length){const i=cand[Math.floor(Math.random()*cand.length)];Object.assign(G.cells[i],{t:'danger',k:dk[Math.floor(Math.random()*dk.length)],done:false});woke=1}
@@ -317,7 +317,7 @@ function pgSeen(k){const s=LS.get('tk.pgseen',{});LS.set('tk.pgseen',{seed:G.see
 // эпилог от летописца: по исходу, отношениям и главным решениям экспедиции
 function epiRequest(E){const sk={ending:E.res,ending_text:(END_T[E.res]||END_T.quit)[1],party:E.heroes.map(h=>({calling:ARCH[h.arch].n,level:h.lvl,stays_as_watchman:E.watch===h.id})),
   factions:Object.fromEntries(Object.entries(FAC).map(([k,f])=>[f.n,REPN((E.rep||{})[k]||0)])),decisions:(E.plog||[]).map(x=>x.t+': '+x.c),
-  facts:(E.kws||[]).filter(k=>KW_MEAN[k]).map(k=>KW_MEAN[k]),diary_pages:E.pages||0,companions:(E.comp||[]).map(k=>COMP[k].n),secret_goals:(E.ag||[]).map(a=>AG[a.k].n+(a.ok?' (выполнена)':' (не выполнена)')),season:E.season?{number:E.season.s,history:E.season.h.map(x=>SEASON_T[x]),ending:E.season.text}:null};
+  facts:(E.kws||[]).filter(k=>KW_MEAN[k]).map(k=>KW_MEAN[k]),diary_pages:E.pages||0,companions:(E.comp||[]).map(k=>COMP[k].n),secret_goals:(E.ag||[]).map(a=>AG[a.k].n+(a.ok?' (выполнена)':' (не выполнена)')),season:E.season?{number:E.season.s,history:E.season.h.map(x=>SEASON_T[x]),ending:E.season.text}:null,bonds:(E.bonds||[]).map(b=>b.x),trust:E.heroes.length>1?TRN(+E.trust||0):null,moments:(E.mom||[]).map(m=>m.t).slice(-8)};
  storyReq('epi',sk).then(r=>{if(UI.end!==E)return;if(r&&r.text){E.epi={title:String(r.title||'').slice(0,80),text:String(r.text).slice(0,2000)};if(E.seed!=null&&!E.guest)chronUpdate(E.seed,E)}else E.epiFail=1;if(UI.scr==='end')render()}).catch(()=>{E.epiFail=1;if(UI.end===E&&UI.scr==='end')render()})}
 // поручения: присвоить чужие деньги — значит поссориться со старателями и плохо спать
 {const base=gqEp;gqEp=function(a,r,n,land){const ep=base(a,r,n,land);if(ep&&!ep.pfx){ep.pfx=1;const N=ep.n;if(N.r5)N.r5={...N.r5,rep:{set:-1},r:{...(N.r5.r||{}),sn:-1}}}return ep}}

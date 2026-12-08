@@ -32,7 +32,7 @@ function renderHome(){
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
  <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
- ${lenPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
+ ${lenPick()}${diffPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
  <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}</section>
@@ -48,6 +48,8 @@ function renderHome(){
  <li>Рассудок: правда, страх и тяжёлые решения его отнимают, отдых возвращает. На 2 и ниже — тревога, −1 ко всем проверкам; на нуле — шрам тумана навсегда. Каждые 4 дня туман наступает: прячет открытые места и будит опасности.</li>
  <li>Сезон — 4 экспедиции подряд: мир помнит исход прошлой (разбуженный Колосс делает врагов сильнее, колыбельная злит Консорциум, часовой у Врат помогает). В отряде из двух и больше у каждого тайная цель — смотрите её в «Вещах». Спутники (Феликс, Бруно, Ила, Йонас, Кросс) приходят из заданий и уходят, если пойти против их ценностей.</li>
  <li>Ночью вне лагеря фонарь сжигает 1 керосин; без света ночь стоит 2 рассудка. Горы, болота, барханы и вода требуют снаряжения или навыка. Людей, мертвецов и Безликих можно уговорить в бою кнопкой «Говорить». По сети товарищ на соседней клетке раз в раунд помогает картой своего призвания.</li>
+ <li>В отряде из двух и больше героев каждый в начале отвечает на вопрос о товарище. Ответы задают доверие: оно растёт, когда вы решаете вместе, выручаете («Взять рану на себя» в снаряжении) и делитесь, и падает, когда ходящий решает через голову отряда. При крепком доверии товарищи сильнее помогают в бою, при трещине — не приходят на подмогу.</li>
+ <li>Сложность выбирается перед экспедицией: «Сюжетная» мягче, «Суровая» жёстче. Со второй экспедиции сезона в долине ждёт сцена, выросшая из прошлого исхода. В конце — разбор: ключевые моменты и по награде каждому.</li>
  <li>Находку и задание можно пробовать снова. Без сил герой возвращается в лагерь и теряет 2 золота.</li>
  <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
  <li>Если на сервере включён летописец, каждую экспедицию Claude пишет заново: название, персонажей, задания и встречи. Перечитать можно в меню, «Летопись и задания».</li>
@@ -65,12 +67,13 @@ function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,s
   ${isHost()&&p.pid!==NET.pid&&!g?`<button class="btn ghost" data-a="kick" data-pid="${esc(p.pid)}" aria-label="Убрать игрока ${esc(h.name)}">Убрать</button>`:'<span></span>'}</div>`};
  $('#app').innerHTML=`<div class="home">${back}<p class="mut" style="margin:0">Комната</p><div class="code">${esc(R.code)}</div>
  <div class="row"><button class="btn" data-a="invite">Скопировать приглашение</button><span class="small mut">или продиктуйте код друзьям</span></div>
+ ${notifHTML()}
  ${st!=='ok'?'<p class="netbar">Нет связи с сервером, переподключаемся…</p>':''}
  <div class="rhead"><h2>Игроки</h2><span class="mut small">${R.players.length} из 4</span></div>
  <div class="roster">${R.players.map(card).join('')}</div>
- ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} (ориентир ${g.maxDay||28}) · печатей ${g.seals} из ${LENS[lenOf(g)].seals}</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
+ ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} (ориентир ${g.maxDay||28}) · печатей ${g.seals} из ${LENS[lenOf(g)].seals} · сложность: ${esc(DIFFS[diffOf(g)].n.toLowerCase())}</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
  :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
- <div class="acts">${isHost()?lenPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
+ <div class="acts">${isHost()?lenPick()+diffPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
  <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}
 
 // выбор длины экспедиции

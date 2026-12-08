@@ -221,6 +221,11 @@ SCN = {
  'dil-6': 'a lighthouse on a sea cliff at night in thick fog, an old woman keeper with her hand on the unlit lamp, far below a small fishing boat lost among dark reefs, and a huge faint shape beneath the dark water',
  'dil-7': 'a drowned man in a decayed 1930s expedition wool sweater sitting peacefully in shallow turquoise water among rocks, pale and calm, holding a large black pearl in his cupped hands and gazing at it',
  'dil-8': 'an abandoned island radio room: an old valve radio receiver glowing orange, a reel-to-reel tape recorder with turning reels, headphones on the desk, a window onto foggy sea',
+ # вторая глава сезона
+ 'dil-9': 'a smooth round shaft opening in a mossy valley floor where fog has retreated, warm air shimmering above it, a consortium drilling crew in khaki overalls with a drilling rig and plain wooden crates beside it, an old prospector sitting alone on a rock holding a field radio',
+ 'dil-10': 'inside a rough timber trading post at dusk: a neat courier in a grey raincoat holding an official paper over a table, a weary bearded river guide sitting silently in the corner by a kerosene lamp, a small boy peeking through the doorway',
+ 'dil-11': 'a warm smooth stone glowing faintly by a misty forest stream, an explorer kneeling with an ear pressed to it, and on the far bank a tall faceless figure in a tattered 1930s storm jacket holding a lit lantern, its face smooth like a river stone',
+ 'dil-12': 'an abandoned seaplane mooring on a foggy lake: a wooden pylon with a note pinned to it by a knife, and a gaunt angry woman in a patched cook apron and old coat walking out of the fog toward the viewer',
  # личные истории героев
  'pl-blade-0': 'a hunting knife with a stacked-leather handle lying on top of a stone cairn by a mountain trail in fog, clean and freshly sharpened',
  'pl-blade-1': 'a night campfire of rough hunters in khaki, one grey-bearded older man looking up, a string of small brass tags hanging from his belt, rifles leaning on a log',
