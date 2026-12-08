@@ -101,7 +101,7 @@ function debriefHTML(E){const aw=Array.isArray(E.aw)?E.aw:[],ms=Array.isArray(E.
  ${bl.length?`<h3 class="h3">Что их связывало</h3>${bl.map(b=>`<p class="small"><b>${esc(b.a)} → ${esc(b.b)}:</b> ${esc(b.x)}</p>`).join('')}`:''}</div>`}
 
 /* ---------- чистка общего состояния ---------- */
-function cleanParty(g){g.trust=int(g.trust,-3,3,0);g.diff=DIFFS[g.diff]?g.diff:'normal';g.cov=int(g.cov,0,1e5,0);g.tc=int(g.tc,0,999,0);
+function cleanParty(g){g.trust=int(g.trust,-3,3,0);g.group=g.group?1:0;g.diff=DIFFS[g.diff]?g.diff:'normal';g.cov=int(g.cov,0,1e5,0);g.tc=int(g.tc,0,999,0);
  const ids=new Set(g.heroes.map(h=>h.id));
  if(g.bond&&typeof g.bond==='object'&&Array.isArray(g.bond.p)){const p=g.bond.p.filter(x=>x&&ids.has(x.h)&&ids.has(x.t)).slice(0,4).map(x=>({h:x.h,t:x.t,q:int(x.q,0,BQ.length-1,0)})),a={};
   for(const x of p){const v=g.bond.a&&g.bond.a[x.h];if(v!=null)a[x.h]=int(v,0,2,0)}g.bond=p.length?{p,a}:null}else g.bond=null;
@@ -171,3 +171,19 @@ Object.assign(EP,{
   b:{x:'Старатель берёт деньги и обещает довести её до стены. Хелена уходит не оглядываясь. Через неделю по рации приходит короткое: «Дошла. Не прощаю. Но дошла».',r:{xp:3,sn:1},rep:{set:1},done:1},
   c:{x:'Хелена идёт с отрядом. Готовит, молчит, считает дни на прикладе старого ружья. Где-то она достаёт керосин, о котором вы не спрашиваете. По ночам она сидит у огня спиной к палаткам и смотрит в туман, как часовой.',r:{oil:2,sn:-1},rep:{set:1,comp:-1},done:1},
   d:{x:'«Я так и знала», — говорит Хелена и уходит в туман одна. Через несколько ночей кто-то ходит вокруг ваших палаток. Шаги останавливаются у каждой — и идут дальше.',r:{sn:-2},rep:{set:-2},done:1}}}});
+
+/* ---------- отряд идёт вместе ---------- */
+// В новых экспедициях (G.group) весь отряд стоит на одной клетке: в свой ход игрок решает, куда идёт группа,
+// и что исследовать. Позиция ходящего после каждого действия переносится на всех.
+const grouped=()=>!!(G&&G.group&&G.heroes.length>1);
+function groupSync(){if(!grouped()||G.fin)return;const a=act();for(const h of G.heroes)if(h!==a){h.pos=a.pos;h.prev=a.prev;h.map=a.map}}
+{const base=commit;commit=function(start){try{groupSync()}catch(e){}base(start)}}
+// без сил: товарищи выхаживают героя на месте, а не отправляют одного в лагерь
+{const base=checkDown;checkDown=function(h){if(!grouped()||h.hp>0)return base(h);if(h.hp<=0)mom(h.name+': без сил, отряд несёт товарища дальше на руках.');
+ h.hp=Math.ceil(hpMax(h)/2);const g=Math.min(2,h.gold);h.gold-=g;h.gain.gold-=g;const o=[];snAdd(h,-1,o);log(h.name+' без сил: отряд выхаживает товарища на привале (−'+g+' золота, −1 рассудок).');toast(h.name+' без сил — отряд выхаживает')}}
+// трудная местность: проводник с навыком ведёт всех; иначе платит каждый, у кого нет снаряжения
+{const base=hazEnter;hazEnter=function(h,i){if(!grouped())return base(h,i);const c=G.cells[i],Z=hazOf(c);if(!Z||['start','camp','gate'].includes(c.t))return false;
+ const guide=G.heroes.find(x=>skillOf(x,Z.sk)>=1);if(guide){if(!hazSafe(h,Z))log(guide.name+' ведёт отряд через трудную местность.');return false}
+ const hurt=G.heroes.filter(x=>!Z.it.some(id=>owned(x,id)));if(!hurt.length)return false;
+ const parts=hurt.map(x=>{const out=apply(x,Z.r);return x.name+': '+out.map(o=>o.t).join(', ')});log(Z.x+' '+parts.join('; ')+'.');toast(TER[c.tr].n+' — '+parts.join('; '));
+ let down=false;for(const x of hurt)if(x.hp<=0){checkDown(x);if(x===h)down=true}if(down){actDone();return true}return false}}

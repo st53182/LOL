@@ -4,3 +4,4 @@ node_modules/
 art/raw/
 *.log
 data/
+samples/

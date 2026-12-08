@@ -57,7 +57,7 @@ function makeGame(list,seed0,len){
  G.maps={desert:genSub(seed,'desert'),isles:genSub(seed,'isles')};
  G.sec={desert:[0,0],isles:[0,0,0],done:{desert:0,isles:0}};
  G.veh={airship:{hp:0,max:3,at:{valley:m.vc.airship,desert:G.maps.desert.start}},sub:{hp:0,max:3,at:{valley:m.vc.sub,isles:G.maps.isles.start}}};
- G.diff=DIFFS[UI.diff]?UI.diff:'normal';heroes.forEach(h=>{h.oil=Math.max(0,OIL_START+DIFFS[G.diff].oil)});
+ G.diff=DIFFS[UI.diff]?UI.diff:'normal';G.group=1;heroes.forEach(h=>{h.oil=Math.max(0,OIL_START+DIFFS[G.diff].oil)});
  placeGQ(seed);G.comp=[];campInit();agInit();bondInit();ch2Place();
  revealAround(m.start);startTurn();
  if(heroes.some(h=>eqList(h).includes('selfmap')))revealRandom(4);
