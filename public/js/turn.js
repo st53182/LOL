@@ -8,7 +8,7 @@ const phase=()=>G&&G.ph&&PH.includes(G.ph.s)?G.ph.s:'move';
 const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
 const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
 
-function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev()}
+function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev();wakeCheck()}
 function rollTev(){let i;do{i=Math.floor(Math.random()*TEV.length)}while(TEV.length>1&&i===G.lastTev);G.lastTev=i;const T=TEV[i];
  let who=G.turn;if(T.who==='mate'){const o=G.heroes.map((x,j)=>j).filter(j=>j!==G.turn);if(o.length)who=o[Math.floor(Math.random()*o.length)]}
  if(T.who==='all')who=-1;
@@ -49,7 +49,7 @@ function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
 // полоска трёх шагов хода в нижней панели
 function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='done'?3:2;
  return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
-function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[c.t][0].toLowerCase()}
+function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
 const canExplore=c=>c.t==='gate'||c.t==='camp'||c.t==='start'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
  if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
@@ -91,16 +91,16 @@ function gfNote(i){const c=G.cells[i];if(c.gf==null||!G.gr||!G.gr.f[c.gf])return
 /* ---------- просмотр клетки: что там, без подробностей ---------- */
 const PEEK_T={dialog:'Здесь кто-то есть. Кто и чего хочет — узнаете, когда исследуете.',riddle:'Каменная загадка. Ответ придётся искать на месте.',dig:'Место, где стоит покопать.',art:'Что-то лежит здесь и ждёт хозяина.',
  danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
- obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
+ obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
 function regionName(i){const s=STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
 function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
  const who=G.heroes.filter(x=>x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
- else{const T=TY[c.t];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из 3.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[c.t]||'');
+ else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из 3.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
   if(c.t==='qg'||c.t==='qs'){const T2=QX(c.q);txt=(c.t==='qg'?'Заказчик задания':'Место задания')+' «'+T2.n+'», буква '+QL[c.q]+'.'+(c.t==='qs'&&G.quests[c.q].step<0?' Сначала возьмите задание у заказчика.':'')}
-  if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.'}
+  if(c.t==='danger'&&!c.done&&c.ez)txt+=' Враг уже ранен.';if(c.woke&&!c.done)txt+=' Здесь что-то изменилось.'}
  const reg=c.rev?regionName(i):'',ter=c.rev?TER[c.tr].n:'';
- return`<div class="peek" style="--pc:${colr}" role="dialog" aria-label="Клетка: ${esc(ty)}"><svg><use href="#${ico}"/></svg><div class="pk2"><b>${esc(ty)}</b><span class="small mut">${esc([reg,ter].filter(Boolean).join(' · '))}${who.length?' · здесь: '+esc(who.join(', ')):''}</span><span class="small">${esc(txt)}</span></div>
+ return`<div class="peek" style="--pc:${colr}" role="dialog" aria-label="Клетка: ${esc(ty)}"><svg><use href="#${ico}"/></svg><div class="pk2"><b>Место ${num(i)} · ${esc(ty)}</b><span class="small mut">${esc([reg,ter].filter(Boolean).join(' · '))}${who.length?' · здесь: '+esc(who.join(', ')):''}</span><span class="small">${esc(txt)}</span></div>
   <div class="pka">${can?`<button class="btn pri" data-a="peekgo">Идти сюда</button>`:''}<button class="btn ghost" data-a="peekx" aria-label="Закрыть">✕</button></div></div>`}
 
 /* ---------- подсказки для новичков: каждая один раз, в нужный момент ---------- */
@@ -148,3 +148,14 @@ function craftHTML(){const h=act(),mine=myTurn(),here=canCraftHere(h);
   <button class="btn ${have&&here&&!dup?'pri':''}" data-a="craft" data-k="${k}" ${mine&&have&&here&&!dup?'':'disabled'}>${dup?'Уже есть':'Создать'}</button></div>`}).join('')}</div>
  <button class="btn" data-a="bag" style="width:100%">К вещам</button>`}
 function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3 class="h3">Посвящение</h3><div class="item r"><div><b>${esc(T.n)}</b><div class="small mut">Карта «${esc(CARDS[T.card].n)}». Умение на карте: ${esc(T.act)} — ${esc(T.actd)}. ${esc(T.pas)}</div></div></div>`}
+
+/* ---------- номера мест, тихие и спящие клетки, скрытые бои ---------- */
+const num=i=>G.cells[i]&&G.cells[i].n||i+1;
+const WKN={day:d=>'Говорят, здесь что-то появляется только с '+d+'-го дня.',seal:()=>'Камни здесь отзываются на печати Врат. Вернитесь, когда добудете хоть одну.',sign:()=>'На валуне — пустая выемка в форме знака Спящего. Найдите знак.',title:()=>'Здесь ждут того, кто прошёл посвящение у тотема.',kw:()=>'Здесь ждут тех, кто знает тайные слова.'};
+function awake(c){const w=c.wk;if(!w)return true;switch(w.c){case'day':return G.day>=w.v;case'seal':return G.seals>=w.v;case'sign':return!!G.gr&&G.gr.f.filter(Boolean).length>=w.v;case'title':return G.heroes.some(h=>h.title);case'kw':return(G.kw||[]).length>=w.v||G.heroes.some(h=>(h.kw||[]).length>=w.v)}return true}
+// как клетка выглядит на карте: спящая — тихой, нераскрытый бой — обычным событием
+function shownT(c){if(c.wk&&!awake(c))return'none';if(c.t==='danger'&&!c.done&&!c.seen&&!c.ez)return'event';return c.t}
+function wakeCheck(){G.cells.forEach((c,i)=>{if(c.wk&&!c.woke&&awake(c)){c.woke=1;if(c.rev)log('Место '+num(i)+': что-то изменилось. Стоит заглянуть.')}})}
+function quietEnc(i,dorm){const c=G.cells[i],w=c.wk;
+ if(dorm)return{tag:'Тихое место · '+num(i),col:TY.none[2],title:'Место '+num(i),text:'Здесь странно тихо, но ощущение, что место чего-то ждёт. '+(WKN[w.c]?WKN[w.c](w.v):''),opts:[{l:'Запомнить и уйти',leave:1}]};
+ return{tag:'Тихое место · '+num(i),col:TY.none[2],title:'Место '+num(i),text:'Ветер, трава и камни. Ничего особенного — разве что можно пополнить запасы.',opts:[{l:'Осмотреться',win:{x:'Вы обходите место кругом.',r:Math.random()<.5?{ing:'any'}:{xp:1}}},{l:'Уйти',leave:1}]}}

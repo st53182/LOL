@@ -29,6 +29,12 @@ function genMap(seed){
  const fr=[],gfT=['dialog','riddle','dig','art','event'];
  for(let j=0;j<3;j++){const g=pick([i=>gfT.includes(cells[i].t)&&cells[i].gf==null&&dist(i,obs)>=2&&fr.every(q=>dist(q,i)>=3),i=>gfT.includes(cells[i].t)&&cells[i].gf==null]);if(g!=null){cells[g].gf=j;fr.push(g)}}
  shuffle(Object.keys(TITLES),R).slice(0,2).forEach((k,n)=>{const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&dist(i,obs)>=2,i=>normal(i)&&cells[i].gf==null]);if(t!=null)Object.assign(cells[t],{t:'totem',k:n,tk:k})});
+ // тихие места: здесь ничего нет; спящие клетки: оживают по условию
+ const plain=i=>['dialog','riddle','dig','art','event','danger'].includes(cells[i].t)&&cells[i].gf==null;
+ for(let j=0;j<6;j++){const e=pick([plain]);if(e!=null)Object.assign(cells[e],{t:'none',k:0})}
+ const WK=[{c:'day',v:5},{c:'day',v:9},{c:'seal',v:1},{c:'sign',v:1},{c:'title',v:1},{c:'kw',v:1}];
+ shuffle(WK,R).slice(0,5).forEach(w=>{const d=pick([i=>plain(i)&&!cells[i].wk]);if(d!=null)cells[d].wk={...w}});
+ const nums=shuffle(Array.from({length:89},(_,q)=>q+11),R);cells.forEach((c,q)=>c.n=nums[q]);
  const sol=shuffle(GSYM.map((_,i)=>i),R).slice(0,3);
  return{cells,start,gate,quests,gr:{sol,f:[0,0,0],done:0,tries:0}};
 }
@@ -102,6 +108,7 @@ function rawEnc(i){
   return{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:(G.seals>=3?'Три печати в ваших руках начинают светиться.':'Ключ Спящего и печать светятся в унисон.')+' Камень Врат дышит. У арки дремлет Страж — каменный великан с четырьмя зонами.'+(key?' Ключ шепчет: Страж помнит древнюю песню.':''),opts:o}}
  case 'obs':return obsEnc();
  case 'totem':return totemEnc(i);
+ case 'none':return quietEnc(i,0);
  case 'beacon':return beaconEnc(i);
  case 'qg':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
@@ -189,7 +196,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
  else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
- g.cells.forEach(c=>{if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk});
+ g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=WKN[w.c]?{c:w.c,v:int(w.v,0,99,1)}:undefined;if(!c.wk)delete c.wk}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk});
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit'].includes(g.over))delete g.over;
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});
@@ -202,6 +209,7 @@ function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.cod
 /* ---------- ход ---------- */
 function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.ep?G.enc.e.node:G.enc.e.phase,G.enc.e.opts?G.enc.e.opts.length:0].join('.'):''}
 function enter(i){const c=G.cells[i];
+ if(c.wk&&!awake(c)){G.enc={cell:i,e:{...quietEnc(i,1),phase:'pick'}};commit();render();return}
  if(c.gf!=null&&G.gr&&!G.gr.f[c.gf]){G.gr.f[c.gf]=1;const t='знак Спящего: '+(c.gf+1)+'-й — «'+GSYM[G.gr.sol[c.gf]]+'»';log(act().name+' находит '+t+'.');toast('Найден '+t)}
  const ek=!c.done&&epKey(c);if(ek){epStart(i,ek);return}
  if(c.t==='danger'&&!c.done){startFight(i);return}

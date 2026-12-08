@@ -415,3 +415,6 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .btn.boost{background:#3a3014;border-color:#c9a23a;color:#ffe08a;font-weight:700}
 .btn.boost:disabled{opacity:.45}
 @media(max-height:760px),(max-width:400px){.cact{padding:6px 8px;gap:3px}.cact-b .btn{min-height:38px}}
+.wake{animation:wake 1.6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes wake{to{stroke-dashoffset:-24}}
+@media(prefers-reduced-motion:reduce){.wake{animation:none}}

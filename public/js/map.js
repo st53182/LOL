@@ -54,8 +54,10 @@ function paintTerrain(){
 const med=(cx,cy,face,icon,ink,rr=25)=>`<ellipse cx="${cx+3}" cy="${cy+rr+4}" rx="${rr}" ry="${f1(rr*.3)}" fill="#000" opacity=".35"/><circle cx="${cx}" cy="${cy}" r="${rr+3}" fill="#1a1410"/><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#efe6cf"/><circle cx="${cx}" cy="${cy}" r="${rr-4}" fill="${face}"/><path d="M${cx-rr+7} ${cy-3}a${rr-7} ${rr-7} 0 0 1 ${2*rr-14} 0" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><use href="#${icon}" x="${f1(cx-rr*.62)}" y="${f1(cy-rr*.62)}" width="${f1(rr*1.24)}" height="${f1(rr*1.24)}" style="color:${ink}"/>`;
 const flag=(x,y,qc,letter)=>`<path d="M${x} ${y+30}V${y}" stroke="#3a2a1a" stroke-width="2.5"/><path d="M${x+1} ${y}h22l-6 7.5l6 7.5h-22z" fill="${qc}" stroke="#1a1410" stroke-width="1.5"/><text x="${x+10}" y="${y+12}" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="12" fill="#1a1410">${letter}</text>`;
 function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
- if(c.t==='start')return med(X+24,Y+24,'#3d5f8f','i-start','#ffffff',15);
- if(c.t==='camp')return med(X+24,Y+24,'#9a5a22','i-camp','#ffffff',15);
+ c={...c,t:shownT(c)};
+ if(c.t==='none')return c.woke&&!c.done?`<circle cx="${cx}" cy="${cy}" r="30" fill="none" stroke="#f2c14e" stroke-width="4" stroke-dasharray="6 6" class="wake"/>`:'';
+ if(c.t==='start')return med(X+TT-24,Y+24,'#3d5f8f','i-start','#ffffff',15);
+ if(c.t==='camp')return med(X+TT-24,Y+24,'#9a5a22','i-camp','#ffffff',15);
  if(c.t==='gate'){let sl='';[0,1,2].forEach(k=>{const x=cx-26+k*26,y=Y+20;sl+=`<path d="M${x} ${y-9}l9 9l-9 9l-9 -9z" fill="${k<G.seals?'#f2c14e':'#1c1812'}" stroke="#f3e6c0" stroke-width="2"/>`});
   return(G.seals>=3?`<circle cx="${cx}" cy="${cy+6}" r="44" fill="url(#g-portal)" opacity=".55"/>`:'')+sl}
  if(c.t==='qs'){const q=G.quests[c.q],qc=QT[q.tpl].c;
@@ -74,9 +76,11 @@ function dynSVG(h,mine){
     `<g transform="translate(${cx} ${cy}) rotate(${Math.floor(R()*4)*90})"><path d="M0 -26L6 -6L26 0L6 6L0 26L-6 6L-26 0L-6 -6Z" fill="#2c414d"/><path d="M0 -26L6 -6L0 0ZM26 0L6 6L0 0ZM0 26L-6 6L0 0ZM-26 0L-6 -6L0 0Z" fill="#1d2c35"/><circle r="34" fill="none" stroke="#2c414d" stroke-width="1.5" stroke-dasharray="2 5"/></g>`;
    if(R()<.55){const y0=Y+24+R()*(TT-48),a=R()*16-8;clouds+=`<path d="M${f1(X-22)} ${f1(y0)}c${f1(30+R()*20)} ${f1(a-10)} ${f1(70+R()*20)} ${f1(a+10)} ${TT+44} ${f1(a)}" fill="none" stroke="#d3e1e4" stroke-width="${f1(16+R()*12)}" stroke-linecap="round" opacity="${(.04+R()*.04).toFixed(3)}"/>`}}
   else mk+=markerSVG(c,X,Y);
+  if(c.rev&&c.woke&&!c.done&&shownT(c)!=='none')mk+=`<circle cx="${X+TT/2}" cy="${Y+TT/2+2}" r="40" fill="none" stroke="#f2c14e" stroke-width="4" stroke-dasharray="6 6" class="wake"/>`;
+  mk+=`<g opacity="${c.rev?1:.45}"><rect x="${X+6}" y="${Y+6}" width="30" height="20" rx="5" fill="${c.rev?'#f3ecdb':'#3b5563'}" stroke="#1a1410" stroke-width="1.5"/><text x="${X+21}" y="${Y+20.5}" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="13" fill="${c.rev?'#1a1410':'#cfe0e6'}">${c.n||i+1}</text></g>`;
   if(UI.peek===i)hl+=`<rect x="${X+3}" y="${Y+3}" width="${TT-6}" height="${TT-6}" rx="13" fill="none" stroke="#fff" stroke-width="5"/>`;
   if(reach.has(i))hl+=`<rect class="rch" x="${X+5}" y="${Y+5}" width="${TT-10}" height="${TT-10}" rx="12" fill="${col(h.color)}" fill-opacity=".16" stroke="${col(h.color)}" stroke-width="3" stroke-dasharray="10 7"/>`;
-  const lab=c.rev?TER[c.tr].n+', '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
+  const lab='Место '+num(i)+'. '+(c.rev?TER[c.tr].n+', '+TY[shownT(c)][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман');
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
  let labels='';const sty=STORY();if(sty&&sty.regions.length)regionsOf().forEach(r=>{const nm=(sty.regions.find(x=>x.id===r.id)||{}).name;if(!nm||!r.cells.some(i=>G.cells[i].rev))return;let sx=0,sy=0;r.cells.forEach(i=>{const[x,y]=xy(i);sx+=MG+x*TT+TT/2;sy+=MG+y*TT+TT/2});
   labels+=`<text x="${f1(sx/r.cells.length)}" y="${f1(sy/r.cells.length-44)}" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="21" fill="#f7efd9" stroke="#1a1410" stroke-width="5" paint-order="stroke" stroke-linejoin="round" opacity=".92" pointer-events="none">${esc(nm)}</text>`});

@@ -6,6 +6,9 @@
 const ARCH_ALLY={blade:'ally_blade',ranger:'ally_ranger',seer:'ally_seer',bard:'ally_bard'};
 const eff=(h,s)=>h.stats[s]+bonus(h,s)[0];
 const strB=h=>Math.max(0,eff(h,'str')-2);
+// каждая характеристика выше 2 усиливает свою часть карт: сила — урон, ловкость — броню, разум — яд и кровотечение, обаяние — лечение
+const statB=(h,s)=>h?Math.max(0,eff(h,s)-2):0;
+function heroD(d,h){if(!h)return d;const o={...d};if(o.block)o.block+=statB(h,'agi');if(o.poison)o.poison+=statB(h,'mind');if(o.bleed)o.bleed+=statB(h,'mind');if(o.heal)o.heal+=statB(h,'cha');if(o.regen)o.regen+=statB(h,'cha');return o}
 // В руке 3 карты, за раунд разыгрываются 2 (f.me.energy — оставшиеся розыгрыши).
 // Любую карту можно усилить за выносливость героя (h.sta): числа ×1.5, статусы +1. Выносливость возвращается только отдыхом.
 const handSize=h=>3,PLAYS=2;
@@ -22,11 +25,17 @@ const FOE_ST=['weak','vuln','poison','bleed','stun'];
 const foeStatusCount=f=>FOE_ST.filter(k=>f.foe.st[k]>0).length;
 const ZT={atk:['Атака','i-danger','уроном карт атаки'],def:['Защита','i-quest','бронёй карт защиты'],skl:['Приём','i-event','картами приёмов']};
 const zMax=Z=>Z.t==='skl'?Z.n2:Z.hp;
+// Сила врагов растёт со средним уровнем отряда, который ушёл в экспедицию: здоровье зон и урон.
+// Базовые множители держат бои на пределе: после победы у героя обычно остаётся меньше половины здоровья.
+const DIFF={hp:1.3,hpL:.26,atk:1.28,atkL:.15};
+const partyLvl=()=>G&&G.heroes&&G.heroes.length?G.heroes.reduce((s,h)=>s+(h.lvl||1),0)/G.heroes.length:1;
+function foeScale(){const L=partyLvl();return{h:DIFF.hp+DIFF.hpL*(L-1),a:DIFF.atk+DIFF.atkL*(L-1),n:L>=4?1:0,L:Math.max(1,Math.round(L))}}
+const zMaxF=(f,j)=>f.zm&&f.zm[j]||zMax(foeOf(f).z[j]);
 const zOpenT=(f,t)=>f.foe.z.map((z,j)=>!z.done&&foeOf(f).z[j].t===t?j:-1).filter(j=>j>=0);
 const allClosed=f=>f.foe.z.every(z=>z.done);
 const foeTitle=f=>foeOf(f).name||encFor(f.cell).title;
 const foeArt=f=>AP+(foeOf(f).art||'dng-'+f.k)+'.webp';
-function foeHit(f,base){let v=base;if(f.foe.st.weak)v=Math.floor(v*.75);if(f.me.st.vuln)v=Math.floor(v*1.5);return v}
+function foeHit(f,base){let v=Math.round(base*(f.am||1));if(f.foe.st.weak)v=Math.floor(v*.75);if(f.me.st.vuln)v=Math.floor(v*1.5);return v}
 function atkVal(f,h,base){let v=base+strB(h)+(f?f.me.st.fury:0);if(f&&f.me.st.weak)v=Math.floor(v*.75);if(f&&f.foe.st.vuln)v=Math.floor(v*1.5);return Math.max(0,v)}
 const zoneBlk=(f,b)=>f&&f.foe.st.vuln?Math.floor(b*1.5):b;
 function dmgTo(t,a){const b=Math.min(t.block,a);t.block-=b;a-=b;t.hp=Math.max(0,t.hp-a);return[a,b]}
@@ -38,12 +47,14 @@ function targetsOf(f,id){const c=CARDS[id];if(!c||!f)return[];const d=c.d;
  if(c.t==='skl')return zOpenT(f,'skl');
  return[]}
 
-function startFight(i,k){const c=G.cells[i],h=act();if(k==null)k=c.k;const F=FOES[k]||FOES[0];
+function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k;const F=FOES[k]||FOES[0];
  const allies=G.heroes.filter(x=>x!==h&&dist(x.pos,i)<=1);
  const deck=deckOf(h).concat(allies.map(x=>ARCH_ALLY[x.arch]).filter(Boolean));
  const sv=c.ez&&c.ez.k===k&&Array.isArray(c.ez.v)&&c.ez.v.length===F.z.length?c.ez.v:null;
+ const sc=foeScale(),bk=F.boss?0.75:1,zm=F.z.map(Z=>Z.t==='skl'?Z.n2+sc.n:Math.max(4,Math.round(Z.hp*sc.h*bk)));
  const f={cell:i,k,round:1,over:null,redo:false,ini:0,res:null,log:[],allies:allies.map(x=>x.name),exh:[],
-  foe:{z:F.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zMax(Z)):zMax(Z);return{v,done:v<=0}}),st:ST0()},
+  zm,am:+(sc.a*(F.boss?0.85:1)).toFixed(2),tl:sc.L,
+  foe:{z:F.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zm[j]):zm[j];return{v,done:v<=0}}),st:ST0()},
   me:{draw:shuffle(deck),hand:[],disc:[],energy:PLAYS,block:0,st:ST0()}};
  if(F.boss&&h.title==='priest'){const j=F.z.findIndex(Z=>Z.n==='Сердце');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Жрец Тумана усыпляет зону «Сердце».')}}
  if(F.boss&&hasKey(h)){const j=F.z.findIndex(Z=>Z.n==='Печати');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Ключ Спящего запечатывает зону «Печати».')}}
@@ -68,7 +79,7 @@ function hurtZone(f,j,v,ev,at,kind){const z=f.foe.z[j],Z=foeOf(f).z[j];if(!z||z.
 
 function cardDmg(c,f,h){const d=c.d;if(!d.dmg)return 0;let base=d.dmg;if(d.if&&d.if.dmg&&f&&f.foe.st[d.if.st]>0)base+=d.if.dmg;if(d.pst&&f)base+=d.pst*foeStatusCount(f);return atkVal(f,h,base)}
 function playCard(k,tg,boost){const f=G.fight,h=act();if(!f||f.over||!(f.me.energy>0))return;const id=f.me.hand[k],c0=CARDS[id];if(!c0)return;
- boost=!!boost&&(h.sta||0)>=boostCost(c0);const c=boost?{...c0,d:boostD(c0.d)}:c0;
+ boost=!!boost&&(h.sta||0)>=boostCost(c0);const c={...c0,d:heroD(boost?boostD(c0.d):c0.d,h)};
  const tl=targetsOf(f,id);if(tl.length){if(!tl.includes(tg))tg=tl[0]}else tg=null;
  f.me.energy--;if(boost)h.sta-=boostCost(c0);f.me.hand.splice(k,1);if(c.x)f.exh.push(id);else f.me.disc.push(id);
  const d=c.d,p=[],ev=[],fo=f.foe,me=f.me,F=foeOf(f),cond=d.if&&fo.st[d.if.st]>0,zi=typeof tg==='number'?tg:-1,zn=zi>=0?'«'+F.z[zi].n+'»':'';let t=0;
@@ -104,8 +115,8 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
     if(fo.st.bleed)back+=hurtZone(f,j,fo.st.bleed,ev,t+160,'bleed');t+=240}
    if(a.weak){me.st.weak+=a.weak;ev.push({t:'st',who:'me',k:'ослаблен',d:t})}
    if(a.vuln){me.st.vuln+=a.vuln;ev.push({t:'st',who:'me',k:'уязвим',d:t})}
-   if(a.heal){const hz=fo.z.map((x,q)=>!x.done&&F.z[q].t!=='skl'&&x.v<F.z[q].hp?q:-1).filter(q=>q>=0).sort((p,q)=>(F.z[q].hp-fo.z[q].v)-(F.z[p].hp-fo.z[p].v));
-    if(hz.length){const q=hz[0],b0=fo.z[q].v;fo.z[q].v=Math.min(F.z[q].hp,b0+a.heal);ev.push({t:'heal',who:'z'+q,v:fo.z[q].v-b0,d:t})}}
+   if(a.heal){const hz=fo.z.map((x,q)=>!x.done&&F.z[q].t!=='skl'&&x.v<zMaxF(f,q)?q:-1).filter(q=>q>=0).sort((p,q)=>(zMaxF(f,q)-fo.z[q].v)-(zMaxF(f,p)-fo.z[p].v));
+    if(hz.length){const q=hz[0],b0=fo.z[q].v;fo.z[q].v=Math.min(zMaxF(f,q),b0+Math.round(a.heal*(f.am||1)));ev.push({t:'heal',who:'z'+q,v:fo.z[q].v-b0,d:t})}}
    t+=120});
   t+=200;fl(f,'Ход врага: вы теряете '+got+' здоровья'+(back?', зоны получают '+back+' в ответ':'')+'.')}
  if(me.st.regen&&h.hp>0){const b=h.hp;h.hp=Math.min(hpMax(h),h.hp+me.st.regen);me.st.regen--;if(h.hp>b){fl(f,'Регенерация: +'+(h.hp-b)+' здоровья.');ev.push({t:'heal',who:'me',v:h.hp-b,d:t});t+=200}}
@@ -144,7 +155,8 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
   res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),n:int(f.res.n,0,3,0),
    loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,
-  foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},v=int(z.v,0,zMax(Z),zMax(Z));return{v,done:!!z.done||v<=0}}),st:st(fo.st)},
+  zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),tl:int(f.tl,1,20,1),
+  foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},mx=int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z)),v=int(z.v,0,mx,mx);return{v,done:!!z.done||v<=0}}),st:st(fo.st)},
   me:{draw:cards(me.draw),hand:cards(me.hand),disc:cards(me.disc),energy:int(me.energy,0,30,0),block:int(me.block,0,999,0),st:st(me.st)},
   fx:fx?{seq:int(fx.seq,0,1e6,0),card:CARDS[fx.card]?fx.card:null,tgt:who(fx.tgt),deal:!!fx.deal,dealAt:int(fx.dealAt,0,9000,0),intro:!!fx.intro,
    ev:(Array.isArray(fx.ev)?fx.ev:[]).slice(0,40).filter(e=>e&&FX_T.includes(e.t)).map(e=>({t:e.t,who:who(e.who),v:int(e.v,0,999,0),b:int(e.b,0,999,0),d:int(e.d,0,9000,0),k:typeof e.k==='string'?e.k.slice(0,30):''}))}:null}}
@@ -153,7 +165,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
 const ST_N={weak:'ослаблен',vuln:'уязвим',poison:'яд',bleed:'кровотечение',stun:'оглушён',fury:'ярость',thorns:'шипы',regen:'регенерация',keep:'броня держится'};
 const GOOD_ST=['fury','thorns','regen','keep'];
 const stPills=o=>Object.keys(ST_N).map(k=>o[k]?`<span class="stp ${GOOD_ST.includes(k)?'g':'b'} s-${k}">${ST_N[k]}${k==='keep'?'':' '+o[k]}</span>`:'').join('');
-function cardFx(c,h,f){const d=c.d,p=[];
+function cardFx(c,h,f){const d=heroD(c.d,h),p=[];c={...c,d};
  if(d.dmg)p.push(cardDmg(c,f,h)+' урона'+(d.hits>1?' ×'+d.hits:''));
  if(d.block)p.push(d.block+' брони');if(d.keep)p.push('броня останется на след. раунд');if(d.heal)p.push('лечение '+d.heal);
  if(d.fury)p.push('ярость +'+d.fury);if(d.thorns)p.push('шипы '+d.thorns);if(d.regen)p.push('регенерация '+d.regen);
@@ -169,9 +181,9 @@ function cardHTML(id,k,h,f,can,sel){const c=CARDS[id],fx=cardFx(c,h,f),ok=can&&f
  return`<button class="card2 t-${c.t} ${c.it?'it':''} ${c.ally?'al':''} ${c.x?'ex':''} ${sel?'sel':''}" style="--i:${k}" ${ok?`data-a="play" data-k="${k}"`:'disabled'} aria-pressed="${sel?'true':'false'}" aria-label="${esc(c.n)}, ${ZT[c.t][0].toLowerCase()}, усиление за ${boostCost(c)} выносливости: ${fx}"><span class="cc" title="Усиление стоит ${boostCost(c)} выносливости">⚡${boostCost(c)}</span>${art}<b>${esc(c.n)}</b><span class="ctx">${fx}</span>${c.it?'<span class="ctag">вещь</span>':c.ally?'<span class="ctag al">подмога</span>':''}</button>`}
 function zoneAct(f,j){const a=foeOf(f).z[j].act,p=[];
  if(a.atk)p.push(`<svg><use href="#i-danger"/></svg><b>${foeHit(f,a.atk)}${a.hits>1?'×'+a.hits:''}</b>`);
- if(a.weak)p.push('<b class="zs">ослабит</b>');if(a.vuln)p.push('<b class="zs">уязвит</b>');if(a.heal)p.push(`<b class="zh2">+${a.heal} зонам</b>`);return p.join('')}
-function zoneActText(f,j){const a=foeOf(f).z[j].act,p=[];if(a.atk)p.push('удар '+foeHit(f,a.atk)+(a.hits>1?' два раза':''));if(a.weak)p.push('ослабит вас');if(a.vuln)p.push('сделает вас уязвимым');if(a.heal)p.push('залечит зону на '+a.heal);return p.join(', ')}
-function zoneHTML(f,j,tg,aim,click){const Z=foeOf(f).z[j],z=f.foe.z[j],mx=zMax(Z),w=Math.round(z.v/mx*100),T=ZT[Z.t];
+ if(a.weak)p.push('<b class="zs">ослабит</b>');if(a.vuln)p.push('<b class="zs">уязвит</b>');if(a.heal)p.push(`<b class="zh2">+${Math.round(a.heal*(f.am||1))} зонам</b>`);return p.join('')}
+function zoneActText(f,j){const a=foeOf(f).z[j].act,p=[];if(a.atk)p.push('удар '+foeHit(f,a.atk)+(a.hits>1?' два раза':''));if(a.weak)p.push('ослабит вас');if(a.vuln)p.push('сделает вас уязвимым');if(a.heal)p.push('залечит зону на '+Math.round(a.heal*(f.am||1)));return p.join(', ')}
+function zoneHTML(f,j,tg,aim,click){const Z=foeOf(f).z[j],z=f.foe.z[j],mx=zMaxF(f,j),w=Math.round(z.v/mx*100),T=ZT[Z.t];
  const meter=Z.t==='skl'?`<span class="zpips">${Array.from({length:mx},(_,q)=>`<i class="${q<mx-z.v?'on':''}"></i>`).join('')}</span>`
   :`<span class="ubar zb"><i class="lag" data-w="${w}"></i><i class="now" style="width:${w}%"></i><span>${z.v}/${mx}</span></span>`;
  const lab=`${Z.n}, ${T[0].toLowerCase()}: ${z.done?'закрыта':(Z.t==='skl'?'нужно ещё '+z.v+' приёма':'осталось '+z.v)+'. Закрывается '+T[2]+'. В ход врага: '+zoneActText(f,j)}`;
@@ -197,7 +209,7 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
  const stun=f.foe.st.stun&&!f.over?'<div class="intent3 st"><svg><use href="#i-event"/></svg><b>оглушён</b></div>':'';
  const selC=sel&&CARDS[sel.id];
  return`<div class="fight"><div class="bf ${F.boss?'boss':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
-  <div class="bf-top"><span class="tag">${F.boss?'Финал':'Бой'} · раунд ${f.round}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
+  <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда">${F.boss?'Финал':'Бой'} · раунд ${f.round} · угроза ${f.tl||1}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
   ${allies.map((a,j)=>`<div class="ally" style="--hc:${col(a.color)};--j:${j}" title="Подмога: ${esc(a.name)}"><img src="${esc(portraitSrc(a))}" data-fb="${AP}arch-${a.arch}.webp" alt=""></div>`).join('')}
   ${unitHTML('me',h.name,portraitSrc(h),AP+'arch-'+h.arch+'.webp',{...f.me.st,blk:f.me.block},col(h.color),0,meBar,'',sel&&sel.tl.includes('me'),sel&&sel.t==='me')}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
@@ -249,4 +261,4 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
  if(f.fx.deal)document.querySelectorAll('.hand2 .card2').forEach((c,i)=>{c.style.animationDelay=((f.fx.dealAt||0)+i*70)+'ms';c.classList.add('deal')})}
 function deckLine(h){const n={};deckOf(h).forEach(id=>n[id]=(n[id]||0)+1);const ids=Object.keys(n);
  return`<h3 class="h3">Колода боя · ${deckOf(h).length} карт</h3><div class="hand2 mini">${ids.map(id=>cardHTML(id,0,h,null,false).replace('<b>',n[id]>1?`<span class="cn">×${n[id]}</span><b>`:'<b>')).join('')}</div>
- <p class="small mut">В бою в руке 3 карты, за раунд разыгрываются 2. Любую карту можно усилить за выносливость (⚡ на карте), выносливость возвращается отдыхом. У врага есть зоны: атака закрывается уроном, защита — бронёй карт защиты, приём — картами приёмов. Колоду собирают призвание, вещи и посвящение.${eff(h,'agi')>=3?' Ловкость 3+: +1 к выносливости.':''}${eff(h,'mind')>=3?' Разум 3+: раз за раунд можно пересдать руку.':''}${eff(h,'cha')>=3?' Обаяние 3+: бой начинается с «Переговоров» в руке.':''}${strB(h)?' Сила '+eff(h,'str')+': атаки сильнее на '+strB(h)+'.':''}</p>`}
+ <p class="small mut">В бою в руке 3 карты, за раунд разыгрываются 2. Любую карту можно усилить за выносливость (⚡ на карте), выносливость возвращается отдыхом. У врага есть зоны: атака закрывается уроном, защита — бронёй карт защиты, приём — картами приёмов. Колоду собирают призвание, вещи и посвящение.${eff(h,'agi')>=3?' Ловкость 3+: +1 к выносливости.':''}${eff(h,'mind')>=3?' Разум 3+: раз за раунд можно пересдать руку.':''}${eff(h,'cha')>=3?' Обаяние 3+: бой начинается с «Переговоров» в руке.':''}${strB(h)?' Сила '+eff(h,'str')+': урон +'+strB(h)+'.':''}${statB(h,'agi')?' Ловкость: броня +'+statB(h,'agi')+'.':''}${statB(h,'mind')?' Разум: яд и кровотечение +'+statB(h,'mind')+'.':''}${statB(h,'cha')?' Обаяние: лечение +'+statB(h,'cha')+'.':''}</p>`}
