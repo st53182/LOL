@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const VER = 3; // меняется, когда меняется генерация карты — старые истории перестают подходить
+const VER = 4; // меняется, когда меняется генерация карты — старые истории перестают подходить
 let pool = null, ready = null;
 const FILE = path.join(__dirname, 'data', 'modules.json');
 let mem = [];

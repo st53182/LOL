@@ -48,3 +48,7 @@ if(acctOn())acctSync();
 if(UI.scr==='home')render();
 
 {const _cr=A.create;A.create=function(d,t){if(!acctOn()){toast('Создавать своих героев можно после входа в аккаунт');UI.scrollAcct=1;return}return _cr.call(A,d,t)}}
+
+// открытая игра проверяет, не вышло ли обновление; если вышло — перезагружается (прогресс уже сохранён)
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!NET_OK||!window.BUILD)return;
+ fetch('/api/story/status',{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.build&&j.build!==window.BUILD&&!(G&&G.fight))location.reload()}).catch(()=>{})});

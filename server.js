@@ -14,6 +14,8 @@ const accounts = require('./accounts');
 accounts.init().catch(() => {});
 portrait.setPersist(accounts.portraitSave);
 const authIp = new Map();
+// номер сборки: им подписываются скрипты и стили, и открытая игра узнаёт об обновлении
+const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12);
 const bearer = req => String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 function limitIp(map, ip, n, ms) { const now = Date.now(), a = (map.get(ip) || []).filter(t => now - t < ms); if (a.length >= n) throw Object.assign(new Error('Слишком много попыток, попробуйте позже.'), { status: 429 }); a.push(now); map.set(ip, a); }
 modules.init().catch(() => {});
@@ -29,7 +31,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
-  if (url.pathname === '/api/story/status') { Promise.all([modules.count(), modules.mode(), accounts.mode()]).then(([n, sm, am]) => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: n, mver: modules.VER, storage: sm, accounts: am })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
+  if (url.pathname === '/api/story/status') { Promise.all([modules.count(), modules.mode(), accounts.mode()]).then(([n, sm, am]) => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: n, mver: modules.VER, storage: sm, accounts: am, build: BUILD })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
   if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
   if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
   if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {
@@ -70,6 +72,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
+    if (p === 'index.html') { data = Buffer.from(data.toString('utf8').replace(/(src|href)="((?:js|css)\/[^"?]+)"/g, '$1="$2?v=' + BUILD + '"').replace('</head>', '<script>window.BUILD="' + BUILD + '"</script></head>')); res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); return res.end(data); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': p.startsWith('art') ? 'public, max-age=604800' : 'no-cache' });
     res.end(data);
   });

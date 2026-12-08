@@ -242,14 +242,14 @@ Object.assign(EP,{
 function sqJournal(){return SQ.map((q,n)=>{const G0=findCell(c=>c.sq===n&&c.sr==='g')[0],T0=findCell(c=>c.sq===n&&c.sr==='t')[0];if(!G0||!hasKw('sq'+n+'_t'))return'';
  const g=G0.c,t=T0&&T0.c,st=g.done?'завершено':t&&t.done?'вернуться к заказчику: '+mapName(G0.map)+', место '+g.n:'цель: '+(T0?mapName(T0.map)+', место '+t.n:'?');
  return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
-const epDef=key=>{if(EP[key])return EP[key];const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
-const epKey=c=>{if(c.relic||c.clue)return null;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epDef=key=>{if(EP[key])return EP[key];const gm=/^gq-(\d)-(g|t)-(\d+)-(valley|desert|isles)$/.exec(key||'');if(gm)return gqEp(+gm[1],gm[2],+gm[3],gm[4]);const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
+const epKey=c=>{if(c.relic||c.clue)return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 // какой эпизод когда-либо будет на клетке (для каркаса летописца)
-const epKeyAny=c=>{if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKeyAny=c=>{if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 const epStory=i=>{const s=STORY();if(!s)return null;const L=G.cur||'valley';const src=L==='valley'?s.eps:s.lands&&s.lands[L]&&s.lands[L].eps;return src&&src[i]||null};
 const optLabel=(e,k,o)=>{const t=epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
 const hasKw=k=>(G.kw||[]).includes(k)||G.heroes.some(h=>(h.kw||[]).includes(k));
-function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(st&&st.t)base.title=st.t;if(ep.title){base.title=ep.title;base.tag=c.sr==='g'?'Встреча':'Место '+num(i)}
+function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(ep.title){base.title=ep.title;base.tag=c.sr==='g'||(c.gq&&c.gq.r==='g')?'Встреча':'Место '+num(i)}if(st&&st.t)base.title=st.t;
  G.enc={cell:i,e:{ep:key,node:ep.pick?ep.pick():ep.start,tag:base.tag,col:base.col,title:base.title,last:null,chips:[],spend:0}};commit();render()}
 function epNode(e){return epDef(e.ep).n[e.node]}
 function epText(e){const n=epNode(e),st=epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
