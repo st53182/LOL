@@ -151,8 +151,8 @@ function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3
 
 /* ---------- номера мест, тихие и спящие клетки, скрытые бои ---------- */
 const num=i=>G.cells[i]&&G.cells[i].n||i+1;
-const WKN={day:d=>'Говорят, здесь что-то появляется только с '+d+'-го дня.',seal:()=>'Камни здесь отзываются на печати Врат. Вернитесь, когда добудете хоть одну.',sign:()=>'На валуне — пустая выемка в форме знака Спящего. Найдите знак.',title:()=>'Здесь ждут того, кто прошёл посвящение у тотема.',kw:()=>'Здесь ждут тех, кто знает тайные слова.'};
-function awake(c){const w=c.wk;if(!w)return true;switch(w.c){case'day':return G.day>=w.v;case'seal':return G.seals>=w.v;case'sign':return!!G.gr&&G.gr.f.filter(Boolean).length>=w.v;case'title':return G.heroes.some(h=>h.title);case'kw':return(G.kw||[]).length>=w.v||G.heroes.some(h=>(h.kw||[]).length>=w.v)}return true}
+const WKN={day:d=>'Говорят, здесь что-то появляется только с '+d+'-го дня.',seal:()=>'Камни здесь отзываются на печати Врат. Вернитесь, когда добудете хоть одну.',sign:()=>'На валуне — пустая выемка в форме знака Спящего. Найдите знак.',title:()=>'Здесь ждут того, кто прошёл посвящение у тотема.',kwid:()=>'Ничего особенного. По крайней мере, пока.',kw:()=>'Здесь ждут тех, кто знает тайные слова.'};
+function awake(c){const w=c.wk;if(!w)return true;switch(w.c){case'day':return G.day>=w.v;case'seal':return G.seals>=w.v;case'sign':return!!G.gr&&G.gr.f.filter(Boolean).length>=w.v;case'title':return G.heroes.some(h=>h.title);case'kw':return(G.kw||[]).length>=w.v||G.heroes.some(h=>(h.kw||[]).length>=w.v);case'kwid':return hasKw(w.v)}return true}
 // как клетка выглядит на карте: спящая — тихой, нераскрытый бой — обычным событием
 function shownT(c){if(c.wk&&!awake(c))return'none';if(c.t==='danger'&&!c.done&&!c.seen&&!c.ez)return'event';return c.t}
 function wakeCheck(){G.cells.forEach((c,i)=>{if(c.wk&&!c.woke&&awake(c)){c.woke=1;if(c.rev)log('Место '+num(i)+': что-то изменилось. Стоит заглянуть.')}})}

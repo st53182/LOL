@@ -62,6 +62,7 @@ function sheetHTML(S){
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   ${routesHTML()}
+  ${sqJournal()?'<h3 class="h3">Побочные задания</h3><div class="items">'+sqJournal()+'</div>':''}
   <h3 class="h3">Задания</h3><div class="items">${G.quests.map((q,n)=>{const T=QX(n),st=q.done?'выполнено':q.step<0?'не взято, заказчик: '+T.g.t+' (место '+num(q.giver)+')':q.step<q.steps.length?'цель: '+T.st[q.step].t+' (место '+num(q.steps[q.step])+')':'вернуться: '+T.g.t+' (место '+num(q.giver)+')';return`<div class="item"><div><b>${QL[n]} · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div>${q.step>=0&&!q.done?`<div class="small" style="margin-top:4px">${esc(T.g.x)}</div>`:''}</div></div>`}).join('')}</div>
   <button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>

@@ -69,6 +69,8 @@ function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;
  if(foeOf(f).boss){const chips=apply(h,{xp:6});chips.unshift({t:'Страж повержен',c:'s'});f.res={chips};G.over='win';
   fl(f,'Страж рассыпается. Колосс открывает глаза, туман уходит в землю, и дорога домой ясна.');log(h.name+' побеждает Стража Спящего Колосса!')}
  else{const z=DNG[f.k]||DNG[0];const chips=apply(h,{xp:z.xp,gold:z.g});c.done=true;
+  if(f.fr)chips.push(...apply(h,f.fr));
+  for(const k of f.wkw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
   const pool=shuffle([...(LOOT[f.k]||[]),...LOOT_ANY]).slice(0,3).map(x=>({l:x.l,r:{...x.r},open:0,took:0}));
   f.res={chips,loot:pool,n:(skillOf(h,'surv')>=2?2:1)+(h.title==='hunter'?1:0)};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log(h.name+' побеждает: '+encFor(f.cell).title+'.')}
  ev.push({t:'win',who:'foe',d:at+250})}
@@ -152,6 +154,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
  const zs=Array.isArray(fo.z)?fo.z:[];
  const who=w=>typeof w==='string'&&/^(me|foe|z[0-3])$/.test(w)?w:'me';
  return{cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,redo:!!f.redo,ini:int(f.ini,0,999,0),exh:cards(f.exh),
+  fr:f.fr&&typeof f.fr==='object'?(()=>{const r=f.fr,o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return o})():null,wkw:(Array.isArray(f.wkw)?f.wkw:[]).filter(k=>KW[k]),
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
   res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),n:int(f.res.n,0,3,0),
    loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,

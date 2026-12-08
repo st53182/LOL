@@ -33,7 +33,10 @@ function genMap(seed){
  {const gearC=COMMON.filter(x=>IT[x].sl);for(let j=0;j<2;j++){const t=pick([i=>normal(i)&&cells[i].gf==null&&xy(i)[1]>=1&&xy(i)[1]<=6&&dist(i,start)>=2&&cells.every((c,q)=>c.t!=='trade'||dist(q,i)>=3),i=>normal(i)&&cells[i].gf==null]);
   if(t!=null)Object.assign(cells[t],{t:'trade',k:j,rev:true,stock:[...shuffle(gearC,R).slice(0,4),RARE[ri(RARE.length)]]})}}
  // тихие места: здесь ничего нет; спящие клетки: оживают по условию
- const plain=i=>['dialog','riddle','dig','art','event','danger'].includes(cells[i].t)&&cells[i].gf==null;
+ const plain=i=>['dialog','riddle','dig','art','event','danger'].includes(cells[i].t)&&cells[i].gf==null&&cells[i].sq==null;
+ // побочные задания: заказчик выглядит как событие, цель спит до взятия задания
+ SQ.forEach((q,n)=>{const g=pick([i=>plain(i)&&!cells[i].wk&&cells[i].t!=='danger'&&dist(i,start)>=2,i=>plain(i)&&!cells[i].wk]);if(g==null)return;Object.assign(cells[g],{t:'event',k:cells[g].k%EVT.length,sq:n,sr:'g'});
+  const t=pick([i=>plain(i)&&!cells[i].wk&&dist(i,g)>=3,i=>plain(i)&&!cells[i].wk]);if(t!=null)Object.assign(cells[t],{t:'event',k:cells[t].k%EVT.length,sq:n,sr:'t',wk:{c:'kwid',v:'sq'+n+'_t'}})});
  for(let j=0;j<6;j++){const e=pick([plain]);if(e!=null)Object.assign(cells[e],{t:'none',k:0})}
  const WK=[{c:'day',v:5},{c:'day',v:9},{c:'seal',v:1},{c:'sign',v:1},{c:'title',v:1},{c:'kw',v:1}];
  shuffle(WK,R).slice(0,5).forEach(w=>{const d=pick([i=>plain(i)&&!cells[i].wk]);if(d!=null)cells[d].wk={...w}});
@@ -102,7 +105,7 @@ function rawEnc(i){
   return{tag:'Раскопка',col:TY.dig[2],title:d.t,text:d.x,opts:[{l:'Копать вглубь',s:'str',dc:7,win:w(.25),fail:f},{l:'Изучить слои и знаки',s:'mind',dc:7,win:w(.25),fail:f},{l:'Разбирать по камешку — шанс на артефакт',s:'agi',dc:8,win:w(.6),fail:f},leave]}}
  case 'art':{const a=ART[c.k];return{tag:'Артефакт',col:TY.art[2],title:a.t,text:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
- case 'event':{const e=EVT[c.k];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
+ case 'event':{const e=EVT[c.k%EVT.length];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
  case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4,ini:1,sta:1}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
  case 'gate':{const key=hasKey(act()),ready=G.seals>=3||(key&&G.seals>=1);
   if(!ready)return{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей, сейчас вложено '+G.seals+'. '+(key?'Ключ Спящего на вашей шее теплеет: с ним хватит и одной печати.':'Нужны три печати — их дают задания (клетки со щитом). Говорят, Ключ Спящего из Обсерватории открывает Врата и с одной печатью.')+' Есть и другой путь домой — Радиомаяк.',opts:[{l:'Вернуться к поискам',leave:1}]};
@@ -201,7 +204,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
  if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
  else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
- g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=WKN[w.c]?{c:w.c,v:int(w.v,0,99,1)}:undefined;if(!c.wk)delete c.wk}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk;if(c.t==='trade')c.stock=(Array.isArray(c.stock)?c.stock:[]).filter(x=>IT[x]).slice(0,8);else delete c.stock});
+ g.cells.forEach((c,q)=>{c.n=int(c.n,1,99,q+1);if(c.wk){const w=c.wk;c.wk=!WKN[w.c]?undefined:w.c==='kwid'?(KW[w.v]?{c:'kwid',v:w.v}:undefined):{c:w.c,v:int(w.v,0,99,1)};if(!c.wk)delete c.wk}if(c.sq!=null&&SQ[c.sq]&&(c.sr==='g'||c.sr==='t'))c.sq=int(c.sq,0,SQ.length-1,0);else{delete c.sq;delete c.sr}c.woke=!!c.woke;c.seen=!!c.seen;if(c.gf!=null)c.gf=int(c.gf,0,2,0);else delete c.gf;if(c.t==='totem'&&!TITLES[c.tk])c.t='event';if(c.t!=='totem')delete c.tk;if(c.t==='trade')c.stock=(Array.isArray(c.stock)?c.stock:[]).filter(x=>IT[x]).slice(0,8);else delete c.stock});
  if(g.gr&&typeof g.gr==='object'){const r=g.gr,s=Array.isArray(r.sol)?r.sol:[];g.gr={sol:[0,1,2].map(j=>int(s[j],0,GSYM.length-1,j)),f:[0,1,2].map(j=>Array.isArray(r.f)&&r.f[j]?1:0),done:r.done?1:0,tries:int(r.tries,0,99,0)}}else g.gr=null;
  if(!['win','escape','lose','quit'].includes(g.over))delete g.over;
  g.fight=cleanFight(g.fight);g.tev=cleanTev(g.tev,g.heroes.length);g.ph={s:g.ph&&PH.includes(g.ph.s)?g.ph.s:'move',noX:g.ph&&g.ph.noX?1:0};if(g.tev)g.ph.s='event';else if(g.ph.s==='event')g.ph.s='move';g.lastTev=int(g.lastTev,-1,99,-1);g.cells.forEach(c=>{delete c.ehp;if(c.ez){const v=Array.isArray(c.ez.v)?c.ez.v.slice(0,4).map(x=>int(x,0,99,0)):[];c.ez=v.length?{k:int(c.ez.k,0,FOES.length-1,0),v}:undefined;if(!c.ez)delete c.ez}});

@@ -160,15 +160,97 @@ function autoEp(t,k){const key=t+'-'+k;if(AUTO[key])return AUTO[key];const n={},
  const first=Object.keys(n).find(id=>/^w/.test(id));if(first&&MORE_TXT[t]){n.m={x:MORE_TXT[t],r:{xp:1,reveal:2}};n[first]={...n[first],opts:[MORE('m')]}}
  opts.push(t==='event'?{l:'Пройти мимо',leave:1}:LEAVE);n.a={x:src.x,opts};
  return AUTO[key]={start:'a',n,auto:1}}
+/* ---------- побочные задания: прячутся под событиями, проходятся разными путями ---------- */
+// Заказчик стоит на клетке-событии (sr:'g'), цель — спящая клетка (sr:'t'), оживает, когда задание взято (слово sqN_t).
+// Вариант fight:k — бой с врагом FOES[k]; wkw — кодовые слова за победу; fr — награда за победу.
+const SQ=[{n:'Касса экспедиции',g:'dlg-2',t:'dng-4'},{n:'Долг шулера',g:'dlg-8',t:'dlg-3'},{n:'Последний рейс «Альбатроса»',g:'dlg-9',t:'dlg-6'}];
+Object.assign(KW,{sq0_t:'ПОИСКИ РАДИСТА',sq0_truth:'ТАЙНА КАССЫ',sq0_box:'ЯЩИК С КАССОЙ',sq0_back:'РАДИСТ ВЕРНЁТСЯ',sq0_let:'РАДИСТ ОТПУЩЕН',
+ sq1_t:'ДОЛГ БРУНО',sq1_cheat:'КРАПЛЁНЫЕ КОСТИ',sq1_paid:'ДЕНЬГИ БРУНО',sq1_bruno:'БРУНО НА ВАШЕЙ СТОРОНЕ',
+ sq2_t:'КООРДИНАТЫ «АЛЬБАТРОСА»',sq2_log:'БОРТЖУРНАЛ 1931',sq2_rest:'ПИЛОТ УПОКОЕН'});
+const ATK=(k,l,fr,wkw)=>({l,fight:k,fr,wkw});
+Object.assign(EP,{
+ 'sq-0-g':{title:'Профессор у костра',pick:()=>hasKw('sq0_box')||hasKw('sq0_back')||hasKw('sq0_let')?'r':hasKw('sq0_t')?'w':'a',start:'a',n:{
+  a:{x:'У костра — бородатый учёный в заштопанном халате, вокруг ящики с приборами. «Мой радист Феликс ушёл к старой вышке три дня назад и пропал. Найдите его, прошу вас».',opts:[
+   {l:'Выслушать подробнее',go:'b'},{l:'«Вы что-то недоговариваете»',s:'cha',sk:'pers',dc:7,ok:'c',fail:'b'},{l:'Заметить на пустом ящике банковскую печать',req:['lore',1],go:'c'},
+   ATK(9,'Напасть и забрать припасы',{gold:4,item:'c'}),LEAVE]},
+  b:{x:'«Феликс хороший парень, просто испугался тумана. Он у вышки за холмами». Профессор рисует крестик на вашей карте.',opts:[{l:'Взяться за поиски',go:'t'},{l:'Отказаться',leave:1}]},
+  t:{x:'Профессор благодарно жмёт вам руку. Место отмечено — проверьте карту и журнал.',kw:['sq0_t']},
+  c:{x:'Профессор сникает. «Ладно. Феликс сбежал с кассой экспедиции — там жалованье носильщикам. Верните ящик — треть ваша. Только без крови».',kw:['sq0_t','sq0_truth']},
+  w:{x:'«Есть новости о Феликсе?» — профессор вскакивает навстречу.',opts:[{l:'Пока нет',leave:1},ATK(9,'Напасть на профессора',{gold:4,item:'c'})]},
+  r:{x:'«Ну? Что с Феликсом?» — профессор стискивает кружку.',opts:[
+   {l:'Отдать ящик с кассой',kw:'sq0_box',go:'r1'},{l:'«Феликс вернётся сам»',kw:'sq0_back',go:'r2'},
+   {l:'Сказать, что радиста не нашли',kw:'sq0_let',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},{l:'Оставить кассу себе и уйти',kw:'sq0_box',go:'r5'},
+   ATK(9,'Напасть на профессора',{gold:4,item:'c'})]},
+  r1:{x:'Профессор пересчитывает деньги, отсчитывает вашу долю и вкладывает в ладонь редкий прибор из своего ящика.',r:{gold:6,xp:4,item:'r'},done:1},
+  r2:{x:'Профессор долго молчит, потом смеётся сквозь слёзы. «Значит, не всё потеряно». Он раскрывает перед вами свои карты долины.',r:{xp:5,reveal:6},done:1},
+  r3:{x:'Профессор верит вам, вздыхает и платит за хлопоты.',r:{gold:2,xp:2},done:1},
+  r4:{x:'Он видит ложь в ваших глазах. «Вы с ним заодно!» — и хватается за ружьё.',opts:[ATK(9,'Защищаться',{gold:4})]},
+  r5:{x:'Вы уходите с ящиком. За спиной — проклятия профессора, носильщики остались без жалованья.',r:{gold:10},done:1}}},
+ 'sq-0-t':{title:'Вышка за холмами',start:'a',n:{
+  a:{x:'Под ржавой радиовышкой — палатка. Худой радист в лихорадке прижимает к себе железный ящик и целится в вас из револьвера.',opts:[
+   {l:'Опустить руки и заговорить',s:'cha',sk:'pers',dc:7,ok:'b',fail:'f'},{l:'Сбить ему жар',s:'mind',sk:'med',dc:7,ok:'c',fail:'f'},
+   {l:'Выбить револьвер',s:'agi',sk:'stealth',dc:8,ok:'d',fail:'f'},{l:'«Беги. Скажу, что не нашёл»',kw:'sq0_truth',go:'e'},
+   ATK(10,'Атаковать',{xp:2},['sq0_box']),LEAVE]},
+  b:{x:'Феликс плачет: он хотел вернуть деньги, но заблудился в тумане. Он отдаёт ящик и обещает вернуться в лагерь.',r:{xp:3},kw:['sq0_box','sq0_back'],done:1},
+  c:{x:'Жар спадает. Феликс приходит в себя: «Я вернусь к профессору сам. Скажите ему, что я не вор».',r:{xp:3},kw:['sq0_back'],done:1},
+  d:{x:'Револьвер летит в траву. Феликс садится на землю и молча отдаёт ящик.',r:{xp:2},kw:['sq0_box'],done:1},
+  e:{x:'Феликс суёт вам пачку купюр и исчезает в тумане.',r:{gold:5},kw:['sq0_let'],done:1},
+  f:{x:'Выстрел мимо, вы падаете в грязь. «Убирайтесь!» — кричит радист.',r:{hp:-2},opts:[ATK(10,'Атаковать',{xp:2},['sq0_box']),{l:'Отступить',leave:1}]}}},
+ 'sq-1-g':{title:'Перекрёсток в тумане',pick:()=>hasKw('sq1_paid')||hasKw('sq1_bruno')?'r':hasKw('sq1_t')?'w':'a',start:'a',n:{
+  a:{x:'На складном столике — три жестяных стакана. Шулер в широкополой шляпе улыбается: «Бывший боксёр Бруно проиграл мне двадцать монет и сбежал в холмы. Принесёте долг — половина ваша».',opts:[
+   {l:'Согласиться',go:'t'},{l:'Сыграть с ним на ставку',s:'agi',sk:'stealth',dc:8,ok:'g1',fail:'g2'},{l:'Присмотреться к его костям',s:'mind',sk:'mech',dc:7,ok:'x',fail:'t'},
+   ATK(11,'Напасть на шулера',{gold:6}),LEAVE]},
+  t:{x:'Шулер подмигивает и отмечает холм на вашей карте.',kw:['sq1_t']},
+  x:{x:'Вы замечаете, как он ловко прячет утяжелённую кость. Похоже, Бруно никому не должен. Шулер ничего не заметил и отмечает холм на карте.',kw:['sq1_t','sq1_cheat']},
+  g1:{x:'Вы угадываете стакан! Шулер, кривясь, платит.',r:{gold:4},opts:[{l:'Взяться и за долг',go:'t'},LEAVE]},
+  g2:{x:'Монеты уходят к шулеру.',r:{gold:-2},opts:[{l:'Взяться за долг',go:'t'},LEAVE]},
+  w:{x:'«Где мои деньги?» — шулер тасует колоду, не глядя на вас.',opts:[{l:'Скоро будут',leave:1},ATK(11,'Напасть на шулера',{gold:6})]},
+  r:{x:'«Ну что, принесли?»',opts:[
+   {l:'Отдать деньги Бруно',kw:'sq1_paid',go:'r1'},{l:'«Бруно сам с тобой расплатится»',kw:'sq1_bruno',go:'r2'},
+   {l:'Разоблачить шулера при всех',kw:'sq1_cheat',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},ATK(11,'Напасть на шулера',{gold:6})]},
+  r1:{x:'Шулер отсчитывает вашу половину и прячет остальное в шляпу.',r:{gold:6,xp:3},done:1},
+  r2:{x:'Из тумана выходит Бруно. Шулер бледнеет, бросает кассу и убегает. Бруно хлопает вас по плечу: «Ты свой».',r:{gold:8,xp:3},hkw:['drug_boksera'],done:1},
+  r3:{x:'Путники у костра видят краплёную кость. Шулера гонят прочь, а его выигрыш делят с вами.',r:{gold:5,xp:4},done:1},
+  r4:{x:'Шулер выхватывает нож: «Ты пожалеешь, что полез».',opts:[ATK(11,'Защищаться',{gold:6})]}}},
+ 'sq-1-t':{title:'Холм боксёра',start:'a',n:{
+  a:{x:'У костра на холме — огромный человек с перебитым носом. «Если ты от Лаки — давай решим это по-мужски».',opts:[
+   {l:'Бороться на руках',s:'str',dc:8,ok:'b',fail:'c'},{l:'Выслушать его',s:'cha',sk:'pers',dc:6,ok:'d',fail:'c'},
+   {l:'Рассказать про краплёные кости',kw:'sq1_cheat',go:'e'},ATK(12,'Подраться',{xp:2},['sq1_paid']),LEAVE]},
+  b:{x:'Бруно хохочет и отдаёт кошель: «Честно победил — честно плачу».',r:{xp:3},kw:['sq1_paid'],done:1},
+  c:{x:'Бруно легко кладёт вашу руку и отвешивает подзатыльник.',r:{hp:-2},opts:[ATK(12,'Подраться всерьёз',{xp:2},['sq1_paid']),{l:'Уйти',leave:1}]},
+  d:{x:'Бруно рассказывает: шулер обыграл его нечестно. Денег он не отдаст, но готов пойти с вами и поговорить с Лаки сам.',r:{xp:2},opts:[{l:'Позвать Бруно с собой',go:'e'}]},
+  e:{x:'Бруно багровеет и поднимается: «Пойдём к нему вместе».',r:{xp:3},kw:['sq1_bruno'],done:1}}},
+ 'sq-2-g':{title:'Голос в приёмнике',pick:()=>hasKw('sq2_log')||hasKw('sq2_rest')?'r':hasKw('sq2_t')?'w':'a',start:'a',n:{
+  a:{x:'На камне потрескивает старый ламповый приёмник. Сквозь помехи — голос: «…говорит борт „Альбатрос“, 1931… мы упали к югу… найдите бортжурнал… отпустите нас…»',opts:[
+   {l:'Ответить в эфир',go:'t'},{l:'Расшифровать координаты',s:'mind',sk:'nav',dc:7,ok:'c',fail:'t'},ATK(14,'Разбить приёмник',{xp:2,item:'c'}),LEAVE]},
+  t:{x:'Голос повторяет: «…к югу… под крылом…». Вы примерно понимаете, где искать.',kw:['sq2_t']},
+  c:{x:'Вы записываете точные координаты — и голос затихает с облегчением.',r:{xp:2},kw:['sq2_t']},
+  w:{x:'Приёмник шипит: «…бортжурнал…»',opts:[{l:'Уйти',leave:1},ATK(14,'Разбить приёмник',{xp:2,item:'c'})]},
+  r:{x:'«…вы нашли нас?..»',opts:[
+   {l:'Прочитать в эфир последнюю запись журнала',kw:'sq2_log',go:'r1'},{l:'«Пилот упокоен»',kw:'sq2_rest',go:'r2'},
+   {l:'Солгать, что никого не нашли',go:'r3'},ATK(14,'Разбить приёмник',{xp:2,item:'c'})]},
+  r1:{x:'Голос дочитывает запись вместе с вами и затихает навсегда. В остывшем приёмнике остаётся медный жетон.',r:{xp:5,item:'r'},hkw:['golos'],done:1},
+  r2:{x:'«…спасибо…» Помехи стихают. На карте вдруг ясно проступают тропы, которых вы не видели.',r:{xp:4,reveal:5},done:1},
+  r3:{x:'Помехи взрываются воем, лампы вспыхивают красным.',r:{hp:-2},opts:[ATK(14,'Защищаться',{xp:2})]}}},
+ 'sq-2-t':{title:'Обломки «Альбатроса»',start:'a',n:{
+  a:{x:'В зарослях — разбитый гидроплан. В кабине — пилот в истлевшей кожанке и лётном шлеме. Он медленно поворачивает к вам голову.',opts:[
+   {l:'Прочитать молитву на старом языке',s:'mind',sk:'lore',dc:7,ok:'b',fail:'f'},{l:'Тихо забрать бортжурнал',s:'agi',sk:'stealth',dc:7,ok:'c',fail:'f'},
+   ATK(13,'Сразиться',{xp:2},['sq2_rest','sq2_log']),LEAVE]},
+  b:{x:'Мертвец склоняет голову и рассыпается прахом. Бортжурнал лежит на сиденье.',r:{xp:3},kw:['sq2_rest','sq2_log'],done:1},
+  c:{x:'Журнал у вас. Пилот провожает вас пустыми глазницами.',r:{xp:2},kw:['sq2_log'],done:1},
+  f:{x:'Мертвец рывком выбирается из кабины!',opts:[ATK(13,'Сразиться',{xp:2},['sq2_rest','sq2_log']),{l:'Бежать',leave:1}]}}}});
+function sqJournal(){return SQ.map((q,n)=>{const gi=G.cells.findIndex(c=>c.sq===n&&c.sr==='g'),ti=G.cells.findIndex(c=>c.sq===n&&c.sr==='t');if(gi<0||!hasKw('sq'+n+'_t'))return'';
+ const g=G.cells[gi],t=ti>=0?G.cells[ti]:null,st=g.done?'завершено':t&&t.done?'вернуться к заказчику (место '+num(gi)+')':'цель: место '+(ti>=0?num(ti):'?');
+ return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
 const epDef=key=>{if(EP[key])return EP[key];const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
-const epKey=c=>{if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKey=c=>{if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 // какой эпизод когда-либо будет на клетке (для каркаса летописца)
-const epKeyAny=c=>{if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKeyAny=c=>{if(c.sq!=null)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 const epStory=i=>{const s=STORY();return s&&s.eps&&s.eps[i]||null};
 const optLabel=(e,k,o)=>{const t=epStory(G.enc.cell);return(t&&t.o&&t.o[e.node+'.'+k])||o.l};
 const hasKw=k=>(G.kw||[]).includes(k)||G.heroes.some(h=>(h.kw||[]).includes(k));
-function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(st&&st.t)base.title=st.t;
- G.enc={cell:i,e:{ep:key,node:ep.start,tag:base.tag,col:base.col,title:base.title,last:null,chips:[],spend:0}};commit();render()}
+function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epStory(i);if(st&&st.t)base.title=st.t;if(ep.title){base.title=ep.title;base.tag=c.sr==='g'?'Встреча':'Место '+num(i)}
+ G.enc={cell:i,e:{ep:key,node:ep.pick?ep.pick():ep.start,tag:base.tag,col:base.col,title:base.title,last:null,chips:[],spend:0}};commit();render()}
 function epNode(e){return epDef(e.ep).n[e.node]}
 function epText(e){const n=epNode(e),st=epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
 function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
@@ -184,6 +266,7 @@ function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.c
  e.node=next;e.chips=chips}
 function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||epOptState(h,o)!=='ok')return;
  if(o.leave){if(e.last)actDone();else{G.enc=null;G.ph.s='act';commit();render()}return}
+ if(o.fight!=null){const cell=G.enc.cell;log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+' — бой!');G.enc=null;startFight(cell,o.fight);if(G.fight){G.fight.fr=o.fr||null;G.fight.wkw=o.wkw||[];commit();render()}return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
  let next=o.go,last={l:optLabel(e,k,o)};
@@ -206,6 +289,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   if(o.item)ch=st==='lock'?`нужно: ${esc(IT[o.item].n)}`:'<b>есть с собой</b>';
   if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
   if(o.ini)ch=(st==='ini'?'нет инициативы · ':'')+'−'+o.ini+' инициатива';
+  if(o.fight!=null)ch='<b>бой</b>';
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;

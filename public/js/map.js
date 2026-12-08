@@ -67,6 +67,8 @@ function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
   return med(cx,cy,qc,'i-quest','#1a1410')+flag(cx+22,cy-50,qc,QL[c.q])}
  if(c.done)return med(cx,cy,'#59606a','i-check','#e8eee9',17);
  return med(cx,cy,MF[c.t]||'#355a8a',TY[c.t][1],'#ffffff')}
+// фишка героя на карте — его портрет (или картинка призвания, пока портрета нет)
+const tokSrc=h=>{if(h.ph)return'/api/portrait/'+h.ph;const r=h.pt?h:roster.find(x=>x.id===h.id&&x.pt);return r&&r.pt||AP+'arch-'+h.arch+'.webp'};
 function dynSVG(h,mine){
  let fog='',clouds='',hl='',mk='',tk='',hit='';
  const reach=new Set(mine&&canStep()?nbrs(h.pos):[]),last=UI.lastPos||{},now={};
@@ -88,7 +90,7 @@ function dynSVG(h,mine){
  const OFF={1:[30],2:[-30,30],3:[-34,0,34],4:[-39,-13,13,39]};
  for(const p in by){const list=by[p],[x,y]=xy(+p),X=MG+x*TT,Y=MG+y*TT;
   list.forEach((x2,k)=>{const tx=X+TT/2+OFF[Math.min(list.length,4)][k%4],ty=Y+TT-9,on=x2===h,drop=last[x2.id]!==undefined&&last[x2.id]!==x2.pos;now[x2.id]=x2.pos;
-   tk+=`<g transform="translate(${f1(tx)} ${f1(ty)})"><g class="${drop?'drop':''}"><ellipse rx="17" ry="5" fill="#000" opacity=".45"/>${on?'<ellipse class="ring" rx="23" ry="7.5" fill="none" stroke="#fff" stroke-width="3"/>':''}<use href="#meeple" x="-17" y="-40" width="34" height="38" style="color:${col(x2.color)}"/><text y="-13" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="13" fill="#10161a">${esc(x2.name[0])}</text></g></g>`})}
+   tk+=`<g transform="translate(${f1(tx)} ${f1(ty)})"><g class="${drop?'drop':''}"><ellipse rx="17" ry="5" fill="#000" opacity=".45"/>${on?'<ellipse class="ring" rx="23" ry="7.5" fill="none" stroke="#fff" stroke-width="3"/>':''}<path d="M-8 -7L0 2L8 -7Z" fill="${col(x2.color)}"/><circle cy="-30" r="25" fill="${col(x2.color)}" stroke="#10161a" stroke-width="2"/><clipPath id="tkc${k}_${esc(x2.id)}"><circle cy="-30" r="21.5"/></clipPath><circle cy="-30" r="21.5" fill="#1a2328"/><image href="${esc(tokSrc(x2))}" x="-22" y="-52" width="44" height="44" preserveAspectRatio="xMidYMin slice" clip-path="url(#tkc${k}_${esc(x2.id)})"/><title>${esc(x2.name)}</title></g></g>`})}
  UI.lastPos=now;
  return fog+`<g>${clouds}</g>`+mk+labels+hl+tk+hit}
 function sizeMap(){const vp=$('#vp'),svg=$('#map');if(!vp||!svg)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
