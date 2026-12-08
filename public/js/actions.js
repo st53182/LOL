@@ -22,8 +22,8 @@ const A={
  kick(d){wsSend({t:'kick',pid:d.pid})},
  invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
   (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
- cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&nbrs(h.pos).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
- peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&nbrs(h.pos).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
+ cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&reachOf(h).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
+ peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&reachOf(h).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
  next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'||G.over==='escape'){endGame(G.over);return}actDone()},
  more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},

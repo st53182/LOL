@@ -5,6 +5,8 @@
 // G.ph = {s:'event'|'move'|'act'|'extra', noX}; G.tev — текущее событие дня.
 const PH=['event','move','act','extra','done'];
 const phase=()=>G&&G.ph&&PH.includes(G.ph.s)?G.ph.s:'move';
+// куда можно пойти: на шаге хода — до двух клеток, «ещё шаг» — на одну
+const reachOf=h=>phase()==='move'?G.cells.map((_,i)=>i).filter(i=>i!==h.pos&&dist(i,h.pos)<=2):nbrs(h.pos);
 const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
 const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
 
@@ -52,7 +54,7 @@ function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='don
 function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='airship'||c.t==='sub')return'К машине';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
 const canExplore=c=>c.t==='airship'||c.t==='sub'||c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
- if(s==='move')return'Шаг 2 из 3: выберите соседнюю клетку или останьтесь на месте.';
+ if(s==='move')return'Шаг 2 из 3: идите на одну-две клетки или останьтесь на месте.';
  if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';
  if(s==='done')return'Ход сделан. Нажмите «Закончить ход», когда будете готовы.';
  return'Шаг 3 из 3: исследуйте клетку, сделайте ещё шаг или отдохните.'}
@@ -88,7 +90,7 @@ const PEEK_T={secret:'Здесь раскрывается тайна этой з
  danger:'Здесь опасно. Шаг сюда — засада и бой.',event:'Здесь что-то происходит.',camp:'Метеостанция: отдых, припасы, аптечка.',start:'Базовый лагерь экспедиции.',
  obs:'Обсерватория с загадкой Спящего. Нужны знаки, спрятанные по долине.',none:'Похоже, здесь тихо. Но тишина бывает обманчивой.',trade:'Фактория старателей: купить и продать вещи и ингредиенты.',totem:'Древний тотем. Здесь можно пройти обряд посвящения.',beacon:'Радиомаяк — другой путь домой для всего отряда.',qs:'Место из задания.',qg:'Заказчик задания.'};
 function regionName(i){const s=inValley()&&STORY();if(!s||!s.regions||!s.regions.length)return'';const r=regionsOf().find(r=>r.cells.includes(i));const n=r&&(s.regions.find(x=>x.id===r.id)||{}).name;return n||''}
-function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&nbrs(h.pos).includes(i);
+function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c=G.cells[i],h=act(),can=canStep()&&reachOf(h).includes(i);
  const who=G.heroes.filter(x=>here(x)&&x.pos===i).map(x=>x.name);let ty,txt,colr='#8fa3ad',ico='i-event';
  if(!c.rev){ty='Туман';txt='Что скрыто в тумане, не видно. Подойдите ближе.'}
  else{const st=shownT(c),T=TY[st];ty=T[0];colr=T[2];ico=T[1];txt=c.t==='gate'?'Врата Спящего Колосса. Печатей у отряда: '+G.seals+' из '+needS()+'.':c.done&&!['start','camp','gate','obs','beacon'].includes(c.t)?'Здесь уже всё исследовано.':(PEEK_T[st]||'');
@@ -101,7 +103,7 @@ function peekHTML(){const i=UI.peek;if(i==null||!G||!G.cells[i])return'';const c
 /* ---------- подсказки для новичков: каждая один раз, в нужный момент ---------- */
 const TIPS={
  tev:'Каждый ход начинается с события дня. Оно бывает хорошим, плохим или с выбором и иногда задевает товарища или весь отряд.',
- move:'Шаг 2. Нажмите на клетку — увидите, что там, без подробностей. «Идти сюда» или второе нажатие — шаг. Пунктиром подсвечены клетки, куда можно пойти. Можно и остаться на месте.',
+ move:'Шаг 2. Нажмите на клетку — увидите, что там, без подробностей. «Идти сюда» или второе нажатие — шаг. Пройти можно до двух клеток, они подсвечены пунктиром. Если на пути опасность — засада. Можно и остаться на месте.',
  act:'Шаг 3. «Исследовать» открывает событие клетки. Вместо этого можно сделать ещё шаг или отдохнуть: +2 здоровья и +1 инициатива. Три пути домой описаны в меню, «Летопись и задания».',
  fight:'В руке 3 карты, за раунд можно сыграть 2. Нажмите на врага — он станет целью, потом на карту — и «Сыграть» или «Усилить» за выносливость (⚡). Закройте все зоны: красные — уроном, бирюзовые — бронёй, жёлтые — приёмами.',
  csel:'Карта защиты: цель «на себя» — броня вам. Нажмите на бирюзовую зону — броня прижмёт её, но вас не прикроет. Усиление ×1.5 стоит выносливости, а она возвращается только отдыхом.',

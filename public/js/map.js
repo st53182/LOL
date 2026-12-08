@@ -73,7 +73,7 @@ function markerSVG(c,X,Y){const cx=X+TT/2,cy=Y+TT/2+2;
 const tokSrc=h=>{if(h.ph)return'/api/portrait/'+h.ph;const r=h.pt?h:roster.find(x=>x.id===h.id&&x.pt);return r&&r.pt||AP+'arch-'+h.arch+'.webp'};
 function dynSVG(h,mine){
  let fog='',clouds='',hl='',mk='',tk='',hit='';
- const reach=new Set(mine&&canStep()?nbrs(h.pos):[]),last=UI.lastPos||{},now={};
+ const reach=new Set(mine&&canStep()?reachOf(h):[]),last=UI.lastPos||{},now={};
  G.cells.forEach((c,i)=>{const[x,y]=xy(i),X=MG+x*TT,Y=MG+y*TT;
   if(!c.rev){const R=mulberry((G.seed+i*7919)>>>0),cx=X+TT/2,cy=Y+TT/2;
    fog+=`<rect x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="#10181d"/><rect x="${X+3}" y="${Y+5}" width="${TT-6}" height="${TT-6}" rx="10" fill="#0a1013"/><rect x="${X+3}" y="${Y+2}" width="${TT-6}" height="${TT-6}" rx="10" fill="#243540"/><path d="M${X+13} ${Y+TT-12}V${Y+14}a10 10 0 0 1 2 -2H${X+TT-14}" fill="none" stroke="#3b5563" stroke-width="2"/>`+

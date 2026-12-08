@@ -249,8 +249,12 @@ function enter(i){const c=G.cells[i];
  if(c.t==='danger'&&!c.done){startFight(i);return}
  if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
  log(act().name+': здесь уже всё исследовано.');actDone()}
-function moveTo(i){const h=act(),ph=phase(),c=G.cells[i];UI.peek=null;h.prev=h.pos;h.pos=i;revealAround(i);
- if(c.t==='danger'&&!c.done){G.ph.s='act';log(h.name+' попадает в засаду: '+encFor(i).title+'.');enter(i);return}
+function moveTo(i){const h=act(),ph=phase();UI.peek=null;
+ // ход на две клетки: идём через соседнюю, обходя видимые опасности; скрытая опасность на пути — засада
+ if(dist(h.pos,i)===2){const mids=nbrs(h.pos).filter(m=>nbrs(m).includes(i)),safe=mids.filter(m=>shownT(G.cells[m])!=='danger');const mid=(safe.length?safe:mids)[0];
+  if(mid!=null){h.prev=h.pos;h.pos=mid;revealAround(mid);const mc=G.cells[mid];if(mc.t==='danger'&&!mc.done&&!(mc.wk&&!awake(mc))){G.ph.s='act';log(h.name+' попадает в засаду по дороге: '+encFor(mid).title+'.');enter(mid);return}}}
+ const c=G.cells[i];h.prev=h.pos;h.pos=i;revealAround(i);
+ if(c.t==='danger'&&!c.done&&!(c.wk&&!awake(c))){G.ph.s='act';log(h.name+' попадает в засаду: '+encFor(i).title+'.');enter(i);return}
  if(ph==='extra'){log(h.name+' делает ещё шаг.');actDone();return}
  G.ph.s='act';commit();render()}
 function choose(k){
