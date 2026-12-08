@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Компас: план механик</title>
+<meta name="claude:search" content="План развития кооперативной игры-приключения «Туманный Компас»: карточная боевка вместо кубика, испытания на картах, предметы как карты в колоде, экипировка по слотам и аватар героя, тексты партии от нейросети, художественная карта. Страница с примерами карт, макетом боя и порядком работ. Похоже на дизайн-документ колодостроя.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a designer's pitch for the next version of the game: warm, concrete, scannable
+   IDEA   the game's own table: printed combat cards, an enemy card with its intent, a paper-doll hero sheet
+   PICTURE a staged combat moment (enemy card over a fanned hand of five cards), then the hero sheet with slots
+   COLOUR the game's ink ground, coral for attack, sea-glass for defence, gold for skills and seals
+   TYPE   Alegreya SC + Alegreya Sans, same as the game
+   LAYOUT phone: one column; laptop: text beside its picture per section */
+:root{color-scheme:dark;--bg:#0c1317;--panel:#141f25;--panel2:#1c2b33;--line:#2a3d47;--ink:#eef2ea;--mut:#a3b5b1;--coral:#ff6b4a;--sea:#3ad0c0;--gold:#f2c14e;--lilac:#b48cff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,52px)}
+h2{font-size:clamp(28px,4vw,38px);margin-bottom:12px}
+h3{font-size:22px;margin:18px 0 6px}
+p{margin:.5em 0;max-width:68ch}
+ul{padding-left:1.2em;margin:.4em 0}
+li{margin:.3em 0;max-width:66ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.alt{background:#0f191e;border-block:1px solid #1d2b33}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:18px;font-size:15px}
+.nav a{color:var(--sea);text-decoration:none;border-bottom:1px solid #2a5a55}
+.lead{font-size:19px;max-width:60ch}
+.ask{margin-top:16px;padding:14px 16px;border-left:4px solid var(--gold);background:#1a1a12;border-radius:0 12px 12px 0;max-width:70ch}
+/* table scene */
+.scene{position:relative;background:radial-gradient(120% 90% at 50% 0%,#1d3a3a 0%,#11201f 55%,#0b1514 100%);border-radius:20px;padding:22px 14px 26px;border:1px solid #23413d;overflow:hidden}
+.enemy{width:min(250px,70%);margin:0 auto 6px;background:#2a1714;border:2px solid #6b2c20;border-radius:14px;padding:12px 14px;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.enemy h3{margin:0;font-size:22px}
+.hpbar{height:9px;border-radius:9px;background:#3c1d18;margin:8px 0 4px;overflow:hidden}
+.hpbar i{display:block;height:100%;width:72%;background:linear-gradient(90deg,#d9482c,#ff8a5c)}
+.intent{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:#3a201b;font-size:15px}
+.intent b{font-size:22px;color:#ffb4a2}
+.energy{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}
+.energy span{width:18px;height:18px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(242,193,78,.6)}
+.energy span.off{background:#3a3424;box-shadow:none}
+.hand{display:flex;justify-content:center;margin-top:10px;padding-top:12px}
+.card{flex:none;width:108px;height:164px;border-radius:12px;background:#f3ecdb;color:#1d1a14;padding:8px 9px;position:relative;box-shadow:0 10px 22px rgba(0,0,0,.5);margin:0 -5px;display:flex;flex-direction:column;transform-origin:50% 120%}
+.card .cost{position:absolute;top:-9px;left:-9px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#1d1405;font:700 17px/30px "Alegreya SC",serif;text-align:center;border:2px solid #1d1a14}
+.card .nm{font:700 15px/1.1 "Alegreya SC",serif;margin:6px 0 4px 14px}
+.card .art{height:46px;border-radius:7px;margin:2px 0 6px}
+.card .tx{font-size:13px;line-height:1.25;flex:1}
+.card .ft{display:flex;justify-content:flex-end;font-size:13px;font-weight:700;border-top:1px solid #cdbf9f;padding-top:4px}
+.card.atk .art{background:linear-gradient(135deg,#ff8a5c,#b8432c)}
+.card.def .art{background:linear-gradient(135deg,#6fe0d2,#1d7a70)}
+.card.ski .art{background:linear-gradient(135deg,#f6d77a,#a77a16)}
+.card.itm{box-shadow:0 0 0 3px var(--lilac),0 10px 22px rgba(0,0,0,.5)}
+.card.itm .art{background:linear-gradient(135deg,#d6c2ff,#5e43a3)}
+.tagi{font-size:12px;font-weight:700;color:#5e43a3}
+.hand .card:nth-child(1){transform:rotate(-12deg) translateY(16px)}
+.hand .card:nth-child(2){transform:rotate(-6deg) translateY(4px)}
+.hand .card:nth-child(4){transform:rotate(6deg) translateY(4px)}
+.hand .card:nth-child(5){transform:rotate(12deg) translateY(16px)}
+.hand .card:hover{transform:translateY(-14px) scale(1.04);z-index:2;transition:transform .2s}
+@media(max-width:560px){.card{width:94px;height:150px;margin:0 -9px}.card .nm{font-size:14px}.card .art{height:36px}}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* rules */
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;padding-left:38px;position:relative;margin:10px 0}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font-weight:700;text-align:center;line-height:24px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+/* fate deck */
+.fate{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fate span{width:54px;height:74px;border-radius:9px;background:#22333c;border:1px solid #3b5563;display:grid;place-items:center;font:700 22px "Alegreya SC",serif}
+.fate span.p{color:#7ff0d4}.fate span.m{color:#ff9b82}.fate span.s{color:var(--gold);font-size:14px;text-align:center;line-height:1.1}
+/* hero sheet */
+.sheet{display:grid;grid-template-columns:110px minmax(0,1fr) 110px;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px}
+.slot{background:var(--panel2);border:1px dashed #3d5663;border-radius:12px;padding:8px;min-height:74px;font-size:13px}
+.slot b{display:block;font-size:14px}
+.slot.on{border-style:solid;border-color:#5e43a3;background:#211b33}
+.slot .c{color:var(--lilac);font-weight:700}
+.col{display:grid;gap:10px}
+.doll{width:100%;max-width:220px;margin:0 auto;display:block}
+.bag{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.bag span{padding:4px 10px;border-radius:99px;background:var(--panel2);font-size:13px}
+@media(max-width:520px){.sheet{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sheet .doll-wrap{grid-column:1/-1;order:-1}}
+/* chronicle */
+.scroll-card{background:#f3ecdb;color:#211c14;border-radius:14px;padding:18px 20px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:16px}
+.scroll-card h3{margin-top:0;color:#5a2a14}
+.scroll-card .q{font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:13px;padding:3px 10px;border-radius:99px;background:#e2d6b8;color:#3a2f1c;font-weight:700}
+.pipe{display:grid;gap:8px;margin:12px 0}
+.pipe div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px}
+.pipe div b:first-child{width:26px;height:26px;border-radius:50%;background:var(--sea);color:#06201c;text-align:center;line-height:26px;font-size:14px}
+/* map */
+.mapv{width:100%;height:auto;border-radius:16px;display:block;border:1px solid #2b4652}
+/* roadmap */
+.road{display:grid;gap:12px}
+.ph{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ph .k{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:700 20px "Alegreya SC",serif;color:#10161a}
+.ph .sz{font-size:14px;color:var(--mut);white-space:nowrap}
+.ph p{margin:.2em 0;font-size:15px}
+footer{padding:28px max(5vw,16px);color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<p class="mut" style="margin:0 0 8px">Туманный Компас · следующая версия</p>
+<h1>Кубик уходит, приходят колоды, экипировка и летописец</h1>
+<p class="lead">Предлагаю пять изменений: бой на картах; испытания без кубика; предметы, которые надеваются на героя и добавляют карты в его колоду; живые тексты партии от Claude; художественная карта. Ниже правила с примерами и порядок работ. Решить нужно две вещи, они в конце.</p>
+<nav class="nav"><a href="#boi">Бой на картах</a><a href="#isp">Испытания</a><a href="#ekip">Экипировка и аватар</a><a href="#let">Летописец</a><a href="#karta">Карта</a><a href="#eshe">Ещё механики</a><a href="#plan">Порядок работ</a></nav>
+</div></header>
+
+<section class="band alt" id="boi"><div class="wrap two">
+<div>
+<h2>Бой — это колода героя, а не бросок</h2>
+<p>У каждого героя своя колода из 10–14 карт. Её собирают три источника: стартовые карты призвания, карты надетых предметов и карты, выученные на новых уровнях. Колода растёт и меняется от экспедиции к экспедиции, в этом весь интерес колодостроя.</p>
+<ol class="steps">
+<li><b>Враг показывает намерение.</b> У врага своя маленькая колода; верхняя карта открыта: «замахивается на 12», «каменеет», «зовёт стаю». Вы видите, что будет, и планируете ответ.</li>
+<li><b>Вы берёте 5 карт и получаете 3 выносливости.</b> Атаки наносят урон, защита даёт броню до конца раунда, приёмы накладывают состояния: оглушение, кровотечение, метку.</li>
+<li><b>Враг действует, раунд повторяется.</b> Сыгранные карты уходят в сброс, колода перемешивается, когда кончится. Карта «Отступить» есть у всех: из боя можно уйти, но враг останется на клетке.</li>
+<li><b>Бой вместе.</b> Если товарищ стоит рядом, он может прийти на подмогу. По сети каждый играет свою руку на своём телефоне, а враг выбирает цель по намерению.</li>
+</ol>
+<h3>Что дают характеристики</h3>
+<ul>
+<li><b>Сила</b> — +1 к урону каждой атаки за очко выше двух.</li>
+<li><b>Ловкость</b> — с трёх очков в руку приходит шестая карта.</li>
+<li><b>Разум</b> — раз за бой можно сбросить руку и взять новую.</li>
+<li><b>Обаяние</b> — сильнее карты переговоров; с «разумным» врагом бой можно закончить без драки.</li>
+</ul>
+</div>
+<div>
+<div class="scene" aria-label="Макет боя: тролль и рука из пяти карт">
+<div class="enemy"><div class="small" style="color:#ffb4a2;font-weight:700">Опасность · день 6</div><h3>Тролль на мосту</h3>
+<div class="hpbar"><i></i></div><div class="small mut">Здоровье 22 из 30 · броня 0</div>
+<div class="intent"><b>12</b><span>Намерение: «Замах дубиной» — удар по тому, у кого меньше брони</span></div></div>
+<div class="energy" aria-label="Выносливость 2 из 3"><span></span><span></span><span class="off"></span></div>
+<div class="hand">
+<div class="card atk"><span class="cost">1</span><div class="nm">Удар</div><div class="art"></div><div class="tx">6 урона.</div><div class="ft"><span>Сила 1</span></div></div>
+<div class="card def"><span class="cost">1</span><div class="nm">Стойка</div><div class="art"></div><div class="tx">5 брони.</div><div class="ft"><span>Ловк. 1</span></div></div>
+<div class="card itm"><span class="cost">2</span><div class="nm">Вихрь</div><div class="art"></div><div class="tx">4 урона ×2. Взять карту.<br><span class="tagi">от клинка</span></div><div class="ft"><span>Сила 2</span></div></div>
+<div class="card ski"><span class="cost">0</span><div class="nm">Клич</div><div class="art"></div><div class="tx">Следующая атака +3.</div><div class="ft"><span>Обаян. 1</span></div></div>
+<div class="card itm"><span class="cost">1</span><div class="nm">В тень</div><div class="art"></div><div class="tx">Следующий удар мимо.<br><span class="tagi">от плаща</span></div><div class="ft"><span>Ловк. 2</span></div></div>
+</div>
+</div>
+<div class="legend"><span><i style="background:#ff8a5c"></i>атака</span><span><i style="background:#3ad0c0"></i>защита</span><span><i style="background:#f2c14e"></i>приём</span><span><i style="background:#b48cff"></i>карта от предмета</span></div>
+<p class="small mut">Цвет полосы — тип карты, цифра внизу — её значок навыка. Он нужен в испытаниях, об этом следующий раздел.</p>
+</div>
+</div></section>
+
+<section class="band" id="isp"><div class="wrap two">
+<div>
+<h2>Испытания тоже на картах</h2>
+<p>Диалоги, загадки-ловушки, раскопки и артефакты проходят без кубика. Это делает каждую проверку решением: потратить карту сейчас или сберечь её для боя.</p>
+<ol class="steps">
+<li>Открывается сложность, например <b>Разум 7</b>.</li>
+<li>Основа — ваша характеристика (Разум 3).</li>
+<li>Вы добавляете карты из руки со значком этого навыка: «Верный курс» даёт Разум 2. Сыгранные карты уходят в сброс до привала.</li>
+<li>Открывается карта из общей <b>колоды судьбы</b>. Она даёт небольшой разброс, но её состав виден, и его можно просчитать.</li>
+</ol>
+<p>Туман со временем подмешивает в колоду судьбы «Проклятие»; святилища и некоторые встречи его убирают. Так появляется давление, которое игроки видят и с которым могут бороться.</p>
+</div>
+<div>
+<h3>Колода судьбы в начале экспедиции</h3>
+<div class="fate" aria-label="Карты колоды судьбы"><span class="m">−1</span><span class="m">−1</span><span>0</span><span>0</span><span>0</span><span class="p">+1</span><span class="p">+1</span><span class="p">+2</span><span class="s">Оза­ре­ние +3</span><span class="s" style="color:#ff9b82">Неуда­ча −3</span></div>
+<p class="small mut">10 карт. Сброшенные карты видны всем, после колоды перемешиваются. Шанс показан на кнопке, как сейчас.</p>
+<h3>Пример: дух смотрительницы, Обаяние 8</h3>
+<p>Сказитель с Обаянием 3 кладёт «Песнь утешения» (Обаяние 3) и открывает судьбу «+1»: 7. Не хватает одного. Можно доложить «Боевой клич» (Обаяние 1) и пройти, но тогда в следующем бою клича в руке не будет.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="ekip"><div class="wrap two">
+<div>
+<h2>Экипировка: что надето, то и в колоде</h2>
+<p>Инвентарь делится на <b>надетое</b> (шесть слотов) и <b>сумку</b> (до 8 вещей). Надетый предмет даёт бонус к характеристике, карты в колоду или и то и другое. Предмет в сумке ничего не даёт, но его можно надеть на привале или в лагере.</p>
+<ul>
+<li><b>Слоты:</b> голова, тело, оружие, вторая рука, амулет, обувь. Двуручное оружие занимает обе руки.</li>
+<li><b>Редкость:</b> обычный (бонус +1 или одна простая карта), редкий (+2 или сильная карта), легендарный (карта с особым правилом, не больше одного на героя).</li>
+<li><b>Нынешние предметы не пропадут.</b> Все 18 предметов получат слот и карту, а сохранённые герои при обновлении сами наденут лучшее.</li>
+<li><b>Лагерь между экспедициями:</b> кузнец улучшает карту, наставник за золото убирает слабую карту из колоды (в колодостроях это важнейшее решение), торговец продаёт и выкупает вещи.</li>
+</ul>
+<h3>Аватар</h3>
+<p>При создании героя выбирается облик: тон кожи, причёска и её цвет, черты лица, телосложение. Аватар собирается из слоёв, как бумажная кукла. Надетые вещи видны на нём: шлем, плащ, клинок в руке, фонарь, амулет. Этот же облик стоит на фишке героя на карте и в окне боя.</p>
+</div>
+<div>
+<div class="sheet" aria-label="Лист героя: аватар и шесть слотов экипировки">
+<div class="col">
+<div class="slot"><b>Голова</b><span class="mut">пусто</span></div>
+<div class="slot on"><b>Тело</b>Плащ сумеречной совы<br><span class="c">Ловк. +2 · карта «Уйти в тень»</span></div>
+<div class="slot on"><b>Оружие</b>Клинок шепчущего ветра<br><span class="c">Сила +2 · карта «Вихрь»</span></div>
+</div>
+<div class="doll-wrap">
+<svg class="doll" viewBox="0 0 200 300" role="img" aria-label="Аватар героя в плаще с клинком и амулетом">
+<ellipse cx="100" cy="286" rx="60" ry="9" fill="#000" opacity=".35"/>
+<path d="M58 120 Q100 96 142 120 L158 272 Q100 286 42 272 Z" fill="#3b2f5c"/>
+<path d="M100 104 L142 120 L158 272 Q130 280 100 282 Z" fill="#2b2246"/>
+<path d="M74 132 Q100 120 126 132 L130 230 L70 230 Z" fill="#c9b48a"/>
+<path d="M100 126 L126 132 L130 230 L100 230 Z" fill="#a28b63"/>
+<rect x="70" y="182" width="60" height="9" fill="#5a3a22"/>
+<rect x="96" y="181" width="9" height="11" fill="#f2c14e"/>
+<path d="M74 230 L70 272 L92 272 L96 230 Z M104 230 L108 272 L130 272 L126 230 Z" fill="#4a3a2a"/>
+<path d="M66 270 h28 v10 h-30 z M106 270 h28 v10 h-30 z" fill="#2a2018"/>
+<circle cx="100" cy="76" r="30" fill="#e8b98f"/>
+<path d="M70 76 Q68 40 100 40 Q134 40 130 80 Q126 60 104 56 Q84 58 76 84 Z" fill="#7a3b1e"/>
+<path d="M126 70 Q140 96 128 118 Q122 100 124 84 Z" fill="#7a3b1e"/>
+<circle cx="90" cy="80" r="3" fill="#2a1a10"/><circle cx="110" cy="80" r="3" fill="#2a1a10"/>
+<path d="M93 92 Q100 97 107 92" stroke="#8a4a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M88 112 Q100 124 112 112" stroke="#d9c48a" stroke-width="2" fill="none"/>
+<path d="M100 122 l7 8 l-7 8 l-7 -8 z" fill="#3ad0c0" stroke="#1a1410" stroke-width="1.5"/>
+<path d="M148 150 L184 40" stroke="#cfd8dc" stroke-width="7" stroke-linecap="round"/>
+<path d="M150 146 L182 44" stroke="#ffffff" stroke-width="2" opacity=".7"/>
+<rect x="136" y="150" width="26" height="7" rx="3" fill="#a77a16" transform="rotate(-18 149 153)"/>
+<path d="M146 160 L140 178" stroke="#5a3a22" stroke-width="6" stroke-linecap="round"/>
+<circle cx="150" cy="150" r="9" fill="#e8b98f"/>
+<circle cx="52" cy="190" r="9" fill="#e8b98f"/>
+</svg>
+<p class="small mut" style="text-align:center;margin:4px 0 0">Мира, Следопыт, ур. 3</p>
+</div>
+<div class="col">
+<div class="slot on"><b>Амулет</b>Медное кольцо-оберег<br><span class="c">Обаян. +1</span></div>
+<div class="slot"><b>Вторая рука</b><span class="mut">свободна</span></div>
+<div class="slot on"><b>Обувь</b>Сапоги болотника<br><span class="c">карта «Рывок по кочкам»</span></div>
+</div>
+<div class="bag"><span class="mut small">Сумка 3/8:</span><span>Целебный отвар</span><span>Латунный компас</span><span>Фонарь светлячков</span></div>
+</div>
+<p class="small mut">Рисунок примерный. В игре аватар будет собираться из нескольких вариантов каждой детали.</p>
+</div>
+</div></section>
+
+<section class="band" id="let"><div class="wrap two">
+<div>
+<h2>Летописец: каждую партию пишет Claude</h2>
+<p>Правила и баланс остаются за игрой, а Claude пишет слова. В начале экспедиции сервер отправляет ему каркас: местность на карте, отряд (имена, призвания, уровни, прошлые подвиги), три задания-шаблона и список встреч. В ответ приходит строгий JSON со всеми текстами партии.</p>
+<div class="pipe">
+<div><b>1</b><span>Хозяин нажимает «Начать». Пока все рассаживаются, на экране «Летописец пишет историю…» с прогрессом.</span></div>
+<div><b>2</b><span>Claude пишет название экспедиции и вступление, названия областей карты, имена и характеры персонажей, задания в трёх актах (завязка, развитие, развязка с выбором), тексты встреч и врагов.</span></div>
+<div><b>3</b><span>Сервер проверяет ответ по схеме и сохраняет его вместе с комнатой. Если API недоступен, игра берёт тексты из нынешней библиотеки, и партия всё равно начинается.</span></div>
+<div><b>4</b><span>В конце Claude пишет летопись экспедиции. Она остаётся в истории героя и подсказывает следующей партии, кто этот герой: Мира, спасшая звонаря, узнаёт его брата.</span></div>
+</div>
+<p>Тексты пишутся под отряд. Механику Claude не меняет: эффекты выбираются только из готового списка. Поэтому баланс не ломается, а партии отличаются.</p>
+<h3>Сколько стоит одна экспедиция</h3>
+<p class="small mut">Примерно 3 тысячи токенов на вход и 6 тысяч на выход, по нынешним ценам Anthropic API.</p>
+<div class="scroll"><table>
+<thead><tr><th>Модель</th><th>Тексты</th><th class="n">1 партия</th><th class="n">100 партий</th></tr></thead>
+<tbody>
+<tr><td>Claude Opus 5.5</td><td>лучшие: живые характеры, связные сюжеты</td><td class="n">≈ $0,13</td><td class="n">≈ $13</td></tr>
+<tr><td>Claude Sonnet 5.5</td><td>хорошие</td><td class="n">≈ $0,07</td><td class="n">≈ $7</td></tr>
+<tr><td>Claude Haiku 5.5</td><td>проще, но быстрые</td><td class="n">≈ $0,003</td><td class="n">≈ $0,30</td></tr>
+</tbody></table></div>
+<p class="small mut">Чтобы чужие люди не тратили ваш ключ: не больше N генераций в день на комнату и общий дневной лимит на сервере.</p>
+</div>
+<div>
+<div class="scroll-card">
+<h3>Пример: задание «Затонувший колокол»</h3>
+<p class="small" style="color:#6b5a3a;margin-top:0">Тексты ниже написал я сам, чтобы показать формат. Летописец будет писать такие для каждой партии заново.</p>
+<p><b>Завязка.</b> У самой воды сидит Арвид Безлодочный и плетёт сеть, которую некуда закинуть. Он слышит звон каждую ночь. «Там, на дне, часовня моего деда. Колокол зовёт, а язык у него вырвали ещё в год Серого Половодья».</p>
+<p class="q">— Вы ведь из тех, кто ходит сквозь туман? Принесите язык колокола. Если он снова зазвонит над холмом, туман отступит. Так говорил дед.</p>
+<p><b>Развитие.</b> В Тёмном озере язык обвит корнями утонувшего дуба. Миру, лучшую ныряльщицу отряда, тянет вниз чья-то холодная рука…</p>
+<p><b>Развязка, выбор.</b> Повесить язык в часовне и получить печать. Или отдать его Арвиду: тот сделает из него оберег, а печать придётся искать в другом месте.</p>
+<div class="chips"><span class="chip">шаблон: 2 места + возврат</span><span class="chip">испытания: Ловк. 8, Разум 7</span><span class="chip">награда: печать или легендарный оберег</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="karta"><div class="wrap two">
+<div>
+<h2>Карта как разворот старого атласа</h2>
+<p>Сейчас каждая клетка — отдельный квадрат. Следующий шаг — общая картина, на которой клетки остаются только тонкой сеткой поверх.</p>
+<ul>
+<li><b>Местность перетекает:</b> края лесов и озёр неровные, берег — сплошная линия, горы складываются в хребты через несколько клеток.</li>
+<li><b>Реки и дороги</b> идут от лагеря к Вратам и между озёрами.</li>
+<li><b>Акварельная бумага и подписи областей</b> рукописным шрифтом; названия придумывает летописец: «Пустошь Ржавых Колоколов».</li>
+<li><b>На полях моря</b> — корабли и морской змей.</li>
+<li><b>Без потери скорости.</b> Тяжёлые эффекты (текстура, неровные края) рисуются один раз в картинку при создании карты. Двигать её пальцем будет так же легко, как сейчас.</li>
+</ul>
+<p class="small mut">Если позже захочется настоящих иллюстраций для клеток, их можно заказать художнику или сделать в генераторе изображений и подключить как набор картинок. Код карты к этому готов.</p>
+</div>
+<svg class="mapv" viewBox="0 0 600 420" role="img" aria-label="Набросок художественной карты: берег, лес, горный хребет, река от лагеря к вратам">
+<defs><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .38  0 0 0 .18 0"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>
+<rect width="600" height="420" fill="#1a4458"/>
+<g stroke="#2f6a85" stroke-width="2" fill="none" stroke-linecap="round"><path d="M30 40q6-6 12 0q6-6 12 0M520 380q6-6 12 0q6-6 12 0M548 60q6-6 12 0q6-6 12 0M40 360q6-6 12 0q6-6 12 0"/></g>
+<path d="M482 330c10-16 30-18 40-6c-4 2-6 6-4 10c8-2 14 2 14 8c-10 4-24 2-30-4c-8 6-18 6-20-8z" fill="#2c7a6a"/>
+<g filter="url(#rough)">
+<path d="M70 50 H530 V370 H70 Z" fill="#c9b07a"/>
+<path d="M70 50 H300 V230 Q220 250 160 210 Q110 190 70 220 Z" fill="#5a8a50"/>
+<path d="M300 50 H530 V170 Q450 190 380 160 Q330 150 300 170 Z" fill="#8f8a96"/>
+<path d="M330 230 Q400 200 470 240 Q500 290 440 320 Q370 330 340 290 Z" fill="#3c7ea5"/>
+<path d="M70 280 Q140 260 200 300 Q230 340 200 370 H70 Z" fill="#5e7244"/>
+</g>
+<rect x="70" y="50" width="460" height="320" filter="url(#paper)" fill="#fff"/>
+<g fill="#2f5e3a">
+<path d="M110 120l10-22 10 22z M134 150l10-22 10 22z M160 110l10-22 10 22z M196 140l10-22 10 22z M228 104l10-22 10 22z M120 180l10-22 10 22z M250 160l10-22 10 22z M180 190l10-22 10 22z"/></g>
+<g><path d="M330 140l34-62 34 62z" fill="#a7a2b0"/><path d="M364 78l34 62h-34z" fill="#615d6b"/><path d="M364 78l-11 20 7-2 4 6 7-8z" fill="#f2f4f5"/>
+<path d="M400 140l40-76 40 76z" fill="#a7a2b0"/><path d="M440 64l40 76h-40z" fill="#615d6b"/><path d="M440 64l-13 24 8-3 5 7 8-9z" fill="#f2f4f5"/>
+<path d="M470 150l26-46 26 46z" fill="#a7a2b0"/><path d="M496 104l26 46h-26z" fill="#615d6b"/></g>
+<path d="M150 340 Q220 320 260 270 Q300 230 345 250" fill="none" stroke="#3c7ea5" stroke-width="7" stroke-linecap="round"/>
+<path d="M150 340 Q250 330 300 300 Q360 260 420 200 Q460 150 470 80" fill="none" stroke="#7a5a32" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+<g transform="translate(140 330)"><path d="M-14 12L0-12 14 12z" fill="#d8c393"/><path d="M0-12L14 12H2z" fill="#a28b63"/><path d="M18 12V-18" stroke="#3a2a1a" stroke-width="2"/><path d="M19-18h12l-3 4 3 4h-12z" fill="#ff6b4a"/></g>
+<g transform="translate(470 74)"><path d="M-14 14V-2a14 14 0 0 1 28 0v16" fill="none" stroke="#8f8a96" stroke-width="7"/><path d="M-8 14V-2a8 8 0 0 1 16 0v16z" fill="#f2c14e"/></g>
+<g font-family="Alegreya SC,Georgia,serif" font-weight="700" fill="#2b2016" text-anchor="middle">
+<text x="160" y="90" font-size="16" opacity=".85">Лес Седых Сосен</text>
+<text x="420" y="178" font-size="15" opacity=".85">Хребет Молчания</text>
+<text x="405" y="282" font-size="14" fill="#e8f4fa">Тёмное озеро</text>
+<text x="250" y="230" font-size="14" opacity=".8">Пустошь Ржавых Колоколов</text></g>
+<path d="M70 50 H530 V370 H70 Z" fill="none" stroke="#d9c48a" stroke-width="2"/>
+<g stroke="#2b2016" stroke-opacity=".18" stroke-dasharray="4 5"><path d="M146.7 50V370M223.3 50V370M300 50V370M376.7 50V370M453.3 50V370M70 90H530M70 130H530M70 170H530M70 210H530M70 250H530M70 290H530M70 330H530"/></g>
+</svg>
+</div></section>
+
+<section class="band" id="eshe"><div class="wrap">
+<h2>Ещё механики, которые сделают партии глубже</h2>
+<p>Беру не всё сразу. Рекомендую первые три: они лучше всего сочетаются с колодами.</p>
+<div class="scroll"><table>
+<thead><tr><th>Механика</th><th>Как работает</th><th>Совет</th></tr></thead>
+<tbody>
+<tr><td><b>Угроза тумана</b></td><td>Шкала растёт каждый день и от провалов. На отметках туман подмешивает проклятия в колоду судьбы, усиливает врагов, а в конце выпускает босса — Сердце тумана.</td><td>брать</td></tr>
+<tr><td><b>Состояния</b></td><td>Ранен, отравлен, проклят, воодушевлён. Как карты в колоде или метки на герое, снимаются на привале и в святилищах.</td><td>брать</td></tr>
+<tr><td><b>Таланты призвания</b></td><td>На каждом уровне выбор 1 из 3 новых карт своего призвания или удаление карты. Два героя одного призвания расходятся по-разному.</td><td>брать</td></tr>
+<tr><td><b>Припасы</b></td><td>Каждый день отряд тратит провизию; её добывают охотой, рыбалкой, торговлей. Голод даёт слабость.</td><td>позже</td></tr>
+<tr><td><b>Репутация</b></td><td>Фракции (речной народ, каменные стражи, контрабандисты) помнят поступки героя между партиями. От неё зависят цены, союзники и тексты летописца.</td><td>позже, вместе с летописцем</td></tr>
+<tr><td><b>День и ночь</b></td><td>Ночью видно меньше клеток, а враги сильнее; некоторые встречи бывают только ночью.</td><td>по желанию</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band alt" id="plan"><div class="wrap">
+<h2>Порядок работ</h2>
+<p>Каждый этап — отдельное обновление на Render, игра между ними остаётся рабочей. Для начала разделю нынешний единый файл игры на модули (данные, правила, карта, бой, сеть), иначе дальнейшие изменения станут хрупкими.</p>
+<div class="road">
+<div class="ph"><span class="k" style="background:var(--lilac)">1</span><div><b>Экипировка, аватар и предметы-карты</b><p>Слоты, сумка, перенос нынешних героев, редактор облика, отображение надетого на аватаре и фишке.</p></div><span class="sz">1 большой шаг</span></div>
+<div class="ph"><span class="k" style="background:var(--coral)">2</span><div><b>Бой на картах</b><p>Колоды призваний, колоды врагов с намерениями, экран боя, подмога товарищей, бой по сети. Опасности переходят на него.</p></div><span class="sz">самый большой шаг</span></div>
+<div class="ph"><span class="k" style="background:var(--gold)">3</span><div><b>Испытания без кубика и угроза тумана</b><p>Колода судьбы, значки навыков на картах, проклятия, состояния, таланты на уровнях.</p></div><span class="sz">средний шаг</span></div>
+<div class="ph"><span class="k" style="background:var(--sea)">4</span><div><b>Летописец</b><p>Запрос к Claude на сервере, схема ответа, экран ожидания, запасные тексты, лимиты, летопись героя.</p></div><span class="sz">средний шаг, можно раньше</span></div>
+<div class="ph"><span class="k" style="background:#d9c48a">5</span><div><b>Художественная карта</b><p>Перетекающая местность, реки и дороги, бумага, подписи областей, украшения моря.</p></div><span class="sz">средний шаг</span></div>
+<div class="ph"><span class="k" style="background:#8fe3d4">6</span><div><b>Лагерь между экспедициями</b><p>Кузнец, наставник, торговец, история героя.</p></div><span class="sz">средний шаг</span></div>
+</div>
+<div class="ask">
+<b>Что нужно решить</b>
+<p style="margin:.4em 0 .2em">1. Утверждаете ли порядок, или что-то переставить? Летописца можно сделать сразу после первого этапа.</p>
+<p style="margin:.2em 0">2. Для летописца: какую модель берём и есть ли у вас аккаунт Anthropic API? Ключ создаётся в Claude Console (platform.claude.com). Это отдельный от подписки claude.ai аккаунт с оплатой за использование. Ключ вы сами вставите на Render в настройки сервиса (Environment → ANTHROPIC_API_KEY), мне его присылать не нужно.</p>
+</div>
+</div></section>
+
+<footer>Туманный Компас · план механик · примеры карт, аватара и задания на этой странице нарисованы и написаны для наглядности.</footer>
+</body>
+</html>

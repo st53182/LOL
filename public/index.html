@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Туманный Компас</title>
-<meta name="claude:search" content="Кооперативная настольная игра-приключение для телефона на 1–4 игроков: по очереди на одном устройстве или по сети, каждый на своём телефоне через комнату с кодом. Герои исследуют случайную карту 6 на 8 под туманом: встречи, загадки, раскопки, артефакты, опасности и связанные между собой задания, собирают три печати и открывают Врата. Созданные герои, опыт, золото и предметы сохраняются между экспедициями. Похоже на сюжетные приключенческие настольные игры и рогалики.">
+<meta name="claude:search" content="Кооперативная настольная игра-приключение для телефона на 1–4 игроков: по очереди на одном устройстве или по сети, каждый на своём телефоне через комнату с кодом. Герои исследуют случайную карту 6 на 8 под туманом: встречи, загадки, раскопки, артефакты, опасности и связанные между собой задания, собирают три печати и открывают Врата. Тексты партии может писать нейросеть-летописец. Созданные герои, опыт, золото и предметы сохраняются между экспедициями. Похоже на сюжетные приключенческие настольные игры и рогалики.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -382,14 +382,15 @@ function onMsg(m){
  if(m.t==='room'){
   const wasMine=online()&&G&&!G.fin&&connected()&&act().pid===NET.pid,hadGame=NET.room&&NET.room.G&&!NET.room.G.fin;
   NET.room=cleanRoom(m.room);if(!NET.room)return;NET.online=m.online||[];NET.code=m.room.code;LS.set('tk.net',{code:NET.code});saveSnap();
-  if(!online())return;
+  if(!online()||UI.gen)return;
   G=NET.room.G;
   if(m.conflict)toast('Ход другого игрока пришёл раньше. Карта обновлена.');
   if(G&&G.fin){if(UI.finSeen!==G.seed){handleFin();return}}
   else if(G&&!hadGame&&(UI.scr==='room'||UI.scr==='end')){UI.scr='game';UI.end=null;UI.sheet=null;toast('Хозяин начал новую экспедицию')}
   if(G&&!G.fin&&act().pid===NET.pid&&!wasMine&&UI.scr==='game'){toast('Ваш ход!');navigator.vibrate?.(60)}
   if(!G&&UI.scr==='game')UI.scr='room';
-  render();return}
+  render();if(G&&!G.fin&&UI.scr==='game')showIntro();return}
+ if(m.t==='story'){if(NET.room){NET.room.story=cleanStory(m.story);saveSnap()}if(online()&&UI.scr==='game'&&!UI.gen){if(!UI.sheet)render();showIntro()}return}
  if(m.t==='online'){NET.online=m.online||[];if(online()&&!UI.sheet)render();return}
  if(m.t==='ack'){if(NET.room)NET.room.v=m.v;saveSnap();return}
  if(m.t==='error'){toast(m.why||'Ошибка сервера');if(m.op==='join'||m.op==='create'){if(!NET.room||NET.room.code!==NET.code||m.op==='create')leftRoom()}return}
@@ -433,8 +434,13 @@ function makeGame(list){
  if(heroes.some(h=>h.inv.includes('selfmap')))revealRandom(4);
  log('Экспедиция начинается. Найдите три печати и дойдите до Врат.');
  UI.scr='game';UI.sheet=null;UI.hideEnc=null}
-function newGame(ids){makeGame(ids.map(id=>({hero:roster.find(x=>x.id===id)})));commit();render();toast('Первым ходит '+act().name)}
-function newGameOnline(){if(!isHost()||!connected())return;makeGame(NET.room.players);commit(true);render();toast('Экспедиция началась. Первым ходит '+act().name)}
+async function newGame(ids){makeGame(ids.map(id=>({hero:roster.find(x=>x.id===id)})));commit();render();
+ const st=await startStory();if(st&&G&&G.seed===st.seed&&!online()){setStory(st);render();showIntro();runCells(st.seed,st)}
+ if(G&&!UI.sheet)toast('Первым ходит '+act().name)}
+async function newGameOnline(){if(!isHost()||!connected()||UI.gen)return;makeGame(NET.room.players);
+ const st=await startStory();if(!online()||!G||!isHost())return;
+ commit(true);if(st)setStory(st);render();if(st){showIntro();runCells(st.seed,st)}
+ if(!UI.sheet)toast('Экспедиция началась. Первым ходит '+act().name)}
 function gainXP(h,n,out){h.xp+=n;h.gain.xp+=n;out.push({t:'+'+n+' опыта',c:'g'});while(h.xp>=h.lvl*10){h.xp-=h.lvl*10;h.lvl++;h.pts++;h.hp++;out.push({t:'Новый уровень: '+h.lvl,c:'s'})}}
 function addItem(h,id,out){if(id==='r')id=RARE[Math.floor(Math.random()*RARE.length)];else if(id==='c')id=COMMON[Math.floor(Math.random()*COMMON.length)];h.inv.push(id);h.gain.items.push(id);out&&out.push({t:(IT[id].r?'Артефакт: ':'Предмет: ')+IT[id].n,c:IT[id].r?'s':'g'})}
 function apply(h,r){const out=[];if(!r)return out;
@@ -448,7 +454,7 @@ function apply(h,r){const out=[];if(!r)return out;
  return out}
 function checkDown(h){if(h.hp>0)return;h.hp=Math.ceil(hpMax(h)/2);h.pos=h.prev=G.start;const g=Math.min(2,h.gold);h.gold-=g;h.gain.gold-=g;log(h.name+' без сил и возвращается в лагерь экспедиции.');toast(h.name+' без сил — возвращение в лагерь')}
 
-function encFor(i){
+function baseEnc(i){
  const c=G.cells[i],leave={l:'Уйти',leave:1};
  switch(c.t){
  case 'dialog':{const d=DLG[c.k];return{tag:'Встреча',col:TY.dialog[2],title:d.t,text:d.x,opts:[...d.o.map(o=>({...o})),leave]}}
@@ -462,14 +468,64 @@ function encFor(i){
  case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Лагерь экспедиции':'Святилище путников',text:'Тёплый огонь, сухие одеяла и сундук с припасами, которые оставляют друг другу странники.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим.',r:{hp:4}}},{l:'Купить целебный отвар — 3 золота',cost:3,wd:0,win:{x:'Склянка ложится в сумку.',r:{item:'potion'}}},{l:'Идти дальше',leave:1}]};
  case 'gate':return G.seals>=3?{tag:'Финал',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Три печати в ваших руках начинают светиться. Камень Врат дышит.',opts:[{l:'Вложить печати и открыть Врата',final:1,win:{x:'Колосс открывает глаза. Туман уходит в землю, а дорога домой лежит перед вами, ясная и короткая.',r:{}}}]}
   :{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. В камне три пустых гнезда для печатей. Нужно ещё '+(3-G.seals)+'. Печати дают задания — ищите клетки со щитом.',opts:[{l:'Вернуться к поискам',leave:1}]};
- case 'qg':{const q=G.quests[c.q],T=QT[q.tpl];
+ case 'qg':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step<0)return{tag:'Задание',col:T.c,title:T.g.t,text:T.g.x,opts:[{l:'Взяться за дело',accept:1,wd:0,win:{x:'Нужное место отмечено на карте буквой '+QL[c.q]+'.',r:{xp:1}}},{l:'Не сейчас',leave:1}]};
   if(q.step<q.steps.length)return{tag:'Задание · '+T.n,col:T.c,title:T.g.t,text:'«Ну что? Я жду вестей». Цель: '+T.st[q.step].t+' (буква '+QL[c.q]+').',opts:[{l:'Идти дальше',leave:1}]};
   return{tag:'Задание · '+T.n,col:T.c,title:T.g.t,text:'Вы возвращаетесь с находкой.',opts:[{l:'Рассказать, что нашли',complete:1,win:{x:T.back,r:{...T.r,seal:1}}}]}}
- case 'qs':{const q=G.quests[c.q],T=QT[q.tpl];
+ case 'qs':{const q=G.quests[c.q],T=QX(c.q);
   if(q.step===c.s){const S=T.st[c.s];return{tag:'Задание · '+T.n,col:T.c,title:S.t,text:S.x,opts:[...S.o.map(([l,s,dc])=>({l,s,dc,fd:0,qstep:1,win:{x:S.w,r:{xp:2}},fail:{x:S.f,r:S.fr}})),leave]}}
   return{tag:q.step<0?'Тайна':'Задание · '+T.n,col:T.c,title:q.step<0?'Странное место':T.st[c.s].t,text:q.step<0?'Здесь явно что-то важное, но непонятно, что искать. Кто-то в этих краях знает об этом месте больше.':'Сначала нужно разобраться с другим местом этого задания: '+T.st[q.step].t+'.',opts:[{l:'Идти дальше',leave:1}]}}}
 }
+/* ---------- летописец ---------- */
+const STORY=()=>{const s=online()?NET.room&&NET.room.story:G&&G.story;return s&&G&&s.seed===G.seed?s:null};
+function encFor(i,raw){const e=baseEnc(i);if(raw)return e;const s=STORY(),sc=s&&s.cells&&s.cells[i];
+ if(sc&&['dialog','dig','art','danger','event'].includes(G.cells[i].t)){if(sc.title)e.title=sc.title;if(sc.text)e.text=sc.text;
+  let k=0;e.opts.forEach(o=>{if(o.leave||o.retreat||o.hint)return;const so=sc.options&&sc.options[k++];if(!so)return;if(so.label)o.l=so.label;if(so.win)o.win={...o.win,x:so.win};if(so.fail&&o.fail)o.fail={...o.fail,x:so.fail}})}
+ return e}
+function QX(n){const q=G.quests[n],T=QT[q.tpl],s=STORY(),g=s&&s.quests&&s.quests.find(x=>x.n===n);if(!g)return T;
+ return{...T,n:g.name||T.n,g:{t:g.giver||T.g.t,x:g.hook||T.g.x},back:g.resolution||T.back,
+  st:T.st.map((S,k)=>{const z=g.steps&&g.steps[k];if(!z)return S;return{...S,t:z.place||S.t,x:z.scene||S.x,w:z.win||S.w,f:z.fail||S.f,o:S.o.map((o,j)=>[(z.options&&z.options[j])||o[0],o[1],o[2]])}})}}
+let REG={seed:null,list:[]};
+function regionsOf(){if(REG.seed===G.seed)return REG.list;const seen=new Array(W*H).fill(-1),all=[];
+ for(let i=0;i<W*H;i++){if(seen[i]>=0)continue;const tr=G.cells[i].tr,st=[i],cells=[];seen[i]=all.length;
+  while(st.length){const c=st.pop();cells.push(c);const[x,y]=xy(c);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)return;const n=at(nx,ny);if(seen[n]<0&&G.cells[n].tr===tr){seen[n]=all.length;st.push(n)}})}
+  all.push({id:all.length,tr,cells})}
+ REG={seed:G.seed,list:all.filter(r=>r.cells.length>=3).slice(0,10)};return REG.list}
+function fx(r,push){const p=[];if(!r)return'ничего';
+ if(r.item)p.push(r.item==='r'?'редкий артефакт':r.item==='c'?'полезная вещь':'предмет «'+IT[r.item].n+'»');
+ if(r.xp)p.push('опыт');if(r.gold>0)p.push('золото');if(r.gold<0)p.push('потеря золота');
+ if(r.hp>0)p.push('лечение');if(r.hp<0)p.push('рана');if(r.full)p.push('полное исцеление');if(r.reveal)p.push('открывает местность на карте');
+ if(push)p.push('героя отбрасывает назад');return p.join(', ')||'ничего'}
+const party=()=>G.heroes.map(h=>({name:h.name,calling:ARCH[h.arch].n,level:h.lvl}));
+function skMain(){return{party:party(),
+ regions:regionsOf().map(r=>({id:r.id,terrain:TER[r.tr].n,size:r.cells.length})),
+ quests:G.quests.map((q,n)=>{const T=QT[q.tpl];return{n,template:T.n,giver:T.g.t,hook:T.g.x,returnToGiver:!T.noBack,
+  steps:T.st.map(S=>({place:S.t,scene:S.x,options:S.o.map(([l,s])=>({label:l,stat:SN[s]})),win:S.w,fail:S.f})),resolution:T.back}})}}
+function skCells(main){const cells=[];
+ G.cells.forEach((c,i)=>{if(!['dialog','dig','art','danger','event'].includes(c.t))return;const e=encFor(i,true);
+  cells.push({i,type:TY[c.t][0],terrain:TER[c.tr].n,title:e.title,text:e.text,
+   options:e.opts.filter(o=>!o.leave&&!o.retreat&&!o.hint).map(o=>({label:o.l,stat:o.s?SN[o.s]:'без проверки',effectWin:fx(o.win.r),effectFail:o.s?fx(o.fail.r,o.push):'—'}))})});
+ return{expedition:main?{title:main.title,intro:main.intro}:null,party:party(),cells}}
+async function storyReq(part,sk,signal){const r=await fetch('/api/story',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({part,sk}),signal});
+ const j=await r.json().catch(()=>null);if(!r.ok||!j)throw new Error((j&&j.error)||'Летописец не ответил');return j}
+const sstr=(v,m)=>typeof v==='string'?v.slice(0,m):'';
+function cleanStory(s){if(!s||typeof s!=='object')return null;const o={seed:+s.seed,title:sstr(s.title,80),intro:sstr(s.intro,1200),regions:[],quests:[],cells:{}};
+ (Array.isArray(s.regions)?s.regions:[]).slice(0,12).forEach(r=>{if(r&&Number.isInteger(r.id))o.regions.push({id:r.id,name:sstr(r.name,60)})});
+ (Array.isArray(s.quests)?s.quests:[]).slice(0,3).forEach(q=>{if(!q||!Number.isInteger(q.n))return;o.quests.push({n:q.n,name:sstr(q.name,60),giver:sstr(q.giver,80),hook:sstr(q.hook,1200),resolution:sstr(q.resolution,800),
+  steps:(Array.isArray(q.steps)?q.steps:[]).slice(0,3).map(z=>({place:sstr(z&&z.place,70),scene:sstr(z&&z.scene,800),win:sstr(z&&z.win,500),fail:sstr(z&&z.fail,300),options:(z&&Array.isArray(z.options)?z.options:[]).slice(0,4).map(x=>sstr(x,60))}))})});
+ const cs=s.cells&&typeof s.cells==='object'?s.cells:{};Object.keys(cs).slice(0,W*H).forEach(k=>{const c=cs[k],i=+k;if(!c||!Number.isInteger(i)||i<0||i>=W*H)return;
+  o.cells[i]={title:sstr(c.title,70),text:sstr(c.text,800),options:(Array.isArray(c.options)?c.options:[]).slice(0,4).map(x=>({label:sstr(x&&x.label,60),win:sstr(x&&x.win,500),fail:sstr(x&&x.fail,300)}))}});
+ return Number.isFinite(o.seed)?o:null}
+function setStory(s){s=cleanStory(s);if(!s)return;if(online()){if(NET.room){NET.room.story=s;saveSnap();wsSend({t:'story',story:s})}}else if(G&&G.seed===s.seed){G.story=s;commit()}}
+async function runMain(){const ctl=new AbortController(),t0=Date.now();UI.gen={ctl,t0};UI.sheet={kind:'gen'};render();
+ const tick=setInterval(()=>{const el=$('#gent');if(el)el.textContent=Math.round((Date.now()-t0)/1000)+' с'},1000);
+ const to=setTimeout(()=>ctl.abort(),100000);let main=null;
+ try{main=await storyReq('main',skMain(),ctl.signal)}catch(e){if(!UI.gen||!UI.gen.skipped)toast(ctl.signal.aborted?'Летописец задумался слишком надолго, играем с обычными текстами':String(e.message||e))}
+ clearTimeout(to);clearInterval(tick);UI.gen=null;if(UI.sheet&&UI.sheet.kind==='gen')UI.sheet=null;return main}
+function runCells(seed,main){storyReq('cells',skCells(main)).then(r=>{const s=STORY();if(!G||G.seed!==seed||!s)return;const cells={};(r.cells||[]).forEach(c=>{cells[c.i]=c});setStory({...s,cells});if(UI.scr==='game')render()}).catch(e=>console.warn('летописец, встречи:',e))}
+function showIntro(){const s=STORY();if(!s||!s.intro)return;if(LS.get('tk.intro',null)===s.seed)return;LS.set('tk.intro',s.seed);if(!UI.sheet){UI.sheet={kind:'intro'};render()}}
+async function startStory(){if(!NET.storyOn||!G)return;const seed=G.seed,main=await runMain();if(!G||G.seed!==seed)return null;if(!main){render();return null}
+ return{...main,seed,cells:{}}}
 /* ---------- данные от других игроков: только чистые значения ---------- */
 const col=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#9db0ac';
 const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
@@ -491,7 +547,7 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  return g}
 function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.code||'').replace(/\D/g,'').slice(0,4);r.v=int(r.v,0,1e9,0);
  r.players=(Array.isArray(r.players)?r.players:[]).filter(p=>p&&typeof p.pid==='string').map(p=>({pid:p.pid,hero:cleanHero(p.hero)})).filter(p=>p.hero);
- r.G=cleanG(r.G);return r}
+ r.G=cleanG(r.G);r.story=cleanStory(r.story);return r}
 
 /* ---------- ход ---------- */
 function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.phase,G.enc.e.opts.length].join('.'):''}
@@ -510,9 +566,9 @@ function choose(k){
  if(o.hint){e.opts.splice(k,1);if(ok){const w=e.opts.findIndex(x=>x.ans===false);if(w>=0)e.opts.splice(w,1);e.note='Кубик '+roll+': один ответ точно неверный, вы его отбрасываете.'}else e.note='Кубик '+roll+': мысли путаются. Придётся выбирать так.';commit();render();return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  const res=ok?o.win:o.fail,chips=apply(h,res.r);let x=res.x;
- if(ok&&o.accept){const q=G.quests[c.q];q.step=0;q.steps.forEach(n=>G.cells[n].rev=true);log(h.name+' берётся за задание «'+QT[q.tpl].n+'».')}
- else if(ok&&o.complete){const q=G.quests[c.q];q.done=true;c.done=true;log('Задание «'+QT[q.tpl].n+'» выполнено. Печатей: '+G.seals+'.')}
- else if(ok&&o.qstep){const q=G.quests[c.q],T=QT[q.tpl];q.step++;c.done=true;
+ if(ok&&o.accept){const q=G.quests[c.q];q.step=0;q.steps.forEach(n=>G.cells[n].rev=true);log(h.name+' берётся за задание «'+QX(c.q).n+'».')}
+ else if(ok&&o.complete){const q=G.quests[c.q];q.done=true;c.done=true;log('Задание «'+QX(c.q).n+'» выполнено. Печатей: '+G.seals+'.')}
+ else if(ok&&o.qstep){const q=G.quests[c.q],T=QX(c.q);q.step++;c.done=true;
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));x+=' '+T.back;log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else x+=' Возвращайтесь: '+T.g.t+' (буква '+QL[c.q]+').'}
   else x+=' Следующая цель: '+T.st[q.step].t+'.'}
  else if(ok&&o.final)G.over='win';
@@ -577,6 +633,7 @@ function renderHome(){
  <li>Соберите 3 печати и войдите во Врата, пока не кончились дни: 22 дня для отряда, 28 для одиночки. Иначе туман закроет тропы.</li>
  <li>Опасность при неудаче отбрасывает назад, артефакт и задание можно пробовать снова. Без сил герой возвращается в лагерь и теряет 2 золота.</li>
  <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
+ <li>Если на сервере включён летописец, каждую экспедицию Claude пишет заново: название, персонажей, задания и встречи. Перечитать можно в меню, «Летопись и задания».</li>
  <li>Опыт, золото и предметы сохраняются после экспедиции, даже неудачной. Новый уровень даёт очко характеристики.</li></ul></details>
  <p class="note">Мира и Борислав — герои-примеры, их можно удалить. Герои хранятся в этом браузере.</p></div>`;
  if(UI.focusCode){UI.focusCode=0;$('#rcode')?.focus()}}
@@ -676,13 +733,15 @@ function dynSVG(h,mine){
   if(reach.has(i))hl+=`<rect class="rch" x="${X+5}" y="${Y+5}" width="${TT-10}" height="${TT-10}" rx="12" fill="${col(h.color)}" fill-opacity=".16" stroke="${col(h.color)}" stroke-width="3" stroke-dasharray="10 7"/>`;
   const lab=c.rev?TER[c.tr].n+', '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?', исследовано':''):'Туман';
   hit+=`<rect class="hit" x="${X}" y="${Y}" width="${TT}" height="${TT}" fill="transparent" data-a="cell" data-i="${i}" tabindex="0" role="button" aria-label="${esc(lab+(reach.has(i)?'. Можно пойти':''))}"/>`});
+ let labels='';const sty=STORY();if(sty&&sty.regions.length)regionsOf().forEach(r=>{const nm=(sty.regions.find(x=>x.id===r.id)||{}).name;if(!nm||!r.cells.some(i=>G.cells[i].rev))return;let sx=0,sy=0;r.cells.forEach(i=>{const[x,y]=xy(i);sx+=MG+x*TT+TT/2;sy+=MG+y*TT+TT/2});
+  labels+=`<text x="${f1(sx/r.cells.length)}" y="${f1(sy/r.cells.length-44)}" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="21" fill="#f7efd9" stroke="#1a1410" stroke-width="5" paint-order="stroke" stroke-linejoin="round" opacity=".92" pointer-events="none">${esc(nm)}</text>`});
  const by={};G.heroes.forEach(x=>(by[x.pos]=by[x.pos]||[]).push(x));
  const OFF={1:[30],2:[-30,30],3:[-34,0,34],4:[-39,-13,13,39]};
  for(const p in by){const list=by[p],[x,y]=xy(+p),X=MG+x*TT,Y=MG+y*TT;
   list.forEach((x2,k)=>{const tx=X+TT/2+OFF[Math.min(list.length,4)][k%4],ty=Y+TT-9,on=x2===h,drop=last[x2.id]!==undefined&&last[x2.id]!==x2.pos;now[x2.id]=x2.pos;
    tk+=`<g transform="translate(${f1(tx)} ${f1(ty)})"><g class="${drop?'drop':''}"><ellipse rx="17" ry="5" fill="#000" opacity=".45"/>${on?'<ellipse class="ring" rx="23" ry="7.5" fill="none" stroke="#fff" stroke-width="3"/>':''}<use href="#meeple" x="-17" y="-40" width="34" height="38" style="color:${col(x2.color)}"/><text y="-13" text-anchor="middle" font-family="Alegreya Sans,sans-serif" font-weight="700" font-size="13" fill="#10161a">${esc(x2.name[0])}</text></g></g>`})}
  UI.lastPos=now;
- return fog+`<g>${clouds}</g>`+mk+hl+tk+hit}
+ return fog+`<g>${clouds}</g>`+mk+labels+hl+tk+hit}
 function sizeMap(){const vp=$('#vp'),svg=$('#map');if(!vp||!svg)return;const w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;
  let sc;if(UI.zoom==='all')sc=Math.min(w/BW,h/BH);else sc=Math.max(96,Math.min(160,Math.round(Math.min(w,h*1.1)/3.3)))/TT;
  const nw=Math.round(BW*sc),nh=Math.round(BH*sc),ow=+svg.getAttribute('width')||nw,oh=+svg.getAttribute('height')||nh;
@@ -752,8 +811,13 @@ function sheetHTML(S){
    return`<button class="opt" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Сумка</div><h2>${esc(h.name)}</h2><p class="small mut">Бонусы не складываются: к каждой характеристике идёт лучший предмет. Выпить отвар можно в любой момент своего хода.</p>
   <div class="items">${h.inv.map((id,k)=>itemRow(id,k,mine)).join('')||'<p class="mut">Пусто.</p>'}</div><button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
+ if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
+ if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
+ if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
+  <div class="items">${G.quests.map((q,n)=>{const T=QX(n),st=q.done?'выполнено':q.step<0?'не взято, заказчик: '+T.g.t:q.step<q.steps.length?'цель: '+T.st[q.step].t:'вернуться: '+T.g.t;return`<div class="item"><div><b>${QL[n]} · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div>${q.step>=0&&!q.done?`<div class="small" style="margin-top:4px">${esc(T.g.x)}</div>`:''}</div></div>`}).join('')}</div>
+  <button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>
-  <div class="opts">${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
+  <div class="opts"><button class="opt" data-a="journal">Летопись и задания</button>${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
   ${canQuit?`<button class="opt" data-a="quit" style="${S.q?'border-color:#ff6b4a':''}">${S.q?'Точно? Нажмите ещё раз':'Завершить экспедицию досрочно'}<span class="ch">находки сохранятся</span></button>`:''}
   <button class="opt" data-a="close">Вернуться к игре</button></div>`}
  if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h)return'';const LG=localGame(),busy=(LG&&LG.heroes.some(x=>x.id===h.id))||(NET.room&&NET.room.G&&!NET.room.G.fin&&NET.room.G.heroes.some(x=>x.id===h.id&&x.pid===NET.pid));
@@ -771,7 +835,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='enc'?col(G.enc.e.col):'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 function render(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();
@@ -809,6 +873,7 @@ const A={
  rest(){if(!myTurn()||G.enc)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
  retry(){if(myTurn()&&!G.enc)enter(act().pos)},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
+ skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
  zoom(){UI.zoom=UI.zoom==='all'?'near':'all'},cam(){camera(true)},
  hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null},
  bag(){UI.sheet={kind:'bag'}},
@@ -816,22 +881,23 @@ const A={
  menu(){UI.sheet={kind:'menu'}},
  tohome(){UI.sheet=null;if(online())toLocal();UI.scr='home'},
  quit(){if(online()&&!isHost())return;if(!UI.sheet.q){UI.sheet.q=1;return}UI.sheet=null;endGame('quit')},
- close(){UI.sheet=null},
+ close(){if(UI.sheet&&UI.sheet.kind==='gen')return;UI.sheet=null},
  home(){UI.end=null;UI.scr='home';UI.sel=UI.sel.filter(id=>roster.some(h=>h.id===id))}};
 const NORENDER=new Set(['cam','start','cell','opt','next','rest','retry','quit','mkroom','joinroom','ostart','leave','skip']);
 document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
- if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}}return}
+ if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
  if(a==='cell'&&(UI.sheet||!G||(G.enc&&myTurn())))return;
  A[a](t.dataset);
  if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
 document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
  if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 window.addEventListener('resize',fit);
 
 /* ---------- запуск ---------- */
 {const q=new URLSearchParams(location.search).get('room');if(q)UI.codeDraft=q.replace(/\D/g,'').slice(0,4)}
+if(NET_OK)fetch('/api/story/status').then(r=>r.json()).then(j=>{NET.storyOn=!!j.on;NET.storyModel=String(j.model||'')}).catch(()=>{});
 const saved=NET_OK?LS.get('tk.net',null):null;
 if(saved&&saved.code){NET.code=String(saved.code);UI.mode='online';const s=LS.get('tk.snap',null);
  G=s&&s.code===NET.code?cleanG(s.G):null;UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(G&&G.fin)G=null,UI.scr='room';connect()}

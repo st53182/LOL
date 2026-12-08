@@ -7,6 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
+const story = require('./story');
 
 const PORT = process.env.PORT || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -18,6 +19,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
+  if (url.pathname === '/api/story/status') return json(res, 200, { on: story.enabled(), model: story.model() });
+  if (url.pathname === '/api/story' && req.method === 'POST') return storyRoute(req, res);
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
   if (!p || p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
   const file = path.join(PUB, p);
@@ -28,6 +31,22 @@ const server = http.createServer((req, res) => {
     res.end(data);
   });
 });
+
+function json(res, code, obj) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+function storyRoute(req, res) {
+  let size = 0; const chunks = [];
+  req.on('data', c => { size += c.length; if (size > 256 * 1024) { req.destroy(); } else chunks.push(c); });
+  req.on('end', async () => {
+    let body;
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return json(res, 400, { error: 'Неверный запрос.' }); }
+    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+    try { json(res, 200, await story.generate(body && body.part, (body && body.sk) || {}, ip)); }
+    catch (e) { json(res, e.status || 502, { error: e.message || 'Летописец не ответил.' }); }
+  });
+}
 
 const wss = new WebSocketServer({ server, maxPayload: MAX_MSG });
 const rooms = new Map(); // code -> { code, v, host, players:[{pid,hero}], G, clients:Map(pid->ws), touched }
@@ -43,7 +62,7 @@ const okPid = s => typeof s === 'string' && /^[a-z0-9]{6,40}$/i.test(s);
 const okHero = h => h && typeof h === 'object' && typeof h.id === 'string' && typeof h.name === 'string' && h.stats && typeof h.stats === 'object';
 
 function pub(room) {
-  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G };
+  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G, story: room.story || null };
 }
 function online(room) { return [...room.clients.keys()]; }
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -97,7 +116,7 @@ wss.on('connection', ws => {
       let room = rooms.get(code);
       // Сервер перезапускался: восстанавливаем комнату из копии игрока, который в ней был.
       if (!room && m.snap && m.snap.code === code && Array.isArray(m.snap.players) && m.snap.players.some(p => p.pid === m.pid)) {
-        room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, clients: new Map(), touched: Date.now() };
+        room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, story: m.snap.story || null, clients: new Map(), touched: Date.now() };
         rooms.set(code, room);
       }
       if (!room) return err('Комната ' + (code || '') + ' не найдена.');
@@ -131,9 +150,16 @@ wss.on('connection', ws => {
       if (m.v !== room.v) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
       if (!m.G || typeof m.G !== 'object' || !Array.isArray(m.G.cells) || !Array.isArray(m.G.heroes)) return err('Повреждённое состояние.');
       if (m.start && ws.pid !== room.host) return err('Начать может только хозяин комнаты.');
-      room.G = m.G; bump(room);
+      room.G = m.G; if (m.start) room.story = null; bump(room);
       send(ws, { t: 'ack', v: room.v });
       return broadcast(room, ws.pid);
+    }
+
+    if (m.t === 'story') {
+      if (!m.story || typeof m.story !== 'object' || !room.G || m.story.seed !== room.G.seed) return;
+      room.story = m.story; room.touched = Date.now();
+      for (const [pid, w] of room.clients) if (pid !== ws.pid) send(w, { t: 'story', story: room.story });
+      return;
     }
 
     if (m.t === 'leave') {
