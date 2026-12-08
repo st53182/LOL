@@ -112,7 +112,7 @@ function skMain(){return{party:party(),
  quests:G.quests.map((q,n)=>{const T=QT[q.tpl];return{n,template:T.n,giver:T.g.t,hook:T.g.x,returnToGiver:!T.noBack,
   steps:T.st.map(S=>({place:S.t,scene:S.x,options:S.o.map(([l,s])=>({label:l,stat:SN[s]})),win:S.w,fail:S.f})),resolution:T.back}})}}
 function skCells(main){const cells=[];
- G.cells.forEach((c,i)=>{if(!['dialog','dig','art','danger','event'].includes(c.t))return;const e=encFor(i,true);
+ G.cells.forEach((c,i)=>{if(!['dialog','dig','art','danger','event'].includes(c.t)||EP[c.t+'-'+c.k])return;const e=encFor(i,true);
   cells.push({i,type:TY[c.t][0],terrain:TER[c.tr].n,title:e.title,text:e.text,
    options:e.opts.filter(o=>!o.leave&&!o.retreat&&!o.hint&&!o.special).map(o=>({label:o.l,stat:o.s?SN[o.s]:'без проверки',effectWin:fx(o.win.r),effectFail:o.s?fx(o.fail.r,o.push):'—'}))})});
  return{expedition:main?{title:main.title,intro:main.intro}:null,party:party(),cells}}
@@ -146,6 +146,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.inv=Array.isArray(h.inv)?h.inv.filter(i=>typeof i==='string'&&IT[i]).slice(0,60):[];
  if(h.eq&&typeof h.eq==='object'){const e=h.eq;h.eq={};SLOTS.forEach(([k])=>{const id=e[k];h.eq[k]=typeof id==='string'&&IT[id]&&IT[id].sl===k?id:null})}else delete h.eq;normHero(h);
  if('ini' in h)h.ini=int(h.ini,0,9,0);
+ h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
  delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
@@ -155,7 +156,9 @@ function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.
  g.cells.forEach(c=>{if(!TY[c.t])c.t='event';c.tr=int(c.tr,0,TER.length-1,0);c.k=int(c.k,0,99,0)});
  g.turn=int(g.turn,0,g.heroes.length-1,0);g.day=int(g.day,1,999,1);g.seals=int(g.seals,0,9,0);g.maxDay=int(g.maxDay,1,99,maxDay(g.heroes.length));
  g.start=int(g.start,0,W*H-1,0);g.log=Array.isArray(g.log)?g.log.slice(0,30).map(String):[];
- if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
+ g.kw=Array.isArray(g.kw)?g.kw.filter(k=>KW[k]):[];
+ if(g.enc&&g.enc.e&&g.enc.e.ep){g.enc.e=cleanEp(g.enc.e);if(!g.enc.e)g.enc=null}
+ else if(g.enc&&!(g.enc.e&&Array.isArray(g.enc.e.opts)))g.enc=null;if(g.enc){g.enc.e.col=col(g.enc.e.col);g.enc.cell=int(g.enc.cell,0,W*H-1,0)}
  g.fight=cleanFight(g.fight);g.cells.forEach(c=>{if('ehp' in c)c.ehp=int(c.ehp,0,999,0)});
  if(g.fin){g.fin.heroes=(Array.isArray(g.fin.heroes)?g.fin.heroes:[]).map(cleanHero).filter(Boolean);g.fin.day=int(g.fin.day,1,999,1);g.fin.seals=int(g.fin.seals,0,9,0)}
  return g}
@@ -164,8 +167,9 @@ function cleanRoom(r){if(!r||typeof r!=='object')return null;r.code=String(r.cod
  r.G=cleanG(r.G);r.story=cleanStory(r.story);return r}
 
 /* ---------- ход ---------- */
-function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.phase,G.enc.e.opts.length].join('.'):''}
+function encKey(){return G&&G.enc?[G.day,G.turn,G.enc.cell,G.enc.e.ep?G.enc.e.node:G.enc.e.phase,G.enc.e.opts?G.enc.e.opts.length:0].join('.'):''}
 function enter(i){const c=G.cells[i];
+ const ek=!c.done&&epKey(c);if(ek){epStart(i,ek);return}
  if(c.t==='danger'&&!c.done){startFight(i);return}
  if(c.t==='camp'||c.t==='start'||c.t==='gate'||!c.done){G.enc={cell:i,e:{...encFor(i),phase:'pick'}};commit();render();return}
  log(act().name+': здесь уже всё исследовано.');endTurn()}
@@ -210,7 +214,7 @@ function handleFin(){
   if(online()&&fh.pid!==NET.pid)continue;
   const key=G.seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice()});r.runs++;if(F.res==='win')r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR();
  UI.finSeen=G.seed;UI.end=F;UI.scr='end';UI.sheet=null;

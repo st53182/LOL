@@ -12,7 +12,7 @@ const act=()=>G.heroes[G.turn];
 const connected=()=>NET.status==='ok'&&!!NET.room;
 const myTurn=()=>!online()||(connected()&&act().pid===NET.pid);
 const isHost=()=>online()&&NET.room&&NET.room.host===NET.pid;
-const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins});
+const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,kw:(h.kw||[]).slice(),look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins});
 const myHero=()=>roster.find(h=>h.id===UI.myHero)||roster.find(h=>UI.sel.includes(h.id))||roster[0];
 function saveSnap(){if(NET.room)LS.set('tk.snap',NET.room)}
 function commit(start){

@@ -22,7 +22,7 @@ const A={
  invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
   (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
  cell(d){const i=+d.i,h=act();if(myTurn()&&!G.enc&&nbrs(h.pos).includes(i)){moveTo(i);return}const c=G.cells[i];toast(c.rev?TER[c.tr].n+' · '+TY[c.t][0]+(c.done&&!['start','camp','gate'].includes(c.t)?' · исследовано':''):'Туман: подойдите ближе')},
- opt(d){if(myTurn()&&G.enc)choose(+d.k)},
+ opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
  next(){if(!myTurn()||!G.enc)return;const h=act();G.enc=null;checkDown(h);if(G.over==='win'){endGame('win');return}endTurn()},
  more(){if(!myTurn()||!G.enc||G.over==='win')return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
