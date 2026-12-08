@@ -278,7 +278,7 @@ function choose(k){
  let ok=true,roll=null;
  if(o.req&&skillOf(h,o.req[0])<o.req[1])return;
  const spend=o.s&&!o.hint?Math.min(e.spend||0,h.ini||0):0;
- if(o.s){roll=1+Math.floor(Math.random()*6);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}if(!o.hint)rollNote(h,roll,ok,e.title)}
+ let J=null,r1=0;if(o.s){J=o.hint?null:jointRoll(e,h);r1=1+Math.floor(Math.random()*6);roll=J&&J.r2?Math.max(r1,J.r2):r1;ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)+(J?J.b:0)>=o.dc;if(spend){h.ini-=spend;e.spend=0}if(!o.hint)rollNote(h,roll,ok,e.title)}
  if('ans' in o)ok=o.ans;
  if(o.hint&&(e.riddle||e.obs)){e.opts.splice(k,1);e.note=ok?'Кубик '+roll+': '+(e.riddle?riddleHint(S.cell):obsHint()):'Кубик '+roll+': мысли путаются. Придётся думать самому.';commit();render();return}
  if(o.giveup){const r=RID[c.k%RID.length];c.done=true;e.phase='res';e.res={ok:false,roll:null,s:null,x:'Камень гаснет. Ответ был: «'+r.a[0]+'».',chips:[],l:'Сдаться'};log(h.name+' · загадка: сдаётся.');commit();render();return}
@@ -301,7 +301,7 @@ function choose(k){
  if(!ok&&o.push)h.pos=h.prev;
  if(!ok&&o.gtry&&G.gr)G.gr.tries++;
  if(!ok&&o.bossfail){log(h.name+': песня сорвалась, Страж просыпается!');startFight(S.cell,BOSS);G.fight.log.unshift(res.x);return}
- e.phase='res';e.res={ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,sk:o.s?o.sk||null:null,skl:o.s?skillOf(h,o.sk):0,ini:spend,dc:o.dc,x,chips,l:o.l};
+ e.phase='res';e.res={jt:J&&J.n||null,r1,r2:J&&J.r2||0,jb:J?J.b:0,ok,roll,s:o.s,st:o.s?h.stats[o.s]:0,b:o.s?bonus(h,o.s)[0]:0,sk:o.s?o.sk||null:null,skl:o.s?skillOf(h,o.sk):0,ini:spend,dc:o.dc,x,chips,l:o.l};
  log(h.name+' · '+e.title+': '+(o.s?(ok?'успех':'неудача'):o.l.toLowerCase())+'.');
  commit();render()}
 // действие хода сделано: ход заканчивает только сам игрок кнопкой «Закончить ход»

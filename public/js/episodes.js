@@ -246,7 +246,7 @@ function sqJournal(){return SQ.map((q,n)=>{const G0=findCell(c=>c.sq===n&&c.sr==
  const g=G0.c,t=T0&&T0.c,st=g.done?'завершено':t&&t.done?'вернуться к заказчику: '+mapName(G0.map)+', место '+g.n:'цель: '+(T0?mapName(T0.map)+', место '+t.n:'?');
  return`<div class="item"><div><b>Побочное · ${esc(q.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
 const epDef=key=>{if(EP[key])return EP[key];const gm=/^gq-(\d)-(g|t)-(\d+)-(valley|desert|isles)$/.exec(key||'');if(gm)return gqEp(+gm[1],gm[2],+gm[3],gm[4]);const m=/^(dialog|dig|art|event)-(\d+)$/.exec(key||'');return m?autoEp(m[1],+m[2]):null};
-const epKey=c=>{if(c.dil!=null&&EP['dil-'+c.dil])return'dil-'+c.dil;if(c.t==='gate')return gateReady()&&G.plot&&G.plot.act>=3?'gate-fin':null;if(c.relic||c.clue)return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
+const epKey=c=>{if(c.urg!=null&&!c.done&&EP['urg-'+c.urg])return'urg-'+c.urg;if(c.dil!=null&&EP['dil-'+c.dil])return'dil-'+c.dil;if(c.t==='gate')return gateReady()&&G.plot&&G.plot.act>=3?'gate-fin':null;if(c.relic||c.clue)return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null&&SQ[c.sq])return'sq-'+c.sq+'-'+c.sr;if(c.t==='qs'){const q=G.quests[c.q],key='qs-'+q.tpl+'-'+c.s;return q.step===c.s&&EP[key]?key:null}if(c.t==='qg'){const q=G.quests[c.q];return q.step>=q.steps.length&&!q.done&&QBACK[q.tpl]?QBACK[q.tpl]:null}return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 // какой эпизод когда-либо будет на клетке (для каркаса летописца)
 const epKeyAny=c=>{if(c.dil!=null||c.t==='gate')return null;if(c.gq)return'gq-'+c.gq.a+'-'+c.gq.r+'-'+c.gq.n+'-'+c.gq.l;if(c.sq!=null||c.relic||c.clue)return null;if(c.t==='qs'){const key='qs-'+G.quests[c.q].tpl+'-'+c.s;return EP[key]?key:null}if(c.t==='qg')return QBACK[G.quests[c.q].tpl]||null;return AUTO_T.includes(c.t)&&epDef(c.t+'-'+c.k)?c.t+'-'+c.k:null};
 const epStory=i=>{const s=STORY();if(!s)return null;const L=G.cur||'valley';const src=L==='valley'?s.eps:s.lands&&s.lands[L]&&s.lands[L].eps;return src&&src[i]||null};
@@ -279,9 +279,9 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
  let next=o.go,last={l:optLabel(e,k,o)};
- if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const roll=1+Math.floor(Math.random()*6),st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
-  const ok=roll+st+b+skl+2*spend-anx(h)>=o.dc;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
-  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h)};next=ok?o.ok:o.fail;
+ if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const J=jointRoll(e,h),r1=1+Math.floor(Math.random()*6),roll=J&&J.r2?Math.max(r1,J.r2):r1,st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
+  const ok=roll+st+b+skl+2*spend-anx(h)+(J?J.b:0)>=o.dc;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
+  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h),jt:J&&J.n||null,r1,r2:J&&J.r2||0,jb:J?J.b:0};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
  e.last=last;epEnter(h,next);compCheck();
@@ -289,9 +289,9 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide'),vt=n.vote&&voteOn()?votes(e):null,myV=vt&&voteOf(e)?voteOf(e).v[NET.pid]:null;
- const roll=L&&L.s?`<div class="roll"><div class="die" data-k="${G.seed}:${esc(e.ep)}:${esc(e.node)}:${G.day}.${G.turn}:${+L.roll}" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
- const hide=mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>';
- const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>`:'';
+ const roll=L&&L.s?`<div class="roll"><div class="die" data-k="${G.seed}:${esc(e.ep)}:${esc(e.node)}:${G.day}.${G.turn}:${+L.roll}" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''}${jointTxt(L)} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)+(+L.jb||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
+ const hide=(tmrHTML(e))+(mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>');
+ const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>${jointHTML(h)}`:'';
  const btns=opts.map(({o,k,st})=>{let ch='';
   if(o.s)ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc}<br><b>${Math.round(chance(h,o.s,o.dc,o.sk,e.spend||0)*100)}%</b>`;
   if(o.req)ch=st==='lock'?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';
@@ -313,7 +313,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
 function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
 return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),
-  last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok}:null,
+  last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok,jt:L.jt?String(L.jt).slice(0,18):null,r1:int(L.r1,0,6,0),r2:int(L.r2,0,6,0),jb:int(L.jb,0,9,0)}:null,t0:int(e.t0,0,9e15,0),
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
 // ---------- каркас эпизодов для летописца ----------
 const KW_MEAN={zel_ogon:'предупреждение смотрителя маяка: зелёный огонь над водой опасен, к нему нельзя плыть',zv_karta:'звёздные ориентиры экспедиции 1931 года',

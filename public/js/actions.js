@@ -10,6 +10,7 @@ const A={
  start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G)newGame(ids)},
  len(d){if(LENS[d.v]){UI.len=d.v;LS.set('tk.len',d.v)}},
  mail(){UI.sheet={kind:'mail'}},base(){UI.sheet={kind:'base'}},build(d){build(d.k,d.id)},sortie(){sortieStart()},postcard(){postcardShare()},
+ joint(d){const k=encKey();UI.jt=UI.jt&&UI.jt.k===k&&UI.jt.id===d.id?null:{k,id:d.id}},role(){roleAct()},duogo(){duoGo()},duokey(){UI.duoKey=!UI.duoKey},duoleave(){duoLeave()},rescue(d){rescueGo(d.k)},note(){noteSend()},noteok(d){noteSeen(d.id)},
  tal(d){talPick(d.id,d.t)},atlas(){UI.sheet={kind:'atlas'}},boon(d){UI.boon=d.v;LS.set('tk.boon',d.v)},comp0(d){UI.comp0=d.v;LS.set('tk.comp0',d.v)},
  diff(d){if(DIFFS[d.v]){UI.diff=d.v;LS.set('tk.diff',d.v)}},
  bond(d){bondAnswer(d.h,d.k)},cover(d){cover(d.h)},

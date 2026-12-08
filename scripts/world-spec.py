@@ -221,6 +221,11 @@ SCN = {
  'dil-6': 'a lighthouse on a sea cliff at night in thick fog, an old woman keeper with her hand on the unlit lamp, far below a small fishing boat lost among dark reefs, and a huge faint shape beneath the dark water',
  'dil-7': 'a drowned man in a decayed 1930s expedition wool sweater sitting peacefully in shallow turquoise water among rocks, pale and calm, holding a large black pearl in his cupped hands and gazing at it',
  'dil-8': 'an abandoned island radio room: an old valve radio receiver glowing orange, a reel-to-reel tape recorder with turning reels, headphones on the desk, a window onto foggy sea',
+ # решения на время и загадка на двоих
+ 'urg-0': 'a rockslide starting on a steep mountain trail, boulders tumbling down through dust, and below on the path an unaware prospector leading a pack mule, an explorer in khaki sprinting toward him',
+ 'urg-1': 'a towering wall of sand rolling over a desert caravan track, an abandoned water cart, a young girl camel driver pulling at a fallen camel, explorers running toward her',
+ 'urg-2': 'an overturned wooden pearl-diving boat in cold choppy turquoise water between rocky islands, two men clinging to the hull, a hand reaching up from the waves, a coil of rope on the shore',
+ 'duo': 'a waist-high ancient standing stone in fog carved with four abstract glowing spiral and triangle sigils (pure geometric shapes, absolutely no letters, no digits, no writing), beside it an open leather diary with sketches lying on a rock, two explorers kneeling and pointing at the stone',
  # вторая глава сезона
  'dil-9': 'a smooth round shaft opening in a mossy valley floor where fog has retreated, warm air shimmering above it, a consortium drilling crew in khaki overalls with a drilling rig and plain wooden crates beside it, an old prospector sitting alone on a rock holding a field radio',
  'dil-10': 'inside a rough timber trading post at dusk: a neat courier in a grey raincoat holding an official paper over a table, a weary bearded river guide sitting silently in the corner by a kerosene lamp, a small boy peeking through the doorway',
