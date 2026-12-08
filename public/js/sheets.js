@@ -7,6 +7,8 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  <h1>${esc(epi&&epi.title||T[0])}</h1>
  ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
  <p class="small mut">${esc(rw)}</p>
+ ${E.ag&&E.ag.length?`<div class="agend"><h3 class="h3">Тайные цели</h3>${E.ag.map(a=>`<p class="small">${esc(a.name)}: <b>${esc(AG[a.k].n)}</b> — ${esc(AG[a.k].d)} <b class="${a.ok?'okc':'badc'}">${a.ok?'Выполнена: +6 опыта, +3 золота':'Не выполнена'}</b></p>`).join('')}</div>`:''}
+ ${E.season?`<div class="agend"><h3 class="h3">Конец сезона ${E.season.s}</h3><p class="small mut">${E.season.h.map(x=>esc(SEASON_T[x])).join(' → ')}</p><p>${esc(E.season.text)}</p><p class="small mut">Следующая экспедиция откроет новый сезон: мир начнётся заново, герои останутся с вами.</p></div>`:E.cmp?`<p class="small mut">Сезон ${E.cmp.s}: сыграно экспедиций ${E.cmp.n} из ${SEASON_N}. Мир запомнит этот исход: ${esc(CAMP_FX[E.res]||'')}</p>`:''}
  ${E.guest?`<div class="guestfin"><p><b>Прогресс не сохранён.</b> Без аккаунта базовые герои после экспедиции остаются прежними. Создайте аккаунт или войдите прямо сейчас — и опыт, золото и находки этой экспедиции сохранятся.</p>${typeof accountHTML==='function'?accountHTML():''}</div>`:''}
  <div class="sum">${list.map(s=>`<div class="hc" style="--hc:${col(s.color)}">${tok(s)}<div><div class="nm">${esc(s.name)} · уровень ${s.lvl}${online()&&s.pid===NET.pid?'<span class="badge">вы</span>':''}</div>
  <div class="small mut">+${s.gain.xp} опыта · ${s.gain.gold>=0?'+':'−'}${Math.abs(s.gain.gold)} золота</div>
@@ -62,11 +64,11 @@ function sheetHTML(S){
    const dis=!mine||(o.cost&&h.gold<o.cost)||lock;
    return`<button class="opt ${o.special?'spec':''}" data-a="opt" data-k="${k}" ${dis?'disabled':''}><span>${esc(o.l)}${mine&&o.cost&&h.gold<o.cost?' <span class="small mut">(не хватает золота)</span>':''}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('')}</div>${hide}`}
  if(S.kind==='bag'){const h=act(),mine=myTurn();return`<div class="tag">Снаряжение</div><h2>${esc(h.name)}</h2><p class="small mut">${mine?'Нажмите на надетую вещь, чтобы убрать её в рюкзак. Переодеться можно в свой ход, ход на это не тратится.':'Переодеться можно только в свой ход.'} Бонусы надетых вещей складываются, но не больше +3 к характеристике.</p>
-  ${giveHTML(h,S)}${gearHTML(h,mine,mine,mine&&nearMates(h).length>0)}${mine&&!nearMates(h).length&&G.heroes.length>1?'<p class="small mut">Передать вещь можно товарищу на этой или соседней клетке.</p>':''}${deckLine(h)}<div class="ctl2"><button class="btn" data-a="crafts">Ремесло и рецепты</button><button class="btn" data-a="close">Закрыть</button></div>`}
+  ${agHTML(h)}${giveHTML(h,S)}${gearHTML(h,mine,mine,mine&&nearMates(h).length>0)}${mine&&!nearMates(h).length&&G.heroes.length>1?'<p class="small mut">Передать вещь можно товарищу на этой или соседней клетке.</p>':''}${deckLine(h)}<div class="ctl2"><button class="btn" data-a="crafts">Ремесло и рецепты</button><button class="btn" data-a="close">Закрыть</button></div>`}
  if(S.kind==='gen')return`<div class="tag">Летописец</div><h2>Пишется история экспедиции</h2><p>Claude придумывает название, персонажей и три задания для вашего отряда. Обычно это меньше минуты.</p><div class="wait"><span class="spin" aria-hidden="true"></span><div><b id="gent">0 с</b><div class="small mut">Модель: ${esc(NET.storyModel||'')}</div></div></div><button class="btn" data-a="skipgen" style="width:100%">Начать без летописца</button>`;
  if(S.kind==='intro'){const s=STORY();if(!s)return'';return`<div class="tag">Летопись</div><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p><button class="btn pri" data-a="close" style="width:100%;margin-top:8px">В путь</button>`}
  if(S.kind==='journal'){const s=STORY();return`<div class="tag">Летопись и задания</div><h2>${esc(s&&s.title||'Экспедиция')}</h2>${s&&s.intro?`<p class="mut">${esc(s.intro)}</p>`:''}
-  ${plotJournal()}
+  ${plotJournal()}${compJournal()}
   ${(G.kw||[]).length?`<h3 class="h3">Кодовые слова отряда</h3><div class="chips">${G.kw.map(k=>`<span class="chip s">${KW[k]}</span>`).join('')}</div>`:''}
   ${routesHTML()}
   ${sqJournal()+gqJournal()?'<h3 class="h3">Побочные задания и поручения</h3><div class="items">'+sqJournal()+gqJournal()+'</div>':''}

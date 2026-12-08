@@ -140,7 +140,7 @@ const EP={
  'back-3':{start:'a',n:{
   a:{x:'Ила открывает ящик: контрабанда, деньги, печать Врат и папка с грифом Консорциума. «Я у них летала. Видела, что они возят за стену. Этим можно утопить Кросс. Или продать ей обратно — за очень хорошие деньги».',opts:[
    {l:'Уговорить Илу отдать папку старателям',go:'b'},{l:'Продать папку Консорциуму',s:'cha',sk:'pers',dc:7,ok:'c',fail:'d'},{l:'Показать печать таможни',kw:'pechat',go:'e'}]},
-  b:{x:'Ила долго смотрит на папку, потом бросает её вам: «Ваша правда — вы и несите». Папка уходит по факториям. Ила отдаёт печать и немного денег: «Честные люди в тумане. Я этого не забуду».',r:{xp:4,gold:3,seal:1},rep:{set:2,comp:-2},kw:['dolg_ily'],complete:1},
+  b:{x:'Ила долго смотрит на папку, потом бросает её вам: «Ваша правда — вы и несите». Папка уходит по факториям. Ила отдаёт печать и немного денег: «Честные люди в тумане. Я этого не забуду».',r:{xp:4,gold:3,seal:1},rep:{set:2,comp:-2},kw:['dolg_ily'],recruit:'ila',complete:1},
   c:{x:'Кросс платит не торгуясь. Ила получает половину и улетает не прощаясь: вы видели её лицо, когда она пересчитывала деньги. Печать ваша.',r:{xp:4,gold:9,seal:1},rep:{comp:2,set:-1},complete:1},
   d:{x:'«Продать? Меня?» Ила забирает папку и улетает, оставив вам только печать.',r:{xp:3,seal:1},rep:{comp:-1},complete:1},
   e:{x:'Ила хохочет до слёз: «Этот чудак со шлагбаумом? Он мой двоюродный брат!» Она отдаёт печать и добавляет кое-что из личных запасов.',r:{xp:5,seal:1,item:'r'},kw:['dolg_ily'],complete:1}}}};
@@ -185,7 +185,7 @@ Object.assign(EP,{
    {l:'Сказать, что радиста не нашли',kw:'sq0_let',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},{l:'Оставить кассу себе и уйти',kw:'sq0_box',go:'r5'},
    ATK(9,'Напасть на профессора',{gold:4,item:'c'})]},
   r1:{x:'Профессор пересчитывает деньги, отсчитывает вашу долю и вкладывает вам в ладонь редкий прибор из своего ящика. «Консорциум будет доволен», — говорит он и отводит глаза.',r:{gold:6,xp:4,item:'r'},rep:{comp:1,set:-1},done:1},
-  r2:{x:'Профессор долго молчит, потом смеётся сквозь слёзы. «Значит, не всё потеряно». Он раскрывает перед вами свои карты долины. Вечером Феликс возвращается сам и приносит не деньги, а лист из старого дневника, найденный под вышкой.',r:{xp:5,reveal:6},pg:1,rep:{set:1},done:1},
+  r2:{x:'Профессор долго молчит, потом смеётся сквозь слёзы. «Значит, не всё потеряно». Он раскрывает перед вами свои карты долины. Вечером Феликс возвращается сам и приносит не деньги, а лист из старого дневника, найденный под вышкой.',r:{xp:5,reveal:6},pg:1,rep:{set:1},recruit:'felix',done:1},
   r3:{x:'Профессор верит вам, вздыхает и платит за хлопоты.',r:{gold:2,xp:2},done:1},
   r4:{x:'Он видит ложь в ваших глазах. «Вы с ним заодно!» — и хватается за ружьё.',opts:[ATK(9,'Защищаться',{gold:4})]},
   r5:{x:'Вы уходите с ящиком. За спиной — проклятия профессора. Ни Консорциум, ни старатели этих денег уже не увидят.',r:{gold:10,sn:-1},rep:{comp:-1,set:-1},done:1}}},
@@ -212,7 +212,7 @@ Object.assign(EP,{
    {l:'Отдать деньги Бруно',kw:'sq1_paid',go:'r1'},{l:'«Бруно сам с тобой расплатится»',kw:'sq1_bruno',go:'r2'},
    {l:'Разоблачить шулера при всех',kw:'sq1_cheat',s:'cha',sk:'pers',dc:7,ok:'r3',fail:'r4'},ATK(11,'Напасть на шулера',{gold:6})]},
   r1:{x:'Шулер отсчитывает вашу половину и прячет остальное в шляпу. «Если надумаете поохотиться за премию, Консорциум хорошо платит», — подмигивает он.',r:{gold:6,xp:3},rep:{comp:1},done:1},
-  r2:{x:'Из тумана выходит Бруно. Шулер бледнеет, бросает кассу и убегает. Бруно хлопает вас по плечу: «Ты свой». В кассе — список завербованных охотников с отметками о выплатах.',r:{gold:8,xp:3},rep:{set:1,comp:-1},hkw:['drug_boksera'],done:1},
+  r2:{x:'Из тумана выходит Бруно. Шулер бледнеет, бросает кассу и убегает. Бруно хлопает вас по плечу: «Ты свой». В кассе — список завербованных охотников с отметками о выплатах.',r:{gold:8,xp:3},rep:{set:1,comp:-1},hkw:['drug_boksera'],recruit:'bruno',done:1},
   r3:{x:'Путники у костра видят краплёную кость. Шулера гонят прочь, а его выигрыш делят с вами.',r:{gold:5,xp:4},rep:{set:1},done:1},
   r4:{x:'Шулер выхватывает нож: «Ты пожалеешь, что полез».',opts:[ATK(11,'Защищаться',{gold:6})]}}},
  'sq-1-t':{title:'Холм боксёра',start:'a',n:{
@@ -257,14 +257,14 @@ function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epSto
 function epNode(e){return epDef(e.ep).n[e.node]}
 const ownEp=e=>!e.plot&&!/^(dil|gate|act|pl)-/.test(e.ep);
 function epText(e){const n=epNode(e),st=ownEp(e)&&epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(typeof n.x==='function')return n.x();if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
-function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.key&&!hasKey(h))return'hide';if(o.rp&&rep(o.rp[0])<o.rp[1])return'rep';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
+function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.key&&!hasKey(h))return'hide';if(o.wt&&!wtName())return'hide';if(o.rp&&rep(o.rp[0])<o.rp[1])return'rep';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
  if(o.cost&&h.gold<o.cost)return'gold';if(o.ini&&(h.ini||0)<o.ini)return'ini';return'ok'}
 function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.cell],chips=apply(h,n.r);
  for(const k of n.kw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
  for(const k of n.hkw||[]){h.kw=h.kw||[];if(!h.kw.includes(k)){h.kw.push(k);chips.push({t:'В истории героя: '+KW[k],c:'s'})}}
  if(n.done)c.done=true;
  if(n.rep)repAdd(n.rep,chips);if(n.pg)pgAdd(h,chips);if(n.take){const j=h.inv.indexOf(n.take);if(j>=0)h.inv.splice(j,1);else for(const[s,id]of Object.entries(h.eq||{}))if(id===n.take){h.eq[s]=null;break}chips.push({t:'Отдано: '+IT[n.take].n,c:'b'})}
- if(n.fog)fogAdvance();if(n.plup){h.pl=Math.min(3,(h.pl||0)+1)}if(n.end){G.over=n.end;if(n.end==='watch')G.watch=h.id}
+ if(n.fog)fogAdvance();if(n.recruit)compJoin(n.recruit,chips);if(n.plup){h.pl=Math.min(3,(h.pl||0)+1)}if(n.end){G.over=n.end;if(n.end==='watch')G.watch=h.id}
  if(n.qstep){const q=G.quests[c.q],T=QX(c.q);q.step++;c.done=true;
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else chips.push({t:'Возвращайтесь: '+T.g.t,c:'g'})}
   else chips.push({t:'Следующая цель: '+T.st[q.step].t,c:'g'})}
@@ -283,7 +283,7 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
   last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h)};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
- e.last=last;epEnter(h,next);
+ e.last=last;epEnter(h,next);compCheck();
  log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+(last.s?(last.ok?' — успех':' — неудача'):'')+'.');
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
@@ -298,7 +298,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
   if(o.ini)ch=(st==='ini'?'нет инициативы · ':'')+'−'+o.ini+' инициатива';
   if(o.fight!=null)ch='<b>бой</b>';
-  if(o.rp)ch=st==='rep'?'нужно доверие: '+FAC[o.rp[0]].n.replace(/ «.*»/,'')+' '+o.rp[1]:'<b>они поют с вами</b>';if(o.key)ch='<b>Ключ Спящего</b>';
+  if(o.rp)ch=st==='rep'?'нужно доверие: '+FAC[o.rp[0]].n.replace(/ «.*»/,'')+' '+o.rp[1]:'<b>они поют с вами</b>';if(o.key)ch='<b>Ключ Спящего</b>';if(o.wt)ch='<b>'+esc(wtName())+'</b>';
   if(vt)ch=(ch?ch+'<br>':'')+'голосов: '+(vt[k]||0)+(myV===k?' · ваш':'');
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
   if(vt&&!mine)return`<button class="opt ${myV===k?'kwopt':''}" data-a="vote" data-k="${k}"><span>${esc(lbl)}</span><span class="ch">${ch}</span></button>`;

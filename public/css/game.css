@@ -492,3 +492,7 @@ details.pg{margin:4px 0;padding:6px 10px;border-radius:8px;background:var(--pane
 details.pg summary{cursor:pointer;font-weight:600}
 .end .epi{font-size:17px;line-height:1.55;max-width:640px;margin:8px auto}
 .end .epi.small{font-size:15px;opacity:.9;margin:4px auto}
+.agbox{background:#2a2414;border:1px solid #6b5a2a;border-radius:10px;padding:10px 12px;margin:8px 0}
+.agbox p{margin:6px 0}
+.end .agend{max-width:640px;margin:10px auto;text-align:left;background:var(--panel2);border-radius:12px;padding:8px 14px}
+.okc{color:#8fe3a8}.badc{color:#ff9e7a}

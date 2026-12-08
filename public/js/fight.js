@@ -15,7 +15,7 @@ const handSize=h=>3,PLAYS=2;
 const boostCost=c=>Math.max(1,c.c||0);
 function boostD(d){const o={...d};for(const k of ['dmg','block','heal','poison','bleed','regen','thorns'])if(o[k])o[k]=Math.ceil(o[k]*1.5);for(const k of ['weak','vuln','fury'])if(o[k])o[k]+=1;return o}
 function defTarget(f,id){const tl=targetsOf(f,id);if(!tl.length)return null;const c=CARDS[id];if(UI.aim!=null&&tl.includes(UI.aim))return UI.aim;return c.t==='def'?'me':tl[0]}
-function deckOf(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])];for(const id of eqList(h))if(IT[id].card)d.push(IT[id].card);if(h.title&&TITLES[h.title])d.push(TITLES[h.title].card);return d}
+function deckOf(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[]),...(G&&G.heroes&&G.heroes.includes(h)?comps().map(k=>COMP[k].card):[])];for(const id of eqList(h))if(IT[id].card)d.push(IT[id].card);if(h.title&&TITLES[h.title])d.push(TITLES[h.title].card);return d}
 function drawN(f,n){for(let k=0;k<n;k++){if(!f.me.draw.length){if(!f.me.disc.length)break;f.me.draw=shuffle(f.me.disc);f.me.disc=[]}f.me.hand.push(f.me.draw.pop())}}
 function fl(f,t){f.log.unshift(t);f.log.length=Math.min(f.log.length,4)}
 const foeOf=f=>FOES[f.k]||FOES[0];
@@ -29,7 +29,7 @@ const zMax=Z=>Z.t==='skl'?Z.n2:Z.hp;
 // Базовые множители держат бои на пределе: после победы у героя обычно остаётся меньше половины здоровья.
 const DIFF={hp:1.3,hpL:.26,atk:1.28,atkL:.15};
 const partyLvl=()=>G&&G.heroes&&G.heroes.length?G.heroes.reduce((s,h)=>s+(h.lvl||1),0)/G.heroes.length:1;
-function foeScale(){const L=partyLvl();return{h:DIFF.hp+DIFF.hpL*(L-1),a:DIFF.atk+DIFF.atkL*(L-1),n:L>=4?1:0,L:Math.max(1,Math.round(L))}}
+function foeScale(){const L=partyLvl(),x=G&&G.camp&&G.camp.hard?1.15:1;return{h:(DIFF.hp+DIFF.hpL*(L-1))*x,a:(DIFF.atk+DIFF.atkL*(L-1))*x,n:L>=4?1:0,L:Math.max(1,Math.round(L))}}
 const zMaxF=(f,j)=>f.zm&&f.zm[j]||zMax(foeOf(f).z[j]);
 const zOpenT=(f,t)=>f.foe.z.map((z,j)=>!z.done&&foeOf(f).z[j].t===t?j:-1).filter(j=>j>=0);
 const allClosed=f=>f.foe.z.every(z=>z.done);

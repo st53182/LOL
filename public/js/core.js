@@ -29,7 +29,7 @@ function normHero(h){if(!h||typeof h!=='object')return h;if(!Array.isArray(h.inv
  if(fresh){const pack=h.inv.slice().sort((a,b)=>itemScore(b)-itemScore(a));h.inv=[];for(const id of pack){const sl=IT[id].sl;if(sl&&!h.eq[sl])h.eq[sl]=id;else h.inv.push(id)}}
  return h}
 // Навыки и инициатива
-const skillOf=(h,k)=>((h.sk&&h.sk[k])||0)+(k==='lore'?Math.min(2,h.scars||0):0);
+const skillOf=(h,k)=>((h.sk&&h.sk[k])||0)+(k==='lore'?Math.min(2,h.scars||0):0)+(typeof compSk==='function'&&G&&G.heroes&&G.heroes.includes(h)?compSk(k):0);
 const iniMax=h=>Math.min(5,3+Math.floor(((h.lvl||1)-1)/2));
 const skNeed=lv=>3*(lv+1);
 function practice(h,k,out){if(!k||!SKN[k])return;h.skx=h.skx||{};h.sk=h.sk||{};if(skillOf(h,k)>=SK_MAX)return;h.skx[k]=(h.skx[k]||0)+1;

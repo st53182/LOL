@@ -10,7 +10,7 @@ const reachOf=h=>phase()==='move'?G.cells.map((_,i)=>i).filter(i=>i!==h.pos&&dis
 const canStep=()=>myTurn()&&!G.enc&&!G.fight&&!G.tev&&(phase()==='move'||phase()==='extra');
 const tevKey=()=>G&&G.tev?[G.day,G.turn,G.tev.i,G.tev.phase].join('.'):'';
 
-function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev();wakeCheck();plotCheck()}
+function startTurn(){G.ph={s:'event',noX:0};G.tev=rollTev();wakeCheck();compCheck();plotCheck()}
 function rollTev(){let i;do{i=Math.floor(Math.random()*TEV.length)}while(TEV.length>1&&i===G.lastTev);G.lastTev=i;const T=TEV[i];
  let who=G.turn;if(T.who==='mate'){const o=G.heroes.map((x,j)=>j).filter(j=>j!==G.turn);if(o.length)who=o[Math.floor(Math.random()*o.length)]}
  if(T.who==='all')who=-1;
