@@ -29,7 +29,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
-  if (url.pathname === '/api/story/status') { modules.count().then(n => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: n, mver: modules.VER })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
+  if (url.pathname === '/api/story/status') { Promise.all([modules.count(), modules.mode(), accounts.mode()]).then(([n, sm, am]) => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: n, mver: modules.VER, storage: sm, accounts: am })).catch(() => json(res, 200, { on: story.enabled(), model: story.model(), portraits: portrait.enabled(), modules: 0, mver: modules.VER })); return; }
   if (url.pathname === '/api/portrait/gen' && req.method === 'POST') return bodyRoute(req, res, 64 * 1024, (b, ip) => portrait.generate(b || {}, ip));
   if (url.pathname === '/api/portrait' && req.method === 'POST') return bodyRoute(req, res, 300 * 1024, async b => ({ id: portrait.save(b && b.img) }));
   if (url.pathname.startsWith('/api/portrait/') && req.method === 'GET') {

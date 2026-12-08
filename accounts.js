@@ -86,4 +86,5 @@ async function heroesPut(uid, list) {
 async function heroDel(uid, id) { await init(); if (pool) await pool.query('delete from tk_heroes where user_id=$1 and hero_id=$2', [uid, String(id)]); else (mem.heroes.get(uid) || new Map()).delete(String(id)); }
 async function portraitSave(id, buf) { await init(); if (pool) await pool.query('insert into tk_portraits (id, img) values ($1,$2) on conflict (id) do nothing', [id, buf]); else mem.portraits.set(id, buf); }
 async function portraitGet(id) { await init(); if (pool) { const r = await pool.query('select img from tk_portraits where id=$1', [id]); return r.rows[0] ? r.rows[0].img : null; } return mem.portraits.get(id) || null; }
-module.exports = { init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };
+const mode = async () => { await init(); return pool ? 'postgres' : (process.env.DATABASE_URL ? 'memory (Postgres недоступен)' : 'memory'); };
+module.exports = { mode, init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };

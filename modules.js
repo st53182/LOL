@@ -50,4 +50,5 @@ async function add(seed, story) {
   return id;
 }
 async function count() { await init(); if (pool) { const r = await pool.query('select count(*)::int n from tk_modules where ver=$1', [VER]); return r.rows[0].n; } return mem.filter(m => m.ver === VER).length; }
-module.exports = { pick, add, count, VER, init };
+const mode = async () => { await init(); return pool ? 'postgres' : (process.env.DATABASE_URL ? 'file (Postgres недоступен)' : 'file'); };
+module.exports = { pick, add, count, VER, init, mode };
