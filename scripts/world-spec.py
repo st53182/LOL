@@ -146,6 +146,54 @@ for k, d in ARCHS.items():
 
 add('cover', '16:9', 'Cover art for the board game: a small expedition convoy of boxy off-road trucks on a dirt track with a seaplane flying overhead, approaching a towering wall of fog; through a gap in the fog, a vast wild valley with cyclopean ruins and, far away, a colossal sleeping stone figure carved into the mountains. Epic sense of discovery.', 1200)
 
+CARDS = {
+ 'strike': 'an expedition member delivering a hard punch at a lunging fog creature',
+ 'guard': 'an explorer crouching behind a raised wooden supply crate, bracing against a blow',
+ 'smash': 'a powerful overhead machete chop cracking a stone creature',
+ 'roar': 'a bearded hunter roaring a battle cry so loud the mist is blown back',
+ 'hack': 'a lightning-fast machete slash leaving a curved trail of light',
+ 'fury': 'close-up of a hunter with burning determined eyes clenching a fist, adrenaline aura',
+ 'dash': 'a pilot sprinting forward and striking in a blur of motion',
+ 'dodge': 'a pilot rolling aside as a huge claw misses by inches',
+ 'loop': 'a small seaplane looping low and diving at a monster',
+ 'boost': 'a hand pushing a seaplane throttle lever forward, engine roaring with flame',
+ 'weakspot': 'a scientist pointing through a magnifying glass at a glowing crack on a stone creature',
+ 'reckon': 'a scientist scribbling fast calculations in a notebook, glowing diagrams in the air',
+ 'reagent': 'a scientist hurling a glass vial of bubbling green reagent',
+ 'analysis': 'a scientist behind a field table of instruments, data sheets swirling like a shield',
+ 'flash': 'a reporter firing a camera flashbulb that blinds a creature with white light',
+ 'talk': 'a reporter calmly talking with raised open hands to a menacing beast',
+ 'scoop': 'a reporter photographing a monster while newspaper sheets fly like blades',
+ 'inspire': 'a reporter strumming a guitar at a campfire, warm golden light healing a wounded friend',
+ 'parley': 'an explorer offering a small gift to a strange towering creature in a tense negotiation',
+ 'c_compass': 'a hand holding a brass compass whose needle points along a glowing path',
+ 'c_rope': 'a thrown lasso rope snaring the limb of a creature',
+ 'c_fang': 'a glowing fang talisman with a spectral wolf spirit around it',
+ 'c_flute': 'an explorer playing a harmonica, glowing musical notes healing the air',
+ 'c_lantern': 'a kerosene lantern flaring bright into the eyes of a recoiling creature',
+ 'c_boots': 'tall swamp boots leaping quickly across mossy hummocks',
+ 'c_gauntlet': 'a steel ice axe striking hard into a stone creature with sparks',
+ 'c_ring': 'a silver locket opening with a soft lucky glow',
+ 'c_helmet': 'an explorer ducking under a blow, sparks glancing off a pith helmet',
+ 'c_goggles': 'aviator goggles reflecting a glowing weak spot of a monster',
+ 'c_jacket': 'a thick field jacket absorbing a heavy blow',
+ 'c_flightjacket': 'a grinning pilot in a sheepskin flight jacket standing brave in the wind',
+ 'c_mirror': 'a shard of black glass reflecting a strike back at a creature',
+ 'c_windblade': 'a dark sky-metal machete spinning in a whirlwind of leaves',
+ 'c_owlcloak': 'a figure dissolving into a cloak of grey mist',
+ 'c_crown': 'a stone circlet glowing with spirals as a creature freezes mid-step',
+ 'c_heart': 'a glowing heart-shaped stone releasing a pulsing shockwave',
+ 'c_feather': 'a falling star streaking down onto a monster',
+ 'c_north': 'a compass needle pointing straight up releasing a burst of golden energy',
+ 'c_selfmap': 'a glowing map drawing itself and showing a safe path',
+ 'ally_blade': 'a hunter companion stepping in front with a raised machete',
+ 'ally_ranger': 'a pilot companion distracting a monster with a red signal flare',
+ 'ally_seer': 'a scientist companion shouting a hint and pointing at a weak spot',
+ 'ally_bard': 'a reporter companion cheering, warm light around the team',
+}
+for k, d in CARDS.items():
+    add(f'card-{k}', '4:3', f'Illustration for a combat card: {d}. Dynamic action, dramatic composition, readable at small size.', 360, creature=True)
+
 spec = {'set': 'world', 'model': 'google/gemini-3.1-flash-image', 'width': 720, 'jobs': jobs}
 pathlib.Path('art/world.json').write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding='utf-8')
 print(len(jobs), 'jobs')

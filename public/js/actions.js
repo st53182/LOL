@@ -29,7 +29,7 @@ const A={
  skup(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h||heroBusy(h)||!(h.spts>0)||!SKN[d.s]||skillOf(h,d.s)>=SK_MAX)return;h.sk[d.s]=skillOf(h,d.s)+1;h.spts--;saveR();syncPick(h)},
  rest(){if(!myTurn()||G.enc||G.fight)return;const h=act(),b=h.hp;h.hp=Math.min(hpMax(h),h.hp+2);h.ini=Math.min(iniMax(h),(h.ini||0)+1);log(h.name+' отдыхает'+(h.hp>b?' (+'+(h.hp-b)+' здоровья).':'.'));endTurn()},
  retry(){if(myTurn()&&!G.enc&&!G.fight)enter(act().pos)},
- play(d){if(myTurn())playCard(+d.k)},endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
+ play(d,t){if(!myTurn())return;if(t){const r=t.getBoundingClientRect();UI.fly={x:r.left,y:r.top,w:r.width,h:r.height,html:t.innerHTML}}playCard(+d.k)},endround(){if(myTurn())endRound()},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},
@@ -51,7 +51,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');
  if(!t){if(ev.target.id==='sheet'){const S=curSheet();if(UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}else if(S&&S.kind==='enc'&&!myTurn()){UI.hideEnc=encKey();render()}else if(S&&S.kind==='fight'&&!myTurn()){UI.hideFight=fightKey();render()}}return}
  const a=t.dataset.a;if(!A[a])return;
  if(a==='cell'&&(UI.sheet||!G||((G.enc||G.fight)&&myTurn())))return;
- A[a](t.dataset);
+ A[a](t.dataset,t);
  if(!NORENDER.has(a)||(a==='quit'&&UI.sheet)||(a==='leave'&&UI.lv))render()});
 document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)UI.sheet.dr.name=ev.target.value;
  if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});

@@ -79,13 +79,13 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){el.className='';el.innerHTML='';return}
- const tg=S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
+ const tg=S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'?'var(--gold)':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${sheetHTML(S)}</div>`}
 function render(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();
  else if(UI.scr==='room'&&online())renderRoom();
  else{UI.scr='home';if(online()){UI.mode='local';G=fixG(LS.get(KG,null))}renderHome()}
- renderSheet()}
+ renderSheet();if(G&&G.fight&&UI.scr==='game')requestAnimationFrame(runFx)}
 function toLocal(){UI.mode='local';G=fixG(LS.get(KG,null));UI.sheet=null;UI.hideEnc=null}
 function toRoomMode(){UI.mode='online';G=NET.room&&NET.room.code===NET.code?NET.room.G:null;UI.sheet=null;UI.hideEnc=null}
 
