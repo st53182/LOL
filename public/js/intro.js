@@ -37,7 +37,7 @@ function introGo(i){const tok=++IN.tok;clearTimeout(IN.timer);if(typeof ttsStop=
  v.play().then(()=>layer.classList.add('vid')).catch(()=>{v.muted=true;v.play().then(()=>layer.classList.add('vid')).catch(fallback)});
  // субтитры и голос
  const cap=el.querySelector('.incap');cap.textContent=S.t;cap.classList.remove('show');void cap.offsetWidth;cap.classList.add('show');
- if(NET.tts&&typeof neural==='function'){const t0=Date.now();neural(S.say||S.t,'m');const w=setInterval(()=>{if(tok!==IN.tok){clearInterval(w);return}if(!VO.on&&Date.now()-t0>800){clearInterval(w);IN.sDone=true;introNext(tok)}},250)}
+ if(NET.tts&&typeof neural==='function'){const t0=Date.now();neural(S.say||S.t,'old');const w=setInterval(()=>{if(tok!==IN.tok){clearInterval(w);return}if(!VO.on&&Date.now()-t0>800){clearInterval(w);IN.sDone=true;introNext(tok)}},250)}
  else setTimeout(()=>{if(tok===IN.tok){IN.sDone=true;introNext(tok)}},Math.max(4000,S.t.length*70))}
 // музыка молчит, пока идёт заставка
 {const base=musSync;musSync=function(){if(UI.intro){MUS.a.forEach(a=>{if(a&&!a.paused)a.pause()});MUS.cur=null;return}base()}}

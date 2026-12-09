@@ -9,7 +9,7 @@ function sheetText(){const el=$('#sheet');if(!el)return'';const parts=[];
  el.querySelectorAll('h2, p:not(.small), .diary').forEach(n=>{if(n.closest('.rdbar,.tip,.roll'))return;const t=n.innerText.trim();if(t)parts.push(t)});return parts.join('. ').replace(/\.\.+/g,'.')}
 // Нейросетевой голос с сервера (если включён), иначе — голос телефона.
 // Текст режется на куски до ~400 знаков: пока звучит один, следующий уже готовится.
-const VO={on:false,load:false,tok:0,a:null,v:LS.get('tk.voice','m')};
+const VO={on:false,load:false,tok:0,a:null,v:LS.get('tk.voice2','old')};
 const SILENT='data:audio/mpeg;base64,//NAxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80LEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zQsQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NCxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 function ruVoiceBest(){const v=speechSynthesis.getVoices().filter(x=>/^ru/i.test(x.lang));return v.find(x=>/Natural|Online|Neural/i.test(x.name))||v.find(x=>/Google/i.test(x.name))||ruVoice()}
 function ttsChunks(t){const out=[];let cur='';for(const s of t.match(/[^.!?…]+[.!?…»"]*\s*/g)||[t]){if(cur&&(cur+s).length>400){out.push(cur.trim());cur=''}cur+=s}if(cur.trim())out.push(cur.trim());return out.flatMap(c=>c.length>650?c.match(/.{1,600}(\s|$)/g):[c])}
@@ -30,7 +30,8 @@ function neural(t){const tok=++VO.tok,parts=ttsChunks(t);
   a.onended=()=>play(k+1);a.onerror=()=>play(k+1);a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render();toast('Нажмите «Прочитать вслух» ещё раз')}})};
  play(0)}
 function ttsStop(){VO.tok++;if(VO.a){VO.a.onended=null;VO.a.pause()}VO.on=false;VO.load=false;if(TTS_OK&&ttsOn){speechSynthesis.cancel()}ttsOn=false}
-function voiceToggle(){VO.v=VO.v==='m'?'f':'m';LS.set('tk.voice',VO.v);toast('Голос чтения: '+(VO.v==='m'?'мужской':'женский'))}
+const VOICE_N={old:'старик-рассказчик',m:'мужской',f:'женский'};
+function voiceToggle(){VO.v=VO.v==='old'?'m':VO.v==='m'?'f':'old';LS.set('tk.voice2',VO.v);toast('Голос чтения: '+VOICE_N[VO.v])}
 const rdBtn=()=>TTS_OK||NET.tts?`<div class="rdbar"><button class="btn sm rd" data-a="speak" aria-label="${ttsBusy()?'Остановить чтение':'Прочитать вслух'}">${VO.load?'… Голос готовится':ttsBusy()?'■ Стоп':'▶ Прочитать вслух'}</button></div>`:'';
 if(TTS_OK)speechSynthesis.getVoices();
 

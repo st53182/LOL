@@ -3,7 +3,7 @@
 
 /* ---------- голоса: рассказчик и реплики ---------- */
 // Текст в «кавычках» читает второй голос, остальное — рассказчик. У собеседников в разговоре свои голоса.
-function voiceParts(t,vv){if(vv)return ttsChunks(t).map(x=>({t:x,v:vv}));const narr=VO.v,q=VO.v==='m'?'qf':'q',segs=[];
+function voiceParts(t,vv){if(vv)return ttsChunks(t).map(x=>({t:x,v:vv}));const narr=VO.v,q=VO.v==='f'?'q':'qf',segs=[];
  String(t).replace(/«[^»]*»|[^«]+/g,m=>{segs.push({t:m,v:m[0]==='«'?q:narr});return m});const out=[];
  for(const s of segs)for(const c of ttsChunks(s.t.trim())){if(!c||!/[А-Яа-яЁёA-Za-z0-9]/.test(c))continue;const L=out[out.length-1];if(L&&L.v===s.v&&(L.t+' '+c).length<=400)L.t+=' '+c;else out.push({t:c,v:s.v})}return out}
 ttsId=async function(text,v){const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:v||VO.v})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||'голос не ответил');return j.id};
