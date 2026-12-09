@@ -25,7 +25,7 @@ function neural(t){const tok=++VO.tok,parts=ttsChunks(t);
  const a=VO.a||(VO.a=new Audio());a.src=SILENT;a.play().catch(()=>{});VO.on=true;VO.load=true;render();
  const ids=parts.map(()=>null),get=k=>ids[k]||(ids[k]=ttsId(parts[k]));
  const play=async k=>{if(tok!==VO.tok)return;if(k>=parts.length){VO.on=false;render();return}
-  let id;try{id=await get(k)}catch(e){if(tok!==VO.tok)return;VO.on=false;VO.load=false;if(k===0){toast('Нейросетевой голос недоступен ('+e.message+'), читаю голосом телефона');browserSpeak(parts.join(' '))}else{toast('Голос прервался: '+e.message);render()}return}
+  let id;try{id=await get(k)}catch(e){if(tok!==VO.tok)return;VO.on=false;VO.load=false;if(k===0){toast('Голос рассказчика сейчас недоступен, читаю голосом телефона');browserSpeak(parts.join(' '))}else{toast('Голос прервался: '+e.message);render()}return}
   if(tok!==VO.tok)return;if(k+1<parts.length)get(k+1).catch(()=>{});
   a.onended=()=>play(k+1);a.onerror=()=>play(k+1);a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render();toast('Нажмите «Прочитать вслух» ещё раз')}})};
  play(0)}

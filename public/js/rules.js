@@ -201,7 +201,7 @@ function setStory(s){s=cleanStory(s);if(!s)return;if(online()){if(NET.room){NET.
 async function runMain(){const ctl=new AbortController(),t0=Date.now();UI.gen={ctl,t0};UI.sheet={kind:'gen'};render();
  const tick=setInterval(()=>{const el=$('#gent');if(el)el.textContent=Math.round((Date.now()-t0)/1000)+' с'},1000);
  const to=setTimeout(()=>ctl.abort(),100000);let main=null;
- try{main=await storyReq('main',skMain(),ctl.signal)}catch(e){if(!UI.gen||!UI.gen.skipped)toast(ctl.signal.aborted?'Летописец задумался слишком надолго, играем с обычными текстами':String(e.message||e))}
+ try{main=await storyReq('main',skMain(),ctl.signal)}catch(e){console.warn('летописец:',e)}
  clearTimeout(to);clearInterval(tick);UI.gen=null;if(UI.sheet&&UI.sheet.kind==='gen')UI.sheet=null;return main}
 function runCells(seed,main){storyReq('cells',skCells(main)).then(r=>{const s=STORY();if(!G||G.seed!==seed||!s)return;const cells={};(r.cells||[]).forEach(c=>{cells[c.i]=c});setStory({...s,cells});if(UI.scr==='game')render()}).catch(e=>console.warn('летописец, встречи:',e))}
 function showIntro(){const s=STORY();if(!s||!s.intro)return;if(LS.get('tk.intro',null)===s.seed)return;LS.set('tk.intro',s.seed);if(!UI.sheet){UI.sheet={kind:'intro'};render()}}

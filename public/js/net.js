@@ -51,7 +51,7 @@ function onMsg(m){
   G=NET.room.G;
   if(m.conflict)toast('Ход другого игрока пришёл раньше. Карта обновлена.');
   if(G&&G.fin){if(UI.finSeen!==G.seed){handleFin();return}}
-  else if(G&&!hadGame&&(UI.scr==='room'||UI.scr==='end')){UI.scr='game';UI.end=null;UI.sheet=null;toast('Хозяин начал новую экспедицию')}
+  else if(G&&!hadGame&&(UI.scr==='room'||UI.scr==='end')){UI.scr='game';UI.end=null;UI.sheet=null;if(typeof introOpen==='function')introOpen(1);else toast('Хозяин начал новую экспедицию')}
   if(G&&!G.fin&&act().pid===NET.pid&&!wasMine&&UI.scr==='game'){toast('Ваш ход!');turnSignal()}
   if(!G&&UI.scr==='game')UI.scr='room';
   render();if(G&&!G.fin&&UI.scr==='game')showIntro();return}
