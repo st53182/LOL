@@ -193,7 +193,7 @@ function ansOk(input,list){const v=normA(input);if(!v)return false;const flat=v.
 function riddleHint(i){const r=RID[G.cells[i].k%RID.length],a=r.a[0].replace(/[«»]/g,'');return'в ответе '+a.replace(/\s/g,'').length+' знак'+(a.length<5?'а':'ов')+', и он начинается на «'+a[0].toUpperCase()+'».'}
 function riddleAnswer(txt){const S=G.enc,e=S&&S.e,h=act(),c=S&&G.cells[S.cell];if(!e||!e.riddle||e.phase!=='pick'||!normA(txt))return;const r=RID[c.k%RID.length];
  if(ansOk(txt,[...(r.ok||[]),r.a[0]])){const chips=apply(h,{xp:3,item:Math.random()<.3?'r':'c'});practice(h,'lore',chips);c.done=true;e.phase='res';
-  e.res={ok:true,roll:null,s:null,x:'Верно! Камень вздыхает, и в стене открывается тайник.',chips,l:'Ваш ответ: «'+String(txt).slice(0,30)+'»'};log(h.name+' разгадывает загадку.')}
+  if(typeof ftAdd==='function')ftAdd(-1,'загадка разгадана');e.res={ok:true,roll:null,s:null,x:'Верно! Камень вздыхает, и в стене открывается тайник.',chips,l:'Ваш ответ: «'+String(txt).slice(0,30)+'»'};log(h.name+' разгадывает загадку.')}
  else{e.tries=(e.tries||0)+1;const ch=apply(h,{hp:-1});if(e.tries>=3){e.phase='res';e.res={ok:false,roll:null,s:null,x:'Камень замолкает. Возвращайтесь позже — может, ответ придёт в пути.',chips:ch,l:'Три ошибки'}}
   else e.note='«'+String(txt).slice(0,30)+'» — неверно. Камень осыпает вас крошкой (−1 здоровье). Осталось попыток: '+(3-e.tries)+'.';checkDown(h)}
  commit();render()}

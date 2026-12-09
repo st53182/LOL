@@ -62,7 +62,7 @@ function duoHTML(){const D=G.duo,h=act(),mine=myTurn(),stone=`<div class="duo">$
 function duoGo(){const D=G.duo,h=act();if(!D||!myTurn())return;const v=((document.getElementById('duoin')||{}).value||'').replace(/\D/g,'');if(v.length!==4){toast('Нужно 4 цифры');return}
  const ok=v===D.s.map(j=>D.k[j]).join(''),c=G.cells[D.cell];
  if(ok){const ch=apply(h,{xp:4,gold:3});G.heroes.forEach(x=>{if(x!==h)gainXP(x,2,[])});trustAdd(1,'разгадали вместе');mom(h.name+' и товарищи вместе открывают камень со знаками.');
-  if(Math.random()<.5)pgAdd(h,ch);c.done=true;G.duo=null;toast('Камень открылся: '+ch.map(x=>x.t).join(', '));log('Камень со знаками открыт вместе.');actDone();return}
+  if(Math.random()<.5)pgAdd(h,ch);if(typeof ftAdd==='function')ftAdd(-1,'камень открыт вместе');c.done=true;G.duo=null;toast('Камень открылся: '+ch.map(x=>x.t).join(', '));log('Камень со знаками открыт вместе.');actDone();return}
  D.tries++;const o=[];snAdd(h,-1,o);toast('Камень молчит. '+(o[0]?o[0].t:''));if(D.tries>=3){c.done=true;G.duo=null;log('Знаки гаснут: камень больше не откроется.');actDone();return}commit();render()}
 function duoLeave(){if(!myTurn())return;G.duo=null;G.ph.s='act';commit();render()}
 {const base=enter;enter=function(i){const c=G.cells[i];if(c&&c.duo&&!c.done&&G.heroes.length>1){duoStart(i);return}base(i)}}

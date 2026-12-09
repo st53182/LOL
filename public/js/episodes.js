@@ -367,6 +367,6 @@ function digStep(e,h,o){e.pot=Array.isArray(e.pot)?e.pot:[];
  if(o.stop){const chips=[];e.pot.forEach(x=>chips.push(...apply(h,x)));const n=e.pot.length;e.pot=[];e.last={l:o.l};epEnter(h,'ds');e.chips=[...(e.chips||[]),...chips];
   log(h.name+' выбирается из раскопа'+(n?' с находками ('+n+' сл.)':'')+'.');commit();render();return}
  const risk=digRisk(e);e.last={l:o.l};
- if(Math.random()<risk){const lost=digPotTxt(e);e.pot=[];e.dp=0;epEnter(h,'dx');if(lost)e.chips=[{t:'Потеряно: '+lost,c:'b'},...(e.chips||[])];log(h.name+': своды раскопа обрушились'+(lost?', мешок остался внизу':'')+'.');checkDown(h)}
+ if(Math.random()<risk){const lost=digPotTxt(e);e.pot=[];e.dp=0;epEnter(h,'dx');if(lost)e.chips=[{t:'Потеряно: '+lost,c:'b'},...(e.chips||[])];log(h.name+': своды раскопа обрушились'+(lost?', мешок остался внизу':'')+'.');if(typeof ftAdd==='function')ftAdd(1,'обвал в раскопе');checkDown(h)}
  else{const L=DIG_L[Math.min(e.dp||0,DIG_L.length-1)];e.pot.push({...L});e.dp=(e.dp||0)+1;epEnter(h,'dd');e.chips=[{t:'Слой '+e.dp+': '+digPotTxt({pot:[L]}),c:'g'},{t:'В мешке: '+digPotTxt(e),c:'s'}];log(h.name+' спускается на слой '+e.dp+'.')}
  commit();render()}

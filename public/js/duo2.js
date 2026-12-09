@@ -54,6 +54,6 @@ function duoMove(v){const D=G.duo;if(!D||!myTurn())return;UI.duoIn=UI.duoIn||[];
  const ok=D.t==='path'?inp.join('')===D.m:inp.length===3&&inp.every((s,i)=>s===D.sol[i]),c=G.cells[D.cell];UI.duoIn=[];
  if(ok){const ch=apply(h,{xp:4,gold:D.t==='safe'?5:3,...(D.t==='path'?{reveal:4}:{})});G.heroes.forEach(x=>{if(x!==h)gainXP(x,2,[])});trustAdd(1,'разгадали вместе');
   mom(h.name+' и товарищи вместе '+(D.t==='path'?'проходят трясину по тропе старого проводника.':'открывают сейф Консорциума.'));
-  if(D.t==='safe'&&Math.random()<.6)ch.push(...apply(h,{item:'c'}));c.done=true;G.duo=null;toast((D.t==='path'?'Вы на том берегу: ':'Сейф открыт: ')+ch.map(x=>x.t).join(', '));log(D.t==='path'?'Трясина пройдена вместе.':'Сейф Консорциума открыт вместе.');actDone();return}
+  if(D.t==='safe'&&Math.random()<.6)ch.push(...apply(h,{item:'c'}));if(typeof ftAdd==='function')ftAdd(-1,'головоломка решена вместе');c.done=true;G.duo=null;toast((D.t==='path'?'Вы на том берегу: ':'Сейф открыт: ')+ch.map(x=>x.t).join(', '));log(D.t==='path'?'Трясина пройдена вместе.':'Сейф Консорциума открыт вместе.');actDone();return}
  D.tries++;const o=[];if(D.t==='path'){h.hp=Math.max(1,h.hp-1);toast('Трясина тянет вниз: −1 здоровья')}else{snAdd(h,-1,o);toast('Сейф щёлкает и не открывается. '+(o[0]?o[0].t:''))}
  if(D.tries>=3){c.done=true;G.duo=null;log(D.t==='path'?'Трясина поднялась: тропы больше не видно.':'Сейф заблокировался намертво.');actDone();return}commit();render()}}

@@ -8,7 +8,7 @@ const dcAdj=e=>(G?Math.floor((partyLvl()-1)/2):0)+(e&&e.hard?1:0);
 {const base=epStart;epStart=function(...a){base(...a);const e=G&&G.enc&&G.enc.e;
  if(e&&!e.plot&&!/^(dil|pl|gate|act|mid|end|urg)/.test(e.ep||'')&&Math.random()<.2)e.hard=1}}
 {const base=startFight;startFight=function(i,k){const resumed=!!(G.cells[i]&&G.cells[i].ez);base(i,k);const f=G.fight;
- if(!f||f.cell!==i||resumed)return;const F=foeOf(f);if(F.boss||F.qb||Math.random()>=.2)return;
+ if(!f||f.cell!==i||resumed)return;const F=foeOf(f);if(F.boss||F.qb||Math.random()>=(typeof ftOf==='function'&&ftOf()>=7?.35:.2))return;
  f.el=1;f.zm=f.zm.map((v,j)=>F.z[j].t==='skl'?v:Math.round(v*1.2));f.foe.z.forEach((z,j)=>{if(!z.done&&F.z[j].t!=='skl')z.v=Math.round(z.v*1.2)});
  f.am=+(f.am*1.15).toFixed(2);fl(f,'Матёрый противник: крепче и бьёт сильнее обычного.')}}
 

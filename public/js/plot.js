@@ -47,7 +47,8 @@ const ACTN=['Пролог','Акт I · Зов','Акт II · Лица в тум
 
 /* ---------- наступление тумана ---------- */
 // Каждые 4 дня (после ориентира в днях — каждые 2) туман отвоёвывает открытые места, будит опасность и давит на рассудок.
-const fogDue=()=>{const n=(G.camp&&G.camp.fogN||4)+(typeof DIFFS!=='undefined'?DIFFS[diffOf()].fog:0)+(G&&G.yr==='calm'?2:0);return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
+// густой туман (шкала тумана, memory.js) наступает раньше: с 4 — на день, с 7 — на два
+const fogDue=()=>{const L=typeof ftOf==='function'?ftOf():0,n=Math.max(2,(G.camp&&G.camp.fogN||4)+(typeof DIFFS!=='undefined'?DIFFS[diffOf()].fog:0)+(G&&G.yr==='calm'?2:0)-(L>=7?2:L>=4?1:0));return G.day>=n&&(G.day>G.maxDay?G.day%2===0:G.day%n===0)};
 function fogAdvance(){const n=fogBack(3),dk=G.cells.filter(c=>c.t==='danger').map(c=>c.k);
  const cand=G.cells.map((c,i)=>c.t==='none'&&!c.wk&&c.dil==null&&!c.rev&&!G.heroes.some(h=>here(h)&&dist(h.pos,i)<=1)?i:-1).filter(i=>i>=0);
  let woke=0;if(dk.length&&cand.length){const i=cand[Math.floor(Math.random()*cand.length)];Object.assign(G.cells[i],{t:'danger',k:dk[Math.floor(Math.random()*dk.length)],done:false});woke=1}

@@ -13,6 +13,8 @@ const modules = require('./modules');
 const accounts = require('./accounts');
 const chron = require('./chron');
 const stats = require('./stats');
+const weekly = require('./weekly');
+const weekIp = new Map();
 const roomdb = require('./roomdb');
 const tts = require('./tts');
 const push = require('./push');
@@ -72,6 +74,9 @@ const server = http.createServer((req, res) => {
   }
   // обезличенная статистика партий
   if (url.pathname === '/api/stats' && req.method === 'POST') return bodyRoute(req, res, 8 * 1024, (b, ip) => { limitIp(statIp, ip, 20, 3600e3); return stats.add(b); });
+  // испытание недели: зерно карты недели и таблица; результат — исход, дни, печати (очки считает сервер)
+  if (url.pathname === '/api/weekly' && req.method === 'GET') { weekly.current().then(d => json(res, 200, d)).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
+  if (url.pathname === '/api/weekly' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(weekIp, ip, 12, 3600e3); return weekly.submit(b); });
   if (url.pathname === '/api/stats' && req.method === 'GET') { stats.summary().then(d => json(res, 200, d)).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
   // аккаунты и герои
   if (url.pathname === '/api/auth/register' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 20, 3600e3); return accounts.register(b && b.login, b && b.password); });
