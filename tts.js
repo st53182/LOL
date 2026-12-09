@@ -79,16 +79,21 @@ async function synth(text, voice, style) {
     return pcm;
   } finally { clearTimeout(timer); }
 }
-// ElevenLabs — живые голоса. Ключ ELEVEN_API_KEY, модель ELEVEN_MODEL, голоса ELEVEN_VOICES —
-// JSON «роль → voice_id» (old, m, f, q, qf, kross, felix, bruno, ila, jonas, faceless). Роль без голоса читает OpenRouter.
+// ElevenLabs — живые голоса. Ключ ELEVEN_API_KEY, модель ELEVEN_MODEL. Голоса ролей выбраны на слух из библиотеки
+// ElevenLabs (id не секрет); ELEVEN_VOICES — JSON «роль → voice_id» — может их переопределить. Роль без голоса читает OpenRouter.
 // Месячный лимит знаков ELEVEN_MONTH_CHARS считается в базе (переживает перезапуски); сверх него и при сбое —
 // запасной голос OpenRouter (TTS_FALLBACK=none — без запасного: тогда телефон читает своим голосом).
 const EL_KEY = process.env.ELEVEN_API_KEY || '';
 const EL_MODEL = process.env.ELEVEN_MODEL || 'eleven_v3';
-let EL_VOICES = {}; try { EL_VOICES = JSON.parse(process.env.ELEVEN_VOICES || '{}') || {}; } catch (e) { console.warn('голос: ELEVEN_VOICES — не JSON'); }
-const EL_MONTH = +process.env.ELEVEN_MONTH_CHARS || 28000;
+const EL_V = { alexei: 'AcvYIdxAokX5Ipfbi2t0', doc: 'fng3xojnahJ5tKVqrRQJ', nester: 'pM78bgjPVk0JXtaEnFoj', leonid: 'bg9LrEYQkRYwqkxA8VOy', tatyana: 'nkvv6waLzFah2jTNUZGT', arina: 'ELWVgJ5Mo9lF5Tha9ahW', elen: 'TPIitICAZ8CqlGZ81AKm', alisa: 't6lBrEl93uCiLR1Lgm8v' };
+// рассказчики: старик Alexei, мужской — Doc, женский — Tatyana; реплики в «кавычках» — Arina (у мужских рассказчиков) и Nester (у женского).
+// Один голос может звучать у нескольких ролей: Doc — и рассказчик, и Безликий (другая манера), Leonid — Феликс и Йонас.
+let EL_VOICES = { old: EL_V.alexei, m: EL_V.doc, f: EL_V.tatyana, qf: EL_V.arina, q: EL_V.nester, kross: EL_V.elen, ila: EL_V.alisa, felix: EL_V.leonid, jonas: EL_V.leonid, bruno: EL_V.nester, faceless: EL_V.doc };
+try { Object.assign(EL_VOICES, JSON.parse(process.env.ELEVEN_VOICES || '{}') || {}); } catch (e) { console.warn('голос: ELEVEN_VOICES — не JSON'); }
+const EL_MONTH = +process.env.ELEVEN_MONTH_CHARS || 38000; // Starter: 40 000 знаков в месяц, запас — на пробы
 const FALLBACK = process.env.TTS_FALLBACK !== 'none' && (!!OR_KEY || MOCK);
-const EL_SET = { old: { stability: 0.5, similarity_boost: 0.75, style: 0.15, speed: 0.92 }, faceless: { stability: 0.35, similarity_boost: 0.75, style: 0.3, speed: 0.9 } };
+// манера роли сверх голоса: один голос у двух ролей звучит по-разному
+const EL_SET = { old: { style: 0.15, speed: 0.92 }, m: { speed: 0.95 }, f: { speed: 0.95 }, faceless: { stability: 0, style: 0.35, speed: 0.85 }, felix: { speed: 1.05 }, jonas: { stability: 1, speed: 0.93 } };
 const elVoice = v => EL_KEY && /^[A-Za-z0-9]{10,40}$/.test(EL_VOICES[v] || '') ? EL_VOICES[v] : '';
 const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 32);
 async function elSynth(text, voice, v) {
