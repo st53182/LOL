@@ -29,6 +29,7 @@ function renderHome(){
  $('#app').innerHTML=`<div class="home">${aimg('cover','cover','Экспедиция подъезжает к стене тумана',1)}<header class="mast"><div><h1>Туманный Компас</h1>
  <p>1978 год. За стеной вечного тумана открыта новая земля. Соберите экспедицию из 1–4 героев: каждая партия — новая карта 6×8, а герои и находки остаются с вами.</p></div>${ROSE}</header>
  ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} (ориентир ${LG.maxDay||28}) · печатей ${LG.seals} из ${LENS[lenOf(LG)].seals} · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ ${introOffer()}
  ${togetherHTML()}
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
@@ -36,7 +37,7 @@ function renderHome(){
  ${lenPick()}${diffPick()}${startPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
- <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="sound">Звук</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
+ <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="sound">Звук</button> <button class="btn" data-a="intro">Заставка</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
  ${LG?'':'<div class="row" style="margin:0 0 10px"><button class="btn" data-a="sortie">Вылазка на 10 минут</button><span class="small mut">один герой, одна новая сцена</span></div>'}
  <section class="net">${appHTML()}</section>
  <details class="rules"><summary>Как играть</summary><ul>

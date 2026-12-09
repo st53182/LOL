@@ -35,7 +35,7 @@ const PUB = path.join(__dirname, 'public');
 const MAX_PLAYERS = 4;
 const MAX_MSG = 512 * 1024;
 const ROOM_TTL = 24 * 60 * 60 * 1000;
-const TYPES = { '.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -101,9 +101,9 @@ const server = http.createServer((req, res) => {
   const file = path.join(PUB, p);
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   // музыка: отдаём кусками по Range, иначе Safari на iPhone не играет
-  if (p.startsWith('music') && path.extname(file) === '.mp3') return fs.stat(file, (err, st) => {
+  if ((p.startsWith('music') && path.extname(file) === '.mp3') || (p.startsWith('video') && path.extname(file) === '.mp4')) return fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
-    const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || ''), H = { 'content-type': 'audio/mpeg', 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=604800' };
+    const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || ''), H = { 'content-type': TYPES[path.extname(file)], 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=604800' };
     if (!m) { res.writeHead(200, { ...H, 'content-length': st.size }); return fs.createReadStream(file).pipe(res); }
     let a = m[1] === '' ? Math.max(0, st.size - +m[2]) : +m[1], b = m[1] !== '' && m[2] !== '' ? Math.min(+m[2], st.size - 1) : st.size - 1;
     if (a >= st.size || a > b) { res.writeHead(416, { 'content-range': 'bytes */' + st.size }); return res.end(); }
