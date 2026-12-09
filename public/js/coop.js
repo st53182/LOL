@@ -31,14 +31,14 @@ const partyOil=()=>G.heroes.reduce((s,x)=>s+(x.oil||0),0);
 // Раз в день каждый герой может помочь отряду своим ремеслом. Действие не тратит ход.
 const ROLE={blade:{n:'Проложить тропу',d:'Сегодня трудная местность не ранит отряд.'},ranger:{n:'Разведка с воздуха',d:'Открывает всё в двух клетках вокруг.'},
  seer:{n:'Прочесть знаки',d:'Следующая проверка сегодня — у любого героя — получит +2.'},bard:{n:'Байки у костра',d:'Каждый в отряде получает +1 к рассудку.'},
- keeper:{n:'Зажечь фонарь часового',d:'Отряд получает +1 керосин, а ночь не пугает: +1 к рассудку тому, у кого его меньше всех.'}};
+ keeper:{n:'Зажечь фонарь часового',d:'Отряд получает +2 керосина, а ночь не пугает: +1 к рассудку тому, у кого его меньше всех.'}};
 function roleBtn(h){const R=ROLE[h.arch];if(!R||!myTurn()||h.rd===G.day)return'';return`<button class="btn" data-a="role" title="${esc(R.d)}">${esc(R.n)}</button>`}
 function roleAct(){const h=act(),R=ROLE[h.arch];if(!R||!myTurn()||h.rd===G.day)return;h.rd=G.day;stat(h,'help');const out=[];
  if(h.arch==='blade')G.path=G.day;
  if(h.arch==='ranger'){G.cells.forEach((c,i)=>{if(dist(i,h.pos)<=2)c.rev=true});revealAround(h.pos)}
  if(h.arch==='seer')G.hintD=G.day;
  if(h.arch==='bard')G.heroes.forEach(x=>snAdd(x,1,out));
- if(h.arch==='keeper'){h.oil=Math.min(OIL_MAX,(h.oil||0)+1);const w=G.heroes.slice().sort((a,b)=>snOf(a)-snOf(b))[0];snAdd(w,1,out)}
+ if(h.arch==='keeper'){h.oil=Math.min(OIL_MAX,(h.oil||0)+2);const w=G.heroes.slice().sort((a,b)=>snOf(a)-snOf(b))[0];snAdd(w,1,out)}
  log(h.name+': «'+R.n+'». '+R.d);toast(R.n);commit();render()}
 {const base=hazEnter;hazEnter=function(h,i){if(G.path===G.day&&hazOf(G.cells[i])){log('Отряд идёт по тропе, которую проложил проводник.');return false}return base(h,i)}}
 

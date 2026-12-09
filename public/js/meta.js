@@ -79,7 +79,7 @@ function compJournal(){const L=comps();const g=(G.gone||[]).filter(k=>COMP[k]);i
 
 /* ---------- ночь и свет ---------- */
 // Каждую ночь фонарь вне лагеря сжигает 1 керосин. Без света ночь стоит 2 рассудка: в туман без фонаря уходят те, кто потом теряет лицо.
-const OIL_START=3,OIL_MAX=6;
+const OIL_START=5,OIL_MAX=10;
 const safeCell=h=>{const cs=here(h)?G.cells:G.maps&&G.maps[h.map]&&G.maps[h.map].cells;const c=cs&&cs[h.pos];return!!c&&['camp','start','trade'].includes(c.t)};
 const NIGHT=[
  {x:'Ночью кто-то ходит вокруг палаток. Шаги останавливаются у каждой — и идут дальше. Утром следов нет.'},

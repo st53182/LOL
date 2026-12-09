@@ -535,3 +535,23 @@ details.pg summary{cursor:pointer;font-weight:600}
 .tmr span{position:relative;display:block;text-align:center;font:700 13px/22px system-ui;color:#fff}
 
 .tlog{max-height:46vh;overflow:auto;margin:8px 0}.tm{padding:6px 10px;border-radius:10px;margin:6px 0;font-size:15px}.tm.u{background:#1f3a3a;margin-left:24px}.tm.n{background:#2a2414;margin-right:24px}
+/* бой: здоровье врага, приёмы, вторая фаза, выбор цели карты защиты */
+.unit.foe .ubar.fhp{margin-top:4px}
+.zi .zult{font-size:11px;color:#ffe6a8}.zi .zult.now{color:#ff9a7a;animation:bob 1s ease-in-out infinite}
+.pop.ult{font:700 17px/1.1 "Alegreya SC",serif;color:#fff0b8;top:-14px;padding:4px 10px;border-radius:10px;background:rgba(80,20,10,.88);white-space:normal;width:max-content;max-width:180px;text-align:center}
+.bf.ph2{box-shadow:inset 0 0 0 2px #ff6b4a,inset 0 0 60px rgba(255,60,30,.35)}
+.zleg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 2px 0;font-size:12px;color:var(--mut)}
+.zleg span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.zleg .za::before{background:#ff6b4a}.zleg .zd::before{background:#3ad0c0}.zleg .zs::before{background:#f2c14e}
+.cpick{display:flex;flex-wrap:wrap;gap:6px}.cpick .btn{flex:1 1 140px}.cpick .btn.on{border-color:var(--gold);background:#3a3014;color:#ffe08a}
+/* кнопки подстраиваются под текст: переносятся, а не вылезают за край */
+.btn,.opt,.chip,.lc,.hbtn{white-space:normal;overflow-wrap:anywhere;hyphens:auto;max-width:100%;line-height:1.2}
+.btn{height:auto}
+.fbar{flex-wrap:wrap}.fbar .btn.sm{white-space:normal}
+.mapctl{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
+.opt .ch{white-space:normal;flex:0 0 auto;max-width:42%}
+.phb li{white-space:normal}
+.btn.fit,.opt.fit{letter-spacing:-.01em}
+.snb{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}.snb.anx{color:#ff9a7a}
+.snbar{display:flex;gap:4px;margin:6px 0 10px}.snbar i{flex:1;height:10px;border-radius:5px;background:#2a2d33}.snbar i.on{background:#8fb7ff}.snbar i.lo{background:#ff7a5a}
+p.anx{color:#ffb3a1}

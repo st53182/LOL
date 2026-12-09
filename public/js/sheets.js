@@ -52,6 +52,7 @@ function sheetHTML(S){
  if(S.kind==='duo')return duoHTML();
  if(S.kind==='note')return noteShow(S.n);
  if(S.kind==='mail')return mailHTML();
+ if(S.kind==='mind')return mindHTML();
  if(S.kind==='base')return baseHTML();
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();
@@ -109,7 +110,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){if(typeof ttsStop==='function')ttsStop();el.className='';el.innerHTML='';return}
- const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':S.kind==='night'?'#7f8fc0':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" role="dialog" aria-modal="true" style="--tg:${tg}">${typeof rdBtn==='function'&&['enc','page','night','intro','tev'].includes(S.kind)?rdBtn():''}${sheetHTML(S)}</div>`}
+ const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':S.kind==='night'?'#7f8fc0':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" data-k="${esc(S.kind+':'+(S.id||S.k||S.hid||''))}" role="dialog" aria-modal="true" style="--tg:${tg}">${typeof rdBtn==='function'&&['enc','page','night','intro','tev'].includes(S.kind)?rdBtn():''}${sheetHTML(S)}</div>`}
 // окно находки: новая вещь крупно, что она даёт и её карта в бою
 function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const it=IT[g.id],hs=(G&&G.heroes)||roster,h=hs.find(x=>x.id===g.hid);
  const c=it.card&&CARDS[it.card],mine=h&&G&&act()===h&&myTurn(),inBag=h&&h.inv.includes(g.id);
@@ -124,7 +125,18 @@ function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const 
   <p class="small mut">${g.wear?'Надето сразу — место было свободно.':cur?'Сейчас на этом месте: '+esc(cur.n)+' ('+esc(bstr(cur))+'). Новая вещь лежит в рюкзаке.':'Лежит в рюкзаке.'}</p>
   <div class="ctl2">${mine&&inBag&&it.sl?'<button class="btn" data-a="goteq">Надеть сейчас</button>':''}<button class="btn pri" data-a="gotok">${UI.got.length>1?'Дальше ('+(UI.got.length-1)+')':'Отлично'}</button></div></div></div>`}
 function renderReveal(){let el=document.getElementById('reveal');if(!el){el=document.createElement('div');el.id='reveal';document.body.appendChild(el)}const html=revealHTML();if(el.dataset.k!==html){el.innerHTML=html;el.dataset.k=html}}
-function render(){
+// Прокрутка не прыгает наверх после нажатия: запоминаем её до перерисовки и возвращаем, если экран и окно те же.
+const SCRL=['#app','#sheet .sh','.dock','.hand2:not(.fhand)','.tlog','.rvc'];
+function scrollKey(){const S=$('#sheet .sh');return UI.scr+'|'+(S?S.dataset.k||'':'')}
+function scrollSave(){const o={key:scrollKey(),v:[]};for(const q of SCRL)document.querySelectorAll(q).forEach((el,i)=>{if(el.scrollTop||el.scrollLeft)o.v.push([q,i,el.scrollTop,el.scrollLeft])});return o}
+function scrollRestore(o){if(!o||!o.v.length||scrollKey()!==o.key)return;for(const[q,i,t,l]of o.v){const el=document.querySelectorAll(q)[i];if(el){el.scrollTop=t;el.scrollLeft=l}}}
+// текст не помещается даже с переносом (длинное слово, узкая кнопка) — уменьшаем шрифт до 11px
+function fitText(){document.querySelectorAll('.btn,.opt,.chip,.phb li,.lc b').forEach(el=>{if(!el.offsetParent)return;el.style.fontSize='';
+ let n=0,fs=parseFloat(getComputedStyle(el).fontSize);while(n<8&&fs>11&&(el.scrollWidth>el.clientWidth+1)){fs-=1;el.style.fontSize=fs+'px';el.classList.add('fit');n++}})}
+let fitRaf=0;const fitSoon=()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(fitText)};
+window.addEventListener('resize',fitSoon);
+function render(){const sv=scrollSave();renderCore();scrollRestore(sv);fitSoon()}
+function renderCore(){
  if(UI.scr==='game'&&G)renderGame();
  else if(UI.scr==='end'&&UI.end)renderEnd();
  else if(UI.scr==='room'&&online())renderRoom();
