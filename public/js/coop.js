@@ -141,7 +141,7 @@ function trailSVG(){const m=G.cur||'valley',a=G.tr&&G.tr[m]||[],k=G.mk&&G.mk[m]|
 /* ---------- старт и чистка ---------- */
 {const base=startUnl;startUnl=function(){base();if(UI.sortie)return;urgPlace();duoPlace()}}
 function cleanCoop(g){const ids=new Set(g.heroes.map(h=>h.id));
- if(g.duo&&typeof g.duo==='object'&&Array.isArray(g.duo.s)&&Array.isArray(g.duo.k))g.duo={cell:int(g.duo.cell,0,W*H-1,0),s:g.duo.s.slice(0,4).map(x=>int(x,0,7,0)),k:g.duo.k.slice(0,8).map(x=>int(x,1,8,1)),tries:int(g.duo.tries,0,3,0)};else delete g.duo;
+ if(g.duo&&typeof g.duo==='object'){const d=g.duo,cell=int(d.cell,0,W*H-1,0),tries=int(d.tries,0,3,0),cl=a=>(Array.isArray(a)?a:[]).slice(0,6).map(c=>({k:['at','not','in','out','left'].includes(c&&c.k)?c.k:'in',s:int(c&&c.s,0,4,0),n:int(c&&c.n,0,2,0),o:int(c&&c.o,0,4,0)}));if(d.t==='path'&&typeof d.m==='string'&&/^[ULR]{1,9}$/.test(d.m))g.duo={cell,t:'path',m:d.m,gx:int(d.gx,0,3,0),tries};else if(d.t==='safe'&&Array.isArray(d.sol)&&d.sol.length===3)g.duo={cell,t:'safe',sol:d.sol.map(x=>int(x,0,4,0)),a:cl(d.a),b:cl(d.b),tries};else if(Array.isArray(d.s)&&Array.isArray(d.k))g.duo={cell,t:'stone',s:d.s.slice(0,4).map(x=>int(x,0,7,0)),k:d.k.slice(0,8).map(x=>int(x,1,8,1)),tries};else delete g.duo}else delete g.duo;
  if(g.rescue&&ids.has(g.rescue.hid)&&ids.has(g.rescue.by))g.rescue={hid:g.rescue.hid,by:g.rescue.by};else delete g.rescue;
  g.notes=(Array.isArray(g.notes)?g.notes:[]).slice(-20).filter(n=>n&&ids.has(n.to)).map(n=>({id:String(n.id||'').slice(0,30),f:String(n.f||'').slice(0,18),to:n.to,x:String(n.x||'').slice(0,240),d:int(n.d,1,999,1)}));
  const cl=(o,fn)=>{const r={};if(o&&typeof o==='object')for(const k of ['valley','desert','isles','under'])if(Array.isArray(o[k]))r[k]=fn(o[k]);return r};

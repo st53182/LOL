@@ -124,7 +124,7 @@ function rawEnc(i){
  case 'art':{const a=ART[c.k%ART.length];return{tag:c.relic?'Реликвия · '+mapName(G.cur):'Артефакт',col:TY.art[2],title:c.relic?IT[c.relic].n:a.t,text:c.relic?'Здесь хранится реликвия этой земли — то, что не найти больше нигде. '+a.x:a.x,opts:[...a.o.map(([l,s,dc])=>({l,s,dc,fd:0,win:{x:'Артефакт ваш!',r:{xp:3,item:c.relic||'r'}},fail:{x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}}})),leave]}}
  case 'danger':{const z=DNG[c.k];return{tag:'Опасность',col:TY.danger[2],title:z.t,text:z.x,opts:[...z.o.map(([l,s,dc])=>({l,s,dc,fd:0,push:1,win:{x:'Путь свободен.',r:{xp:z.xp,gold:z.g}},fail:{x:'Вас отбрасывает назад. Попробуйте снова или ищите обход.',r:{hp:-z.d}}})),{l:'Отступить',retreat:1}]}}
  case 'event':{const e=EVT[c.k%EVT.length];return{tag:'Событие',col:TY.event[2],title:e.t,text:e.x,opts:[...e.o.map(o=>({...o})),{l:'Пройти мимо',leave:1}]}}
- case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться, прийти в себя и пополнить запасы.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим. Туман за стенками палатки кажется дальше, чем вчера.',r:{hp:4,ini:1,sta:1,sn:2}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Заправить фонарь — 1 золото',cost:1,wd:0,win:{x:'Вы заливаете керосин в фонарь и прячете запасную флягу в рюкзак.',r:{oil:4}}},{l:'Идти дальше',leave:1}]};
+ case 'camp':case 'start':return{tag:'Привал',col:TY.camp[2],title:c.t==='start'?'Базовый лагерь':'Заброшенная метеостанция',text:c.t==='start'?'Палатки, радиостанция и гидроплан у причала. Здесь можно выспаться, прийти в себя и пополнить запасы, а в карточке героя — пересобрать колоду.':'Деревянный домик метеостанции: печка, нары и ящик с припасами, которые экспедиции оставляют друг другу. За столом у печки можно пересобрать колоду — в карточке героя.',opts:[{l:'Отдохнуть у огня',wd:0,win:{x:'Вы спите без снов и просыпаетесь отдохнувшим. Туман за стенками палатки кажется дальше, чем вчера.',r:{hp:4,ini:1,sta:1,sn:2}}},{l:'Купить аптечку — 3 золота',cost:3,wd:0,win:{x:'Аптечка ложится в рюкзак.',r:{item:'potion'}}},{l:'Заправить фонарь — 1 золото',cost:1,wd:0,win:{x:'Вы заливаете керосин в фонарь и прячете запасную флягу в рюкзак.',r:{oil:4}}},{l:'Идти дальше',leave:1}]};
  case 'gate':{const need=needS(),key=hasKey(act()),ready=G.seals>=need||(key&&G.seals>=1);
   if(!ready)return{tag:'Врата',col:TY.gate[2],title:'Врата Спящего Колосса',text:'Огромная арка в скале. Для этой экспедиции нужно печатей: '+need+', сейчас у отряда '+G.seals+'. '+(key?'Ключ Спящего на вашей шее теплеет: с ним хватит и одной печати.':'Печати дают задания (клетки со щитом). Говорят, Ключ Спящего из Обсерватории открывает Врата и с одной печатью.')+' Есть и другой путь домой — Радиомаяк.',opts:[{l:'Вернуться к поискам',leave:1}]};
   const o=[{l:key&&G.seals<need?'Вложить печать и Ключ, разбудить Колосса':'Вложить печати и разбудить Колосса',boss:1}];
@@ -210,6 +210,9 @@ async function startStory(){if(!NET.storyOn||!G)return;const seed=G.seed,main=aw
 /* ---------- данные от других игроков: только чистые значения ---------- */
 const col=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#9db0ac';
 const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
+// колода героя: найденные карты (до 10), убранные из основы (до 4), улучшенные
+function cleanDk(d){if(!d||typeof d!=='object')return null;const ids=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&CARDS[x]).slice(0,n);
+ const o={a:ids(d.a,10),r:ids(d.r,4),u:ids(d.u,24).filter(x=>CARDS[x+'_up'])};return o.a.length||o.r.length||o.u.length?o:null}
 function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
  const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));
@@ -219,7 +222,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  if('ini' in h)h.ini=int(h.ini,0,9,0);
  h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
  if(h.title&&!TITLES[h.title])delete h.title;h.played=Array.isArray(h.played)?h.played.filter(x=>typeof x==='string'&&/^[a-f0-9]{12}$/.test(x)).slice(-100):[];if('sta' in h)h.sta=int(h.sta,0,20,0);
- delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
+ h.dk=cleanDk(h.dk);if(!h.dk)delete h.dk;delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
  h.scars=int(h.scars,0,3,0);if(typeof cleanTal==='function'){h.tal=cleanTal(h);if(h.bd)h.bd=cleanBd(h.bd)}if(h.cmp)h.cmp=cleanCmp(h.cmp);if(h.chron)h.chron=cleanChron(h.chron);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
  if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
@@ -325,7 +328,7 @@ function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
   if(online()&&fh.pid!==NET.pid)continue;
   const key=seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0});if(fh.bd)r.bd=cleanBd(fh.bd);if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0});if(fh.dk)r.dk=cleanDk(fh.dk);else delete r.dk;if(fh.bd)r.bd=cleanBd(fh.bd);if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR()}
 function handleFin(){

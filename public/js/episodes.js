@@ -155,12 +155,16 @@ function autoEp(t,k){const key=t+'-'+k;if(AUTO[key])return AUTO[key];const n={},
   src.o.forEach((o,j)=>{const w='w'+j,f='f'+j;n[w]={x:o.win.x,r:o.win.r,done:1};if(o.s)n[f]={x:o.fail.x||'Не вышло.',r:o.fail.r,done:1};
    opts.push(o.s?{l:o.l,s:o.s,sk:OPT_SKILL[o.l],dc:o.dc,ok:w,fail:f,cost:o.cost||0}:{l:o.l,go:w,cost:o.cost||0})})}
  else if(t==='dig'){src=DIG[k];if(!src)return null;n.f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2},done:1,shut:1};
-  [['Копать вглубь','str',7,'c'],['Изучить слои и знаки','mind',7,'c'],['Разбирать по камешку — шанс на артефакт','agi',8,'r']].forEach(([l,s,dc,it],j)=>{n['w'+j]={x:'Вы бережно извлекаете находку.',r:{xp:2,item:it},done:1};opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w'+j,fail:'f'})})}
+  const DEEP=[{l:'Копать глубже',deep:1},{l:'Хватит — наверх с находками',stop:1}];
+  [['Копать вглубь','str',7,'c'],['Изучить слои и знаки','mind',7,'c'],['Разбирать по камешку — шанс на артефакт','agi',8,'r']].forEach(([l,s,dc,it],j)=>{n['w'+j]={x:'Вы бережно извлекаете находку. Ниже, под плитой, тянет холодом: раскоп уходит глубже.',r:{xp:2,item:it},done:1,opts:DEEP};opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w'+j,fail:'f'})});
+  n.dd={x:'Вы спускаетесь ниже. Своды держатся на честном слове, зато в каждом слое — что-то ценное.',opts:DEEP};
+  n.dx={x:'Своды не выдерживают. Вас выносит наверх с пылью и камнями, а всё, что было в мешке, осталось внизу.',r:{hp:-2,sn:-1},done:1};
+  n.ds={x:'Вы выбираетесь наверх и вытряхиваете мешок у костра.',done:1}}
  else if(t==='art'){src=ART[k];if(!src)return null;n.f={x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}};n.w={x:'Находка ваша!',r:{xp:3,item:'r'},done:1};
   src.o.forEach(([l,s,dc])=>opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w',fail:'f'}))}
  else return null;
  const sp=SPECIAL[key];if(sp){n.sp={x:sp.win.x,r:sp.win.r||{},done:1};opts.push({l:sp.l,req:sp.req,go:'sp'})}
- const first=Object.keys(n).find(id=>/^w/.test(id));if(first&&MORE_TXT[t]){n.m={x:MORE_TXT[t],r:{xp:1,reveal:2}};n[first]={...n[first],opts:[MORE('m')]}}
+ const first=Object.keys(n).find(id=>/^w/.test(id));if(first&&MORE_TXT[t]){n.m={x:MORE_TXT[t],r:{xp:1,reveal:2}};n[first]={...n[first],opts:[...(n[first].opts||[]),MORE('m')]}}
  opts.push(t==='event'?{l:'Пройти мимо',leave:1}:LEAVE);n.a={x:src.x,opts};
  return AUTO[key]={start:'a',n,auto:1}}
 /* ---------- побочные задания: прячутся под событиями, проходятся разными путями ---------- */
@@ -272,6 +276,7 @@ function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.c
  e.node=next;e.chips=chips}
 function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||epOptState(h,o)!=='ok')return;
  if(o.leave){if(e.last)actDone();else{G.enc=null;G.ph.s='act';commit();render()}return}
+ if(o.deep||o.stop){digStep(e,h,o);return}
  if(o.rep){const ch=[];repAdd(o.rep,ch)}
  if(epNode(e).vote&&voteOn())voteTrust(e,k);
  plotLog(e,optLabel(e,k,o));
@@ -300,6 +305,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
   if(o.ini)ch=(st==='ini'?'нет инициативы · ':'')+'−'+o.ini+' инициатива';
   if(o.fight!=null)ch='<b>бой</b>';
+  if(o.deep)ch=`риск обвала <b>${Math.round(digRisk(e)*100)}%</b><br>${digNext(e)}`;if(o.stop)ch=(e.pot&&e.pot.length?'в мешке: '+esc(digPotTxt(e)):'мешок пуст');
   if(o.rp)ch=st==='rep'?'нужно доверие: '+FAC[o.rp[0]].n.replace(/ «.*»/,'')+' '+o.rp[1]:'<b>они поют с вами</b>';if(o.key)ch='<b>Ключ Спящего</b>';if(o.wt)ch='<b>'+esc(wtName())+'</b>';
   if(vt)ch=(ch?ch+'<br>':'')+'голосов: '+(vt[k]||0)+(myV===k?' · ваш':'');
   const ol=optLabel(e,k,o),lbl=o.kw?'✦ '+KW[o.kw]+': '+ol:o.req?'['+SKN[o.req[0]]+' '+o.req[1]+'] '+ol:ol;
@@ -313,7 +319,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px">${canRetry(e)?'<button class="btn" data-a="retry">Попробовать иначе</button>':''}<button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!e.plot&&!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
 function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
-return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),hard:e.hard?1:0,from:typeof e.from==='string'&&epDef(e.ep).n[e.from]?e.from:null,tried:(Array.isArray(e.tried)?e.tried:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,12}:\d{1,2}$/i.test(x)).slice(-20),
+return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),dp:int(e.dp,0,9,0),pot:(Array.isArray(e.pot)?e.pot:[]).slice(0,9).map(x=>({gold:int(x&&x.gold,0,20,0),...(x&&x.item&&(x.item==='c'||x.item==='r')?{item:x.item}:{}),...(x&&x.ing?{ing:'any'}:{})})),hard:e.hard?1:0,from:typeof e.from==='string'&&epDef(e.ep).n[e.from]?e.from:null,tried:(Array.isArray(e.tried)?e.tried:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,12}:\d{1,2}$/i.test(x)).slice(-20),
   last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok,jt:L.jt?String(L.jt).slice(0,18):null,r1:int(L.r1,0,6,0),r2:int(L.r2,0,6,0),jb:int(L.jb,0,9,0)}:null,t0:int(e.t0,0,9e15,0),
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
 // ---------- каркас эпизодов для летописца ----------
@@ -351,3 +357,16 @@ function canRetry(e){const L=e&&e.last,h=act();if(!L||!L.s||L.ok||!e.from||!myTu
  const D=epDef(e.ep),n=D&&D.n[e.node],P=D&&D.n[e.from];if(!n||!P||!P.opts||n.opts||n.shut||n.complete||n.qstep||n.end||n.recruit||(n.kw&&n.kw.length)||(n.hkw&&n.hkw.length))return false;
  return P.opts.some((o,k)=>!o.leave&&o.fight==null&&!o.ini&&!(e.tried||[]).includes(e.from+':'+k)&&epOptState(h,o)==='ok')}
 function epRetry(){const e=G.enc&&G.enc.e;if(!canRetry(e))return;const h=act();log(h.name+' · '+e.title+': пробует иначе.');e.node=e.from;e.from=null;e.last=null;e.chips=[];commit();render()}
+
+// ---------- «Копать глубже»: риск растёт с каждым слоем, мешок пропадает при обвале ----------
+const DIG_L=[{gold:2},{gold:3,ing:'any'},{item:'c',gold:1},{item:'r'},{item:'r',gold:4}];
+const digRisk=e=>Math.min(.75,.15+.15*(e.dp||0));
+const digNext=e=>{const L=DIG_L[Math.min(e.dp||0,DIG_L.length-1)];return'следующий слой: '+[L.gold?'+'+L.gold+' зол.':'',L.ing?'ингредиент':'',L.item==='c'?'вещь':L.item==='r'?'редкая вещь':''].filter(Boolean).join(', ')};
+const digPotTxt=e=>{let g=0,n=0,c=0,r=0;(e.pot||[]).forEach(x=>{g+=x.gold||0;if(x.ing)n++;if(x.item==='c')c++;if(x.item==='r')r++});return[g?g+' зол.':'',n?'ингредиенты ×'+n:'',c?'вещи ×'+c:'',r?'редкие ×'+r:''].filter(Boolean).join(', ')};
+function digStep(e,h,o){e.pot=Array.isArray(e.pot)?e.pot:[];
+ if(o.stop){const chips=[];e.pot.forEach(x=>chips.push(...apply(h,x)));const n=e.pot.length;e.pot=[];e.last={l:o.l};epEnter(h,'ds');e.chips=[...(e.chips||[]),...chips];
+  log(h.name+' выбирается из раскопа'+(n?' с находками ('+n+' сл.)':'')+'.');commit();render();return}
+ const risk=digRisk(e);e.last={l:o.l};
+ if(Math.random()<risk){const lost=digPotTxt(e);e.pot=[];e.dp=0;epEnter(h,'dx');if(lost)e.chips=[{t:'Потеряно: '+lost,c:'b'},...(e.chips||[])];log(h.name+': своды раскопа обрушились'+(lost?', мешок остался внизу':'')+'.');checkDown(h)}
+ else{const L=DIG_L[Math.min(e.dp||0,DIG_L.length-1)];e.pot.push({...L});e.dp=(e.dp||0)+1;epEnter(h,'dd');e.chips=[{t:'Слой '+e.dp+': '+digPotTxt({pot:[L]}),c:'g'},{t:'В мешке: '+digPotTxt(e),c:'s'}];log(h.name+' спускается на слой '+e.dp+'.')}
+ commit();render()}

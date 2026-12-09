@@ -269,6 +269,14 @@ wss.on('connection', ws => {
       return;
     }
 
+    if (m.t === 'dk') {
+      // карта-награда, выбранная товарищем: записывает телефон ходящего
+      if (typeof m.card !== 'string' || !/^[a-z_]{1,24}$/.test(m.card)) return;
+      const msg = { t: 'dk', pid: ws.pid, card: m.card };
+      for (const [, w] of room.clients) send(w, msg);
+      return;
+    }
+
     if (m.t === 'bond') {
       // ответ на вопрос о связи героев: записывает телефон ходящего
       if (!Number.isInteger(m.k) || m.k < 0 || m.k > 2) return;

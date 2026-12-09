@@ -431,3 +431,21 @@ Object.assign(CARDS,{
  c_deep:{n:'Тепло глубины',c:1,t:'def',d:{block:6,heal:3,regen:1},it:'deepheart'}});
 ARCH_CARDS.keeper=['k_ward','k_vigil','k_flash','k_steady'];
 IT.deepheart={n:'Сердце глубины',sl:'neck',b:{str:1,mind:1,cha:1},r:1,sup:1,cls:'keeper',cb:{mind:1},d:'Реликвия Подземья: камень, который тихо бьётся, как сердце.',en:'a fist-sized dark red crystal glowing from within and softly pulsing like a heart',card:'c_deep'};
+
+// ---------- колода, которая растёт: карты-находки и улучшенные карты ----------
+// Находки выпадают наградой после боя (1 из 3), улучшение — на привале или между экспедициями. img — чья картинка у карты.
+Object.assign(CARDS,{
+ r_crossfire:{t:'atk',n:'Перекрёстный огонь',d:{dmg:3,hits:3},c:1,img:'loop'},
+ r_brace:{t:'def',n:'Стена щитов',d:{block:7,keep:1},c:1,img:'guard'},
+ r_cover:{t:'def',n:'Прикрыть отход',d:{block:6,draw:1},c:1,img:'dodge'},
+ r_flare:{t:'skl',n:'Осветительная шашка',d:{vuln:2,weak:1},c:1,img:'flash'},
+ r_lull:{t:'skl',n:'Колыбельная тумана',d:{weak:3},c:1,x:1,img:'talk'},
+ r_pick:{t:'atk',n:'Удар киркой',d:{dmg:7,bleed:1},c:1,img:'hack'},
+ r_breath:{t:'skl',n:'Второе дыхание',d:{heal:4,en:1},c:2,img:'inspire'},
+ r_trap:{t:'skl',n:'Капкан',d:{stun:1,bleed:2},c:2,x:1,img:'reagent'},
+ r_focus:{t:'skl',n:'Собраться',d:{draw:2,fury:1},c:1,img:'reckon'},
+ r_last:{t:'atk',n:'Последний патрон',d:{dmg:12},c:2,x:1,img:'smash'}});
+const RWD=Object.keys(CARDS).filter(k=>/^r_/.test(k));
+// улучшенная версия любой карты, кроме карт вещей и подмоги: числа ×1,4
+{const K=['dmg','block','heal','poison','bleed','regen','thorns'];
+ for(const [id,c] of Object.entries(CARDS)){if(c.it||c.ally||c.up)continue;const d={...c.d};K.forEach(k=>{if(d[k])d[k]=Math.ceil(d[k]*1.4)});if(d.if)d.if={...d.if};CARDS[id+'_up']={...c,n:c.n+' +',d,up:1,base:id,img:c.img||id}}}
