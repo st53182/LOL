@@ -320,6 +320,8 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
    const t=(tg.querySelector('.ti')||tg).getBoundingClientRect();
    g.animate([{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},{transform:`translate(${(t.left+t.width/2-r.x-r.w/2).toFixed(0)}px,${(t.top+t.height/2-r.y-r.h/2).toFixed(0)}px) scale(.3) rotate(${/^p\d$/.test(f.fx.tgt)?-10:14}deg)`,opacity:.15}],{duration:360,easing:'cubic-bezier(.5,0,.7,1)'}).onfinish=()=>g.remove();lead=300}}
  else if(f.fx.card&&!myFight())lead=150;
+ // герой делает выпад к врагу, когда играет карту атаки
+ if(f.fx.card&&CARDS[f.fx.card]&&CARDS[f.fx.card].t==='atk'&&/^z/.test(f.fx.tgt||'')){const u=document.querySelector('.unit.me');if(u){u.classList.remove('strike');void u.offsetWidth;u.classList.add('strike')}}
  for(const e of f.fx.ev)setTimeout(()=>fxOne(e),lead+(e.d||0));
  const moved=new Set(f.fx.ev.filter(e=>e.t==='dmg'||e.t==='heal').map(e=>e.who));
  document.querySelectorAll('.unit,.zone').forEach(u=>{const b=u.querySelector('.ubar .lag');if(b&&!moved.has(u.id.slice(2)))b.style.width=b.dataset.w+'%'});

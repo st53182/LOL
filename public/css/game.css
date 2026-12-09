@@ -640,3 +640,36 @@ button.meter .ml{text-decoration:underline dotted}
 .unit.pm.off .ti{border-style:dashed}
 .porder{margin:6px 2px 0;color:var(--mut,#9aa3ad)}
 .porder .cur{color:#f2c14e;font-weight:700}.porder .done{opacity:.6}.porder .dn{text-decoration:line-through;opacity:.5}
+/* ---------- 3D-поле боя: наклонная доска, стоячие фигурки, живая камера. Карты и зоны — прежние ---------- */
+.bf{perspective:620px;perspective-origin:50% 26%;animation:cam3d 16s ease-in-out infinite alternate}
+@keyframes cam3d{from{perspective-origin:40% 24%}to{perspective-origin:60% 30%}}
+.bf-floor{transform:rotateX(66deg);bottom:66px;height:330px;left:-35%;right:-35%;-webkit-mask-image:linear-gradient(to top,#000 35%,transparent 92%);mask-image:linear-gradient(to top,#000 35%,transparent 92%)}
+.bf-floor::after{content:"";position:absolute;left:30%;right:30%;top:30%;bottom:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(242,193,78,.16),transparent);pointer-events:none}
+/* фигурки стоят на доске и развёрнуты друг к другу; отдельные свойства translate/rotate складываются с анимациями */
+.unit.me,.unit.foe{transform-style:preserve-3d}
+.unit.me{rotate:y 24deg;translate:0 0 46px;bottom:104px}
+.unit.foe{rotate:y -22deg;translate:0 0 -36px;bottom:112px}
+.bf .unit .ti{border-radius:14px;width:78px;height:102px}
+.bf .unit .ti img{border-radius:11px;object-position:50% 14%}
+.bf .unit.big .ti{width:116px;height:140px;border-radius:16px}
+.bf .unit .ti::before{content:"";position:absolute;left:50%;bottom:-13px;width:118%;height:20px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--hc) 55%,transparent),rgba(0,0,0,.55) 70%,transparent);z-index:-1}
+.bf .unit::before{display:none}
+/* дыхание фигурок (удар и щит перекрывают его своей анимацией) */
+.bf .ti{animation:idle3d 3.6s ease-in-out infinite}
+.bf .unit.foe .ti{animation-duration:4.4s}
+@keyframes idle3d{50%{transform:translateY(-4px)}}
+/* выпад врага — вглубь сцены на героев; удар героя — вперёд к врагу */
+.unit.foe.lunge{animation-name:lunge3d}
+@keyframes lunge3d{40%{transform:translate3d(-90px,6px,80px) scale(1.05)}100%{transform:none}}
+.unit.me.strike{animation:strike3d .42s cubic-bezier(.3,0,.5,1)}
+@keyframes strike3d{40%{transform:translate3d(70px,-4px,-50px)}100%{transform:none}}
+/* товарищи стоят чуть дальше, в том же развороте */
+.pmini{transform-style:preserve-3d;rotate:y 24deg;translate:0 0 -30px}
+.pmini .unit .ti{width:42px;height:54px;border-radius:9px}
+.pmini .unit .ti img{border-radius:7px}
+@media(max-height:760px),(max-width:400px){
+ .bf .unit .ti{width:62px;height:82px}.bf .unit.big .ti{width:88px;height:108px}
+ .unit.me{bottom:94px}.unit.foe{bottom:100px}
+ .pmini .unit .ti{width:38px;height:48px}
+}
+@media(prefers-reduced-motion:reduce){.bf,.bf .ti{animation:none!important}}
