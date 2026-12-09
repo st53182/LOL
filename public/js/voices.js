@@ -3,7 +3,7 @@
 
 /* ---------- голоса: рассказчик и реплики ---------- */
 // Текст в «кавычках» читает второй голос, остальное — рассказчик. У собеседников в разговоре свои голоса.
-function voiceParts(t,vv){if(vv)return ttsChunks(t).map(x=>({t:x,v:vv}));const narr=VO.v,q=VO.v==='f'?'q':'qf',segs=[];
+function voiceParts(t,vv){t=String(t||'').replace(/(^|[.!?…»]\s+)[Пп]ауза[.!…]*\s*(?=[«А-ЯЁ]|$)/g,'$1… ').replace(/\s*[(*]\s*(пауза|смеётся|смеется|вздыхает|молчит|кашляет|шёпотом|шепотом)[^)*]*[)*]/gi,' … ');if(vv)return ttsChunks(t).map(x=>({t:x,v:vv}));const narr=VO.v,q=VO.v==='f'?'q':'qf',segs=[];
  String(t).replace(/«[^»]*»|[^«]+/g,m=>{segs.push({t:m,v:m[0]==='«'?q:narr});return m});const out=[];
  for(const s of segs)for(const c of ttsChunks(s.t.trim())){if(!c||!/[А-Яа-яЁёA-Za-z0-9]/.test(c))continue;const L=out[out.length-1];if(L&&L.v===s.v&&(L.t+' '+c).length<=400)L.t+=' '+c;else out.push({t:c,v:s.v})}return out}
 neural=function(t,vv){const tok=++VO.tok,parts=voiceParts(t,vv);if(!parts.length)return;
