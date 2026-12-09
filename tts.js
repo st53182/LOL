@@ -28,7 +28,7 @@ function init() {
   })();
   return ready;
 }
-const enabled = () => !!OR_KEY || MOCK;
+const enabled = () => !!OR_KEY || MOCK || !!process.env.ELEVEN_API_KEY;
 const keep = (id, buf) => { mem.set(id, buf); if (mem.size > 300) mem.delete(mem.keys().next().value); };
 async function get(id) {
   if (!/^[a-f0-9]{32}$/.test(id || '')) return null;
@@ -79,28 +79,81 @@ async function synth(text, voice, style) {
     return pcm;
   } finally { clearTimeout(timer); }
 }
+// ElevenLabs — живые голоса. Ключ ELEVEN_API_KEY, модель ELEVEN_MODEL, голоса ELEVEN_VOICES —
+// JSON «роль → voice_id» (old, m, f, q, qf, kross, felix, bruno, ila, jonas, faceless). Роль без голоса читает OpenRouter.
+// Месячный лимит знаков ELEVEN_MONTH_CHARS считается в базе (переживает перезапуски); сверх него и при сбое —
+// запасной голос OpenRouter (TTS_FALLBACK=none — без запасного: тогда телефон читает своим голосом).
+const EL_KEY = process.env.ELEVEN_API_KEY || '';
+const EL_MODEL = process.env.ELEVEN_MODEL || 'eleven_v3';
+let EL_VOICES = {}; try { EL_VOICES = JSON.parse(process.env.ELEVEN_VOICES || '{}') || {}; } catch (e) { console.warn('голос: ELEVEN_VOICES — не JSON'); }
+const EL_MONTH = +process.env.ELEVEN_MONTH_CHARS || 28000;
+const FALLBACK = process.env.TTS_FALLBACK !== 'none' && (!!OR_KEY || MOCK);
+const EL_SET = { old: { stability: 0.5, similarity_boost: 0.75, style: 0.15, speed: 0.92 }, faceless: { stability: 0.35, similarity_boost: 0.75, style: 0.3, speed: 0.9 } };
+const elVoice = v => EL_KEY && /^[A-Za-z0-9]{10,40}$/.test(EL_VOICES[v] || '') ? EL_VOICES[v] : '';
+const hash = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 32);
+async function elSynth(text, voice, v) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+  try {
+    const body = { text, model_id: EL_MODEL, voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0, speed: 1, ...(EL_SET[v] || {}) } };
+    if (EL_MODEL !== 'eleven_multilingual_v2') body.language_code = 'ru';
+    const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + voice + '?output_format=mp3_44100_64', { method: 'POST', signal: ctl.signal, headers: { 'xi-api-key': EL_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('ElevenLabs ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 2000) throw new Error('ElevenLabs: пустая запись');
+    return buf;
+  } finally { clearTimeout(timer); }
+}
+// сколько знаков ElevenLabs потрачено в этом месяце
+let monthMem = { m: '', n: 0 };
+const monthKey = () => new Date().toISOString().slice(0, 7);
+async function monthUsed() {
+  const m = monthKey(); await init();
+  if (pool) try { await pool.query('create table if not exists tk_tts_month (m text primary key, chars int not null default 0)'); const r = await pool.query('select chars from tk_tts_month where m = $1', [m]); return r.rows[0] ? r.rows[0].chars : 0; } catch (e) {}
+  return monthMem.m === m ? monthMem.n : 0;
+}
+async function monthAdd(n) {
+  const m = monthKey(); if (monthMem.m !== m) monthMem = { m, n: 0 }; monthMem.n += n;
+  if (pool) await pool.query('insert into tk_tts_month (m, chars) values ($1, $2) on conflict (m) do update set chars = tk_tts_month.chars + $2', [m, n]).catch(() => {});
+}
+async function store(id, buf) { keep(id, buf); await init(); if (pool) await pool.query('insert into tk_tts (id, mp3) values ($1, $2) on conflict (id) do nothing', [id, buf]).catch(() => {}); }
+async function once(id, fn) {
+  if (pending.has(id)) { await pending.get(id); return { id }; }
+  const job = fn(); pending.set(id, job);
+  try { await job; } finally { pending.delete(id); }
+  return { id };
+}
+// Каждая фраза озвучивается один раз: запись ложится в базу, и дальше её слушают все отряды.
+// b.cached — «новые фразы не озвучивать»: отдаём только то, что уже записано.
 async function make(b, ip) {
   if (!enabled()) throw Object.assign(new Error('Голос не настроен.'), { status: 503 });
   const text = String(b && b.text || '').replace(/\s+/g, ' ').trim(), v = VOICES[b && b.v] ? b.v : 'm';
   if (!text || text.length > 700) throw Object.assign(new Error('Неверный текст.'), { status: 400 });
-  const id = crypto.createHash('sha1').update(MODEL + '|' + VOICES[v] + (STYLE[v] ? '|' + v + '2' : '') + '|' + text).digest('hex').slice(0, 32);
-  if (await get(id)) return { id };
-  if (pending.has(id)) { await pending.get(id); return { id }; }
+  const ev = elVoice(v), elId = ev ? hash('el|' + EL_MODEL + '|' + ev + '|' + JSON.stringify(EL_SET[v] || {}) + '|' + text) : '';
+  const orId = hash(MODEL + '|' + VOICES[v] + (STYLE[v] ? '|' + v + '2' : '') + '|' + text);
+  if (elId && await get(elId)) return { id: elId };
+  if ((!elId || (b && b.cached)) && await get(orId)) return { id: orId };
+  if (b && b.cached) throw Object.assign(new Error('Эта фраза ещё не озвучена.'), { status: 404 });
+  if (elId && pending.has(elId)) return once(elId);
   const now = Date.now(), hits = (ipHits.get(ip) || []).filter(t => now - t < 3600e3);
   if (hits.length >= IP_HOURLY) throw Object.assign(new Error('Слишком много озвучки, попробуйте позже.'), { status: 429 });
   const d = new Date().toISOString().slice(0, 10); if (d !== day) { day = d; used = 0; }
   if (used >= DAILY) throw Object.assign(new Error('Дневной лимит озвучки исчерпан.'), { status: 429 });
   hits.push(now); ipHits.set(ip, hits); used++;
-  const job = (async () => {
+  if (elId) {
+    if ((await monthUsed()) + text.length <= EL_MONTH) {
+      try { return await once(elId, async () => { const buf = await elSynth(text, ev, v); await monthAdd(text.length); await store(elId, buf); }); }
+      catch (e) { console.warn('голос ElevenLabs:', e.message); if (!FALLBACK) throw Object.assign(new Error('Голос сейчас недоступен.'), { status: 502 }); }
+    } else if (!FALLBACK) throw Object.assign(new Error('Месячный лимит живого голоса исчерпан.'), { status: 429 });
+    if (await get(orId)) return { id: orId };
+  }
+  if (!OR_KEY && !MOCK) throw Object.assign(new Error('Голос сейчас недоступен.'), { status: 502 });
+  return once(orId, async () => {
     // если голос сбился (досочинил или не дочитал), пробуем ещё раз — в кэш попадает только верная запись
     let pcm; try { pcm = await synth(text, VOICES[v], STYLE[v]); } catch (e) { if (!e.retry) throw e; pcm = await synth(text, VOICES[v], STYLE[v]); }
-    const buf = await mp3(pcm);
-    keep(id, buf);
-    await init();
-    if (pool) await pool.query('insert into tk_tts (id, mp3) values ($1, $2) on conflict (id) do nothing', [id, buf]).catch(() => {});
-  })();
-  pending.set(id, job);
-  try { await job; } finally { pending.delete(id); }
-  return { id };
+    await store(orId, await mp3(pcm));
+  });
 }
-module.exports = { init, make, get, enabled, model: () => MODEL };
+// версия голосов: меняется вместе с поставщиком и голосами, чтобы телефоны не играли старые записи
+const ver = () => EL_KEY ? 'el' + hash(EL_MODEL + JSON.stringify(EL_VOICES) + JSON.stringify(EL_SET)).slice(0, 8) : 'or2';
+const usage = async () => ({ el: !!EL_KEY, model: EL_KEY ? EL_MODEL : MODEL, month: EL_KEY ? await monthUsed() : 0, limit: EL_MONTH });
+module.exports = { init, make, get, enabled, ver, usage, model: () => MODEL };

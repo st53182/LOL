@@ -9,7 +9,7 @@ function sheetText(){const el=$('#sheet');if(!el)return'';const parts=[];
  el.querySelectorAll('h2, p:not(.small), .diary').forEach(n=>{if(n.closest('.rdbar,.tip,.roll'))return;const t=n.innerText.trim();if(t)parts.push(t)});return parts.join('. ').replace(/\.\.+/g,'.')}
 // Нейросетевой голос с сервера (если включён), иначе — голос телефона.
 // Текст режется на куски до ~400 знаков: пока звучит один, следующий уже готовится.
-const VO={on:false,load:false,tok:0,a:null,v:LS.get('tk.voice2','old')};
+const VO={on:false,load:false,tok:0,a:null,v:LS.get('tk.voice2','old'),cached:!!LS.get('tk.vcached',false)};
 const SILENT='data:audio/mpeg;base64,//NAxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80LEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRQMACQgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zQsQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FAwAJCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NCxAAAAANIAAAAAExBTUUDAAkIAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 function ruVoiceBest(){const v=speechSynthesis.getVoices().filter(x=>/^ru/i.test(x.lang));return v.find(x=>/Natural|Online|Neural/i.test(x.name))||v.find(x=>/Google/i.test(x.name))||ruVoice()}
 function ttsChunks(t){const out=[];let cur='';for(const s of t.match(/[^.!?…]+[.!?…»"]*\s*/g)||[t]){if(cur&&(cur+s).length>400){out.push(cur.trim());cur=''}cur+=s}if(cur.trim())out.push(cur.trim());return out.flatMap(c=>c.length>650?c.match(/.{1,600}(\s|$)/g):[c])}
@@ -22,11 +22,12 @@ function browserSpeak(t){if(!TTS_OK){toast('Чтение вслух на это�
 // Уже озвученные фразы телефон помнит сам (текст → номер записи), а сама запись лежит в кэше браузера и на сервере:
 // повторное чтение не обращается к нейросети и начинается сразу.
 const TTS_IDS=(()=>{try{return JSON.parse(localStorage.getItem('tk.ttsids')||'{}')}catch(e){return{}}})();
-// версия меняется вместе с ключом записи на сервере (tts.js), чтобы не играть устаревшие записи
-const ttsKey=text=>'2|'+VO.v+'|'+text;
-async function ttsId(text){const k=ttsKey(text);if(TTS_IDS[k])return TTS_IDS[k];
- const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:VO.v})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||'голос не ответил');
- TTS_IDS[k]=j.id;const ks=Object.keys(TTS_IDS);if(ks.length>300)delete TTS_IDS[ks[0]];try{localStorage.setItem('tk.ttsids',JSON.stringify(TTS_IDS))}catch(e){}return j.id}
+// Версию голосов (поставщик и голоса) называет сервер: сменились голоса — телефон не играет старые записи.
+// VO.cached — «новые фразы не озвучивать»: сервер отдаёт только уже записанное, остальное читает телефон.
+const ttsKey=(text,v)=>NET.ttsv?NET.ttsv+'|'+(v||VO.v)+'|'+text:'';
+async function ttsId(text,v){const k=ttsKey(text,v);if(k&&TTS_IDS[k])return TTS_IDS[k];
+ const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:v||VO.v,cached:VO.cached||undefined})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw Object.assign(new Error(j.error||'голос не ответил'),{status:r.status});
+ if(!k)return j.id;TTS_IDS[k]=j.id;const ks=Object.keys(TTS_IDS);if(ks.length>300)delete TTS_IDS[ks[0]];try{localStorage.setItem('tk.ttsids',JSON.stringify(TTS_IDS))}catch(e){}return j.id}
 function neural(t){const tok=++VO.tok,parts=ttsChunks(t);
  // звук разрешён только в ответ на касание: «будим» плеер сразу, пока ждём голос с сервера
  const a=VO.a||(VO.a=new Audio());a.src=SILENT;a.play().catch(()=>{});VO.on=true;VO.load=true;render();

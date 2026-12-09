@@ -6,14 +6,13 @@
 function voiceParts(t,vv){if(vv)return ttsChunks(t).map(x=>({t:x,v:vv}));const narr=VO.v,q=VO.v==='f'?'q':'qf',segs=[];
  String(t).replace(/«[^»]*»|[^«]+/g,m=>{segs.push({t:m,v:m[0]==='«'?q:narr});return m});const out=[];
  for(const s of segs)for(const c of ttsChunks(s.t.trim())){if(!c||!/[А-Яа-яЁёA-Za-z0-9]/.test(c))continue;const L=out[out.length-1];if(L&&L.v===s.v&&(L.t+' '+c).length<=400)L.t+=' '+c;else out.push({t:c,v:s.v})}return out}
-ttsId=async function(text,v){const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:v||VO.v})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||'голос не ответил');return j.id};
 neural=function(t,vv){const tok=++VO.tok,parts=voiceParts(t,vv);if(!parts.length)return;
  const a=VO.a||(VO.a=new Audio());a.src=SILENT;a.play().catch(()=>{});VO.on=true;VO.load=true;render();
- const ids=parts.map(()=>null),get=k=>ids[k]||(ids[k]=ttsId(parts[k].t,parts[k].v));
+ const ids=parts.map(()=>null),re={},get=k=>ids[k]||(ids[k]=ttsId(parts[k].t,parts[k].v));
  const play=async k=>{if(tok!==VO.tok)return;if(k>=parts.length){VO.on=false;render();return}
-  let id;try{id=await get(k)}catch(e){if(tok!==VO.tok)return;VO.on=false;VO.load=false;if(k===0){toast('Голос рассказчика сейчас недоступен, читаю голосом телефона');browserSpeak(parts.map(p=>p.t).join(' '))}else{toast('Голос прервался: '+e.message);render()}return}
+  let id;try{id=await get(k)}catch(e){if(tok!==VO.tok)return;VO.on=false;VO.load=false;if(k===0){if(!(VO.cached&&e.status===404))toast('Голос рассказчика сейчас недоступен, читаю голосом телефона');browserSpeak(parts.map(p=>p.t).join(' '))}else if(VO.cached&&e.status===404){browserSpeak(parts.slice(k).map(p=>p.t).join(' '))}else{toast('Голос прервался: '+e.message);render()}return}
   if(tok!==VO.tok)return;if(k+1<parts.length)get(k+1).catch(()=>{});
-  a.onended=()=>play(k+1);a.onerror=()=>play(k+1);a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render()}})};
+  a.onended=()=>play(k+1);a.onerror=()=>{const key=ttsKey(parts[k].t,parts[k].v);if(key&&TTS_IDS[key]===id&&!re[k]){re[k]=1;delete TTS_IDS[key];ids[k]=null;play(k);return}play(k+1)};a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render()}})};
  play(0)};
 
 /* ---------- разговор с персонажами ---------- */
