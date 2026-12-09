@@ -114,6 +114,6 @@ function mindHTML(){const h=act()||roster[0];const v=snOf(h),m=snMax(h),st=v<=0?
  if((h.scars||0)>sc){toast(h.name+': срыв! Шрам тумана, −2 здоровья');log(h.name+' срывается: рассудок кончился. Шрам тумана навсегда, −2 здоровья, рассудок снова 3.')}
  else if(b>2&&n<=2){toast(h.name+': тревога — −1 ко всем проверкам');log(h.name+' в тревоге (рассудок '+n+'): −1 ко всем проверкам, в бою первый раунд ослаблен. Отдых и привал помогут.')}}}
 // тревога в бою: первый раунд ослаблен
-{const base=startFight;startFight=function(i,k){base(i,k);const f=G.fight,h=act();if(f&&!f.over&&anx(h)){f.me.st.weak=Math.max(f.me.st.weak,1);fl(f,'Руки дрожат: вы в тревоге и начинаете бой ослабленным.')}}}
+{const base=startFight;startFight=function(i,k){base(i,k);const f=G.fight;if(!f||f.over||!f.ps)return;const sh=[];f.ps.forEach((m,p)=>{const x=fhOf(f,p);if(anx(x)){m.st.weak=Math.max(m.st.weak,1);sh.push(x.name)}});if(sh.length)fl(f,'Руки дрожат: '+sh.join(', ')+' в тревоге и начинает бой ослабленным.')}}
 // тревога мешает и в событиях дня
 {const base=tevChoose;tevChoose=function(k){const h=act(),e=G.tev,T=e&&TEV[e.i],o=T&&T.o&&T.o[k];if(o&&o.s&&anx(h)){const o2={...o,dc:o.dc+1};const T2={...T,o:T.o.map((x,j)=>j===k?o2:x)};const keep=TEV[e.i];TEV[e.i]=T2;try{base(k)}finally{TEV[e.i]=keep}}else base(k)}}

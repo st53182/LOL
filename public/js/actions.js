@@ -56,15 +56,15 @@ const A={
  passgo(){const el=document.getElementById('pass');if(myTurn()&&el)passAnswer(el.value)},
  rans(){const el=document.getElementById('rans');if(myTurn()&&el)riddleAnswer(el.value)},obsgo(){if(myTurn())obsAnswer([0,1,2].map(j=>+(document.getElementById('obs'+j)||{}).value))},
  tipok(d){const t=tipsCfg();if(!t.seen.includes(d.id))t.seen.push(d.id);LS.set('tk.tips',t)},tipsoff(){const t=tipsCfg();t.off=1;LS.set('tk.tips',t);toast('Подсказки выключены. Включить — в меню')},tipsreset(){LS.set('tk.tips',{off:0,seen:[]});UI.sheet=null;toast('Подсказки снова включены')},
- play(d,t){if(!myTurn()||!G.fight)return;const f=G.fight,k=+d.k,id=f.me.hand[k];if(!id)return;
+ play(d,t){if(!G.fight||!myFight())return;const f=G.fight,k=+d.k,id=ME(f).hand[k];if(!id)return;
   if(UI.csel&&UI.csel.k===k&&UI.csel.id===id){const s=curSel(f);UI.csel=null;flyFrom(t);playCard(k,s?s.t:defTarget(f,id),false);return}
   UI.csel={k,id,t:defTarget(f,id)};render()},
  cplay(){A.cgo(false)},cboost(){A.cgo(true)},
- cgo(b){if(!myTurn()||!G.fight||!UI.csel)return;const s=curSel(G.fight);UI.csel=null;if(!s){render();return}flyFrom(document.querySelector('.card2.sel'));playCard(s.k,s.t,b)},
+ cgo(b){if(!G.fight||!myFight()||!UI.csel)return;const s=curSel(G.fight);UI.csel=null;if(!s){render();return}flyFrom(document.querySelector('.card2.sel'));playCard(s.k,s.t,b)},
  ccancel(){UI.csel=null},
- ztarget(d){if(!myTurn()||!G.fight)return;const z=d.z==='me'?'me':+d.z;const s=UI.csel&&curSel(G.fight);
+ ztarget(d){if(!G.fight||!myFight())return;const z=d.z==='me'?'me':/^p\d$/.test(d.z)?d.z:+d.z;const s=UI.csel&&curSel(G.fight);
   if(s){if(s.tl.includes(z))UI.csel.t=z}else if(z!=='me')UI.aim=UI.aim===z?null:z},
- endround(){if(myTurn())endRound()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myTurn())redoHand()},flee(){if(myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},ftalk(){if(myTurn())talkFight()},fmore(){if(myTurn())fightNext(1)},fini(){if(myTurn())iniFight()},
+ endround(){if(myFight())endHero()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myFight())redoHand()},flee(){if(myFight()||myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},ftalk(){if(myFight())talkFight()},fmore(){if(myTurn())fightNext(1)},fini(){if(myFight())iniFight()},
  hidefight(){UI.hideFight=fightKey()},
  skip(){if(!online()||!connected()||NET.online.includes(act().pid))return;log(act().name+' не в сети, ход пропущен.');endTurn()},
  skipgen(){if(UI.gen){UI.gen.skipped=1;UI.gen.ctl.abort()}},journal(){UI.sheet={kind:'journal'}},

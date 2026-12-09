@@ -628,3 +628,15 @@ button.meter .ml{text-decoration:underline dotted}
 .lorei{border-left:3px solid #8fb7ff;padding:6px 0 6px 10px;margin:8px 0}
 .lorei p{margin:4px 0 0}
 .lorei.unk{border-left-color:#3a3f47;opacity:.8}
+/* бой всем отрядом: товарищи маленькими портретами, очередь ходов */
+.pmini{position:absolute;left:8px;top:40px;display:flex;gap:6px;z-index:3}
+.pmini .unit{position:relative;bottom:auto;left:auto;right:auto;width:62px}
+.pmini .unit::before{display:none}
+.pmini .unit .ti{width:44px;height:44px;border-width:2px}
+.pmini .unit .un{font-size:11px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmini .unit .ubar{height:12px}.pmini .unit .ubar span{font-size:9px}
+.pmini .unit .ublk{transform:scale(.8)}
+.unit.down{filter:grayscale(1);opacity:.45}
+.unit.pm.off .ti{border-style:dashed}
+.porder{margin:6px 2px 0;color:var(--mut,#9aa3ad)}
+.porder .cur{color:#f2c14e;font-weight:700}.porder .done{opacity:.6}.porder .dn{text-decoration:line-through;opacity:.5}
