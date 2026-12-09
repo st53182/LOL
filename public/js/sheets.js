@@ -53,6 +53,7 @@ function sheetHTML(S){
  if(S.kind==='note')return noteShow(S.n);
  if(S.kind==='mail')return mailHTML();
  if(S.kind==='mind')return mindHTML();
+ if(S.kind==='book')return bookHTML(S);
  if(S.kind==='base')return baseHTML();
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();
@@ -89,7 +90,7 @@ function sheetHTML(S){
   <h3 class="h3">Задания</h3><div class="items">${G.quests.map((q,n)=>{const T=QX(n),st=q.done?'выполнено':q.step<0?'не взято, заказчик: '+T.g.t+' (место '+num(q.giver)+')':q.step<q.steps.length?'цель: '+T.st[q.step].t+' (место '+num(q.steps[q.step])+')':'вернуться: '+T.g.t+' (место '+num(q.giver)+')';return`<div class="item"><div><b>${QL[n]} · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div>${q.step>=0&&!q.done?`<div class="small" style="margin-top:4px">${esc(T.g.x)}</div>`:''}</div></div>`}).join('')}</div>
   <button class="btn" data-a="close" style="width:100%">Закрыть</button>`}
  if(S.kind==='menu'){const canQuit=!online()||isHost();return`<div class="tag">Меню</div><h2>Экспедиция</h2><p class="small mut">${online()?'Игра сохраняется на сервере и в каждом телефоне.':'Игра сохраняется после каждого хода.'} Карта № ${G.seed}.</p>
-  <div class="opts"><button class="opt" data-a="journal">Летопись и задания</button>${NET.tts?`<button class="opt" data-a="voice">Голос чтения: ${VO.v==='m'?'мужской':'женский'}<span class="ch">сменить</span></button>`:''}<button class="opt" data-a="snd">${SND.on?'Выключить звук тумана':'Включить звук тумана'}<span class="ch">ветер, гул, треск рации</span></button><button class="opt" data-a="tipsreset">${tipsCfg().off?'Включить подсказки для новичков':'Показать подсказки заново'}</button>${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
+  <div class="opts"><button class="opt" data-a="journal">Летопись и задания</button><button class="opt" data-a="music">${MUS.on?'Выключить музыку':'Включить музыку'}</button>${NET.tts?`<button class="opt" data-a="voice">Голос чтения: ${VO.v==='m'?'мужской':'женский'}<span class="ch">сменить</span></button>`:''}<button class="opt" data-a="snd">${SND.on?'Выключить звук тумана':'Включить звук тумана'}<span class="ch">ветер, гул, треск рации</span></button><button class="opt" data-a="tipsreset">${tipsCfg().off?'Включить подсказки для новичков':'Показать подсказки заново'}</button>${online()?'<button class="opt" data-a="toroom">К комнате и списку игроков</button>':'<button class="opt" data-a="tohome">Выйти к героям (продолжить позже)</button>'}
   ${canQuit?`<button class="opt" data-a="quit" style="${S.q?'border-color:#ff6b4a':''}">${S.q?'Точно? Нажмите ещё раз':'Завершить экспедицию досрочно'}<span class="ch">находки сохранятся</span></button>`:''}
   <button class="opt" data-a="close">Вернуться к игре</button></div>`}
  if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h)return'';const busy=heroBusy(h);
@@ -104,7 +105,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Закрыть</button>${busy?'':`<button class="btn warn" data-a="del">${S.d?'Удалить навсегда?':'Удалить героя'}</button>`}</div>`}
  if(S.kind==='create'){const d=S.dr;return`<div class="tag">Новый герой</div><h2>Кто отправится в туман?</h2>
   <div class="field"><label for="hname">Имя</label><input type="text" id="hname" maxlength="18" value="${esc(d.name)}" placeholder="${esc(d.ph)}"></div>
-  <div class="field"><label>Призвание</label><div class="pick">${Object.entries(ARCH).map(([k,a])=>`<button class="pk pkp ${d.arch===k?'on':''}" data-a="arch" data-v="${k}">${aimg('arch-'+k,'pkimg')}<b>${a.n}</b><span>${a.d}</span></button>`).join('')}</div></div>
+  <div class="field"><label>Призвание</label><div class="pick">${Object.entries(ARCH).map(([k,a])=>`<button class="pk pkp ${d.arch===k?'on':''} ${k==='keeper'&&!keeperOk()?'locked':''}" data-a="arch" data-v="${k}">${aimg('arch-'+k,'pkimg')}<b>${a.n}</b><span>${k==='keeper'&&!keeperOk()?'🔒 Откроется после концовки «'+END_T.watch[0]+'».':a.d}</span></button>`).join('')}</div></div>
   <div class="field"><label>Дополнительное очко</label><div class="pick">${ST.map(s=>`<button class="pk ${d.free===s?'on':''}" data-a="free" data-v="${s}"><b>${SN[s]} ${ARCH[d.arch].s[s]+(d.free===s?1:0)}</b></button>`).join('')}</div></div>
   <div class="field"><label>Цвет фишки</label><div class="row">${COLORS.map((c,k)=>`<button class="sw ${d.ci===k?'on':''}" style="--hc:${c}" data-a="color" data-v="${k}" aria-label="Цвет ${k+1}"></button>`).join('')}</div></div>
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}

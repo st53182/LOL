@@ -134,7 +134,7 @@ function rawEnc(i){
  case 'obs':return obsEnc();
  case 'totem':return totemEnc(i);
  case 'none':return quietEnc(i,0);
- case 'airship':case 'sub':return vehEnc(i);
+ case 'airship':case 'sub':case 'lift':return vehEnc(i);
  case 'secret':return secretEnc(i);
  case 'trade':return{tag:'Фактория',col:TY.trade[2],title:'Фактория старателей',text:'Бревенчатые склады, причал для лодок и лавка, где пахнет керосином и кофе. Старатели скупают находки и продают снаряжение. Ассортимент у каждой фактории свой.',opts:[{l:'Торговать',shop:1},{l:'Купить керосин — 1 золото',cost:1,wd:0,win:{x:'Старатель отливает вам керосин из бочки и не берёт сдачи.',r:{oil:4}}},{l:'Уйти',leave:1}]};
  case 'beacon':return beaconEnc(i);

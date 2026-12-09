@@ -418,3 +418,16 @@ const SPECIAL={
  'event-6':{l:'Поставить штормовой лагерь',req:['surv',1],win:{x:'Растяжки держат, отряд спит в тепле.',r:{xp:2,hp:2}}},
  'q0-0':{l:'Тихо обойти змей',req:['stealth',1],win:{x:'Ни одна змея не шелохнулась. Дневник у вас.'},qstep:1},
  'q4-0':{l:'Найти брод по течению',req:['nav',2],win:{x:'Вы находите отмель у самой башни и спокойно достаёте язык колокола.'},qstep:1}};
+
+// Пятое призвание «Хранитель» и реликвия Подземья (остальное — в deep.js). Здесь, чтобы вещи и карты были известны до загрузки героев.
+ARCH.keeper={n:'Хранитель',d:'Бывший смотритель маяка: держит свет, когда другие теряют голову. Опора отряда в темноте.',s:{str:2,agi:1,mind:2,cha:2}};
+ARCH_SK.keeper={surv:1,med:1};
+Object.assign(CARDS,{
+ k_ward:{n:'Свет фонаря',c:1,t:'def',d:{block:6,regen:1}},
+ k_vigil:{n:'Бессонный дозор',c:1,t:'def',d:{block:5,keep:1}},
+ k_flash:{n:'Вспышка маяка',c:1,t:'skl',x:1,d:{stun:1,weak:1}},
+ k_steady:{n:'Твёрдая рука',c:0,t:'atk',d:{dmg:5,draw:1}},
+ ally_keeper:{n:'Фонарь рядом',c:0,t:'def',d:{block:4,regen:1},ally:'keeper'},
+ c_deep:{n:'Тепло глубины',c:1,t:'def',d:{block:6,heal:3,regen:1},it:'deepheart'}});
+ARCH_CARDS.keeper=['k_ward','k_vigil','k_flash','k_steady'];
+IT.deepheart={n:'Сердце глубины',sl:'neck',b:{str:1,mind:1,cha:1},r:1,sup:1,cls:'keeper',cb:{mind:1},d:'Реликвия Подземья: камень, который тихо бьётся, как сердце.',en:'a fist-sized dark red crystal glowing from within and softly pulsing like a heart',card:'c_deep'};

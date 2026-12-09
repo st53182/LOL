@@ -51,8 +51,8 @@ function tevHTML(){const e=G.tev,T=TEV[e.i],h=act(),mine=myTurn(),K=TEV_K[T.k];
 // полоска трёх шагов хода в нижней панели
 function phaseBar(){const s=phase(),i=G.tev||s==='event'?0:s==='move'?1:s==='done'?3:2;
  return`<ol class="phb" aria-label="Шаги хода">${['Событие','Шаг','Действие'].map((n,k)=>`<li class="${k<i?'ok':k===i?'on':''}">${k+1}. ${n}</li>`).join('')}</ol>`}
-function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='airship'||c.t==='sub')return'К машине';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
-const canExplore=c=>c.t==='airship'||c.t==='sub'||c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
+function exploreLabel(c){if(c.t==='gate')return'Осмотреть Врата';if(c.t==='airship'||c.t==='sub')return'К машине';if(c.t==='lift')return'К клети';if(c.t==='trade')return'Зайти в факторию';if(c.t==='camp'||c.t==='start')return'Сделать привал';return'Исследовать: '+TY[shownT(c)][0].toLowerCase()}
+const canExplore=c=>c.t==='airship'||c.t==='sub'||c.t==='lift'||c.t==='gate'||c.t==='camp'||c.t==='start'||c.t==='trade'||!c.done;
 function phaseHint(h){if(G.tev)return'Шаг 1 из 3: событие дня.';const s=phase();
  if(s==='move')return'Шаг 2 из 3: идите на одну-две клетки или останьтесь на месте.';
  if(s==='extra')return'Ещё шаг: выберите соседнюю клетку. После него ход закончится.';

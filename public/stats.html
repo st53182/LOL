@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Туманный Компас · статистика партий</title>
+<style>
+:root{--bg:#0d171c;--panel:#16232a;--line:#2a3d47;--ink:#f3eee0;--mut:#9db0ac;--gold:#f2c14e;--sea:#3ad0c0;--coral:#ff6b4a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}h1{font:700 30px/1.1 Georgia,serif;margin:6px 0 4px}h2{font:700 20px Georgia,serif;margin:26px 0 10px}
+a{color:var(--sea)}.mut{color:var(--mut)}.small{font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.tile b{display:block;font-size:28px;color:var(--gold)}.tile span{font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600;font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:10px;border-radius:5px;background:#24343d;min-width:80px}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--sea)}.bar.c i{background:var(--coral)}
+.err{padding:14px;border-radius:12px;background:#3a1d17;border:1px solid #7a3426}
+</style>
+</head>
+<body><main>
+<p class="small"><a href="/">← В игру</a></p>
+<h1>Статистика партий</h1>
+<p class="mut small">Обезличенные итоги последних экспедиций (до 3000): чем они кончаются, сколько длятся и какие враги чаще всего побеждают героев. Нужна, чтобы настраивать баланс.</p>
+<div id="out"><p class="mut">Загружаем…</p></div>
+</main>
+<script src="js/data.js"></script>
+<script>
+const escH=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const RES={win:'Колосс проснулся',lull:'Колыбельная',watch:'На часах',escape:'Дорога домой',quit:'Прервана',lose:'Прервана'};
+const LEN={short:'Короткая',normal:'Обычная',long:'Долгая'},DIF={story:'Сюжетная',normal:'Обычная',hard:'Суровая'};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const bar=(v,cls)=>`<div class="bar ${cls||''}"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div>`;
+const foeName=k=>{const F=FOES[+k];return F?(F.name||(DNG[+k]&&DNG[+k].t)||('Враг '+k)):'Враг '+k};
+function group(title,o,names){const ks=Object.keys(o||{});if(!ks.length)return'';
+ return`<h2>${title}</h2><table><tr><th></th><th class="n">Партий</th><th class="n">Дошли до конца</th><th></th><th class="n">Дней в среднем</th></tr>${ks.sort((a,b)=>o[b].n-o[a].n).map(k=>{const g=o[k];return`<tr><td>${escH((names&&names[k])||k)}</td><td class="n">${g.n}</td><td class="n">${pct(g.done,g.n)}%</td><td>${bar(pct(g.done,g.n))}</td><td class="n">${g.days!=null?g.days:'—'}</td></tr>`}).join('')}</table>`}
+fetch('/api/stats').then(r=>r.json()).then(d=>{if(d.error)throw new Error(d.error);
+ const done=['win','lull','watch','escape'].reduce((s,k)=>s+((d.res||{})[k]||0),0);
+ const lost=Object.values(d.foes||{}).reduce((s,f)=>s+f.lost,0),won=Object.values(d.foes||{}).reduce((s,f)=>s+f.won,0);
+ let h=`<div class="tiles"><div class="tile"><b>${d.games}</b><span>экспедиций</span></div><div class="tile"><b>${pct(done,d.games)}%</b><span>дошли до одной из концовок</span></div>
+  <div class="tile"><b>${won+lost?pct(won,won+lost)+"%":"—"}</b><span>боёв выиграно</span></div>${d.goals?`<div class="tile"><b>${d.goals}</b><span>общих целей отряда выполнено</span></div>`:''}${d.trust!=null?`<div class="tile"><b>${d.trust>0?'+':''}${d.trust}</b><span>доверие в отрядах к концу</span></div>`:''}</div>`;
+ const rs=Object.entries(d.res||{}).sort((a,b)=>b[1]-a[1]);
+ if(rs.length)h+=`<h2>Чем кончаются экспедиции</h2><table>${rs.map(([k,v])=>`<tr><td>${escH(RES[k]||k)}</td><td class="n">${v}</td><td class="n">${pct(v,d.games)}%</td><td>${bar(pct(v,d.games),k==='quit'||k==='lose'?'c':'')}</td></tr>`).join('')}</table>`;
+ h+=group('По длине',d.len,LEN)+group('По сложности',d.diff,DIF)+group('По составу',d.size);
+ const ar=d.arch||{};if(Object.keys(ar).length)h+=`<h2>Призвания</h2><table><tr><th></th><th class="n">Героев в партиях</th><th class="n">Дошли до конца</th><th></th></tr>${Object.keys(ar).sort((a,b)=>ar[b].n-ar[a].n).map(k=>`<tr><td>${escH(ARCH[k]?ARCH[k].n:k)}</td><td class="n">${ar[k].n}</td><td class="n">${pct(ar[k].done,ar[k].n)}%</td><td>${bar(pct(ar[k].done,ar[k].n))}</td></tr>`).join('')}</table>`;
+ const fs=Object.entries(d.foes||{}).filter(([k,f])=>f.lost+f.won>0).sort((a,b)=>b[1].lost/(b[1].lost+b[1].won)-a[1].lost/(a[1].lost+a[1].won));
+ if(fs.length)h+=`<h2>Враги: где герои проигрывают</h2><table><tr><th></th><th class="n">Побед</th><th class="n">Поражений</th><th class="n">Проигрышей</th><th></th></tr>${fs.map(([k,f])=>`<tr><td>${escH(foeName(k))}</td><td class="n">${f.won}</td><td class="n">${f.lost}</td><td class="n">${pct(f.lost,f.lost+f.won)}%</td><td>${bar(pct(f.lost,f.lost+f.won),'c')}</td></tr>`).join('')}</table>`;
+ if(!d.games)h='<p class="mut">Пока ни одной завершённой экспедиции.</p>';
+ document.getElementById('out').innerHTML=h})
+ .catch(e=>{document.getElementById('out').innerHTML=`<p class="err">Статистика недоступна: ${escH(e.message||e)}</p>`});
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ const AP='art/world/';
 const aimg=(id,cls,alt,eager)=>`<img class="${cls}" src="${AP}${id}.webp" alt="${esc(alt||'')}"${eager?'':' loading="lazy"'} decoding="async">`;
 // вариант тайла: у соседей по горизонтали и вертикали всегда разные картинки; лагерь и Врата — только в долине
 const tileArt=(c,i)=>{const val=(G.cur||'valley')==='valley';if(val&&c.t==='start')return'tile-start';if(val&&c.t==='camp')return'tile-camp';if(c.t==='gate')return'tile-gate';
- const[x,y]=xy(i);return`tile-${c.tr}-${(x+2*y+((G.seed>>>0)%3))%3}`};
+ const[x,y]=xy(i);return`tile-${c.tr>8?[2,4,5,6][c.tr-9]||2:c.tr}-${(x+2*y+((G.seed>>>0)%3))%3}`};
 function encArt(i){const c=G.cells[i];if(c.mid)return'dil-11';if(c.urg!=null)return'urg-'+c.urg;if(c.duo)return'duo';if(c.dil!=null)return'dil-'+c.dil;if(c.gq&&GQT[c.gq.a])return GQT[c.gq.a][c.gq.r];if(c.sq!=null&&SQ[c.sq])return SQ[c.sq][c.sr];switch(c.t){case'airship':return'veh-airship';case'sub':return'veh-sub';case'totem':return'totem-'+c.tk;case'trade':return'trade-0';case'obs':return'obs-0';case'beacon':return'beacon-0';case'secret':return'sec-'+(c.sl||'desert');case'dialog':return'dlg-'+c.k;case'riddle':return'ask-'+(c.k%4);case'dig':return'dig-'+c.k;case'art':return'art-'+c.k;case'danger':return'dng-'+c.k;case'event':return'evt-'+c.k;
  case'qg':return'q'+G.quests[c.q].tpl+'-g';case'qs':return'q'+G.quests[c.q].tpl+'-s'+c.s;default:return tileArt(c,i)}}
 const tok=(h,cls='')=>`<div class="tok ${cls}" style="--hc:${col(h.color)}">${esc((h.name||'?')[0])}${ARCH[h.arch]?pimg(h):''}</div>`;
@@ -29,15 +29,16 @@ function renderHome(){
  $('#app').innerHTML=`<div class="home">${aimg('cover','cover','Экспедиция подъезжает к стене тумана',1)}<header class="mast"><div><h1>Туманный Компас</h1>
  <p>1978 год. За стеной вечного тумана открыта новая земля. Соберите экспедицию из 1–4 героев: каждая партия — новая карта 6×8, а герои и находки остаются с вами.</p></div>${ROSE}</header>
  ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} (ориентир ${LG.maxDay||28}) · печатей ${LG.seals} из ${LENS[lenOf(LG)].seals} · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ ${togetherHTML()}
  <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
  <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
  <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
  ${lenPick()}${diffPick()}${startPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
- <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> ${mailHome()}</div>
+ <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
  ${LG?'':'<div class="row" style="margin:0 0 10px"><button class="btn" data-a="sortie">Вылазка на 10 минут</button><span class="small mut">один герой, одна новая сцена</span></div>'}
- <section class="net"><h2>По сети</h2><p class="small mut">Каждый играет на своём телефоне со своим героем, до 4 игроков.</p>${net}${appHTML()}</section>
+ <section class="net">${appHTML()}</section>
  <details class="rules"><summary>Как играть</summary><ul>
  <li>Отряд путешествует вместе: все герои стоят на одной клетке. В свой ход игрок решает, куда группа идёт дальше и что исследовать, а в бою товарищи всегда рядом и приходят на подмогу. Трудную местность отряд проходит без потерь, если у кого-то есть нужный навык; иначе платит каждый, у кого нет снаряжения. Обессилевшего героя отряд выхаживает на месте.</li>
  <li>Игроки ходят по очереди. Ход из трёх шагов: 1) событие дня — хорошее, плохое или с выбором, иногда задевает товарища или весь отряд; 2) шаг на одну-две клетки (и по диагонали) или остаться; 3) исследовать клетку, сделать ещё шаг, отдохнуть или закончить ход. Шаг на опасность — засада, бой начинается сразу.</li>
@@ -58,7 +59,7 @@ function renderHome(){
  <li>По сети каждый видит общую карту и события товарищей. Если игрок пропал из сети, остальные могут пропустить его ход.</li>
  <li>Если на сервере включён летописец, каждую экспедицию Claude пишет заново: название, персонажей, задания и встречи. Перечитать можно в меню, «Летопись и задания».</li>
  <li>Опыт, золото и предметы сохраняются после экспедиции, даже неудачной. Новый уровень даёт очко характеристики. Войдите в аккаунт — и герои будут храниться на сервере, на любом устройстве.</li></ul></details>
- <p class="note">${typeof acctOn==='function'&&acctOn()?'Ваши герои хранятся в аккаунте на сервере.':'Без аккаунта доступны только базовые герои, и их прогресс не сохраняется.'}</p></div>`;
+ <p class="note">${typeof acctOn==='function'&&acctOn()?'Ваши герои хранятся в аккаунте на сервере.':'Без аккаунта доступны только базовые герои, и их прогресс не сохраняется.'}</p><p class="small mut"><a href="/stats.html">Статистика партий</a></p></div>`;
  if(UI.focusCode){UI.focusCode=0;$('#rcode')?.focus()}}
 function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,st=NET.status;
  const back='<div class="row" style="margin-bottom:12px"><button class="btn ghost" data-a="tohome">К героям</button></div>';

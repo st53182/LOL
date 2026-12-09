@@ -3,7 +3,7 @@ const A={
  sel(d){if(localGame())return;const rw=roster.find(x=>x.id===d.id);if(rw&&rw.watch){toast(rw.name+' стоит на часах у Врат и больше не уходит в экспедиции');return}const i=UI.sel.indexOf(d.id);if(i>=0)UI.sel.splice(i,1);else if(UI.sel.length<4)UI.sel.push(d.id);else toast('В экспедицию идут не больше 4 героев')},
  hero(d){UI.sheet={kind:'hero',id:d.id}},
  create(){const used=new Set(roster.map(h=>h.color));UI.sheet={kind:'create',dr:{name:'',ph:NAMES[Math.floor(Math.random()*NAMES.length)],arch:'seer',free:'cha',ci:Math.max(0,COLORS.findIndex(c=>!used.has(c)))}}},
- arch(d){UI.sheet.dr.arch=d.v},free(d){UI.sheet.dr.free=d.v},color(d){UI.sheet.dr.ci=+d.v},
+ arch(d){if(d.v==='keeper'&&!keeperOk()){toast('Хранитель откроется после концовки «'+END_T.watch[0]+'»');return}UI.sheet.dr.arch=d.v},free(d){UI.sheet.dr.free=d.v},color(d){UI.sheet.dr.ci=+d.v},
  save(){const d=UI.sheet.dr,h=mkHero((d.name.trim()||d.ph).slice(0,18),d.arch,d.ci,d.free);roster.push(h);if(UI.sel.length<4)UI.sel.push(h.id);if(!UI.myHero){UI.myHero=h.id;LS.set('tk.myhero',h.id)}h.look=randomLook();normHero(h);saveR();UI.sheet={kind:'hero',id:h.id};toast(h.name+' готов к пути. Выберите облик и нарисуйте портрет')},
  pt(d){const h=roster.find(x=>x.id===UI.sheet.id);if(h&&h.pts>0){h.stats[d.s]++;h.pts--;saveR();if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}},
  del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
@@ -27,8 +27,7 @@ const A={
  endroom(){UI.end=null;UI.scr='room'},
  leave(){if(NET.room&&!UI.lv){UI.lv=1;return}UI.lv=0;wsSend({t:'leave'});leftRoom()},
  kick(d){wsSend({t:'kick',pid:d.pid})},
- invite(){const code=NET.code,url=location.origin+location.pathname+'?room='+code;
-  (navigator.clipboard?navigator.clipboard.writeText('Туманный Компас: заходи в комнату '+code+' — '+url):Promise.reject()).then(()=>toast('Приглашение скопировано')).catch(()=>toast('Код комнаты: '+code))},
+ invite(){inviteShare()},book(){UI.sheet={kind:'book',i:0}},bkpg(d){if(UI.sheet&&UI.sheet.kind==='book')UI.sheet.i=+d.i},bknote(d){bookNote(d.id)},bkcard(d){bookCard(d.id)},music(){musToggle()},
  cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&reachOf(h).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
  peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&reachOf(h).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},
@@ -120,5 +119,6 @@ const saved=NET_OK?LS.get('tk.net',null):null;
 if(saved&&saved.code){NET.code=String(saved.code);UI.mode='online';const s=LS.get('tk.snap',null);
  G=s&&s.code===NET.code?cleanG(s.G):null;UI.scr=G&&!G.fin&&G.heroes.some(h=>h.pid===NET.pid)?'game':'room';if(G&&G.fin)G=null,UI.scr='room';connect()}
 else if(UI.codeDraft&&!G)UI.focusCode=1;
+autoJoin();
 render();
 

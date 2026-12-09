@@ -555,3 +555,27 @@ details.pg summary{cursor:pointer;font-weight:600}
 .snb{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}.snb.anx{color:#ff9a7a}
 .snbar{display:flex;gap:4px;margin:6px 0 10px}.snbar i{flex:1;height:10px;border-radius:5px;background:#2a2d33}.snbar i.on{background:#8fb7ff}.snbar i.lo{background:#ff7a5a}
 p.anx{color:#ffb3a1}
+.trip.deep .tbg{background-color:#120e18}
+.trip.deep .tveh{top:40%;color:#ffd36b;animation-name:dive}
+.trip.deep .bb.sp{border:0;background:#ffb04a;box-shadow:0 0 8px #ff8a2a}
+.pk.locked{opacity:.55;filter:grayscale(.7)}
+.trip.deep .tbg{background-color:#120e18}
+.trip.deep .tveh{top:40%;color:#ffd36b;animation-name:dive}
+.trip.deep .bb.sp{border:0;background:#ffb04a;box-shadow:0 0 8px #ff8a2a}
+.pk.locked{opacity:.55;filter:grayscale(.7)}
+/* играть вместе */
+.tog{margin:18px 0;padding:16px;border-radius:16px;background:#16282c;border:1px solid #2f5a52}
+.tog h2{font-size:26px;margin:0 0 8px}
+.steps{margin:0 0 12px;padding-left:22px;display:grid;gap:6px}.steps li{line-height:1.35}
+.togb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.togb>.btn.pri{flex:1 1 220px;min-height:52px;font-size:17px}
+.solo{padding:10px 12px;border-radius:12px;background:#2a2410;border:1px solid #8a6d1e;color:#ffe08a}
+/* общий дневник */
+.book{background:#efe6cf;color:#241d12;border-radius:14px;padding:16px;margin:6px 0 10px;box-shadow:inset 0 0 40px rgba(120,90,40,.25)}
+.book h2{color:#241d12;margin:4px 0 8px}.book .h3{color:#5a4320}.book .small.mut,.bkd{color:#6b5a3a}
+.bkd{font-size:13px;font-weight:700}.bkt{font-family:Georgia,serif;font-style:italic;line-height:1.5}
+.bkps{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.bkh{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}
+.bkh img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid var(--hc)}
+.bkl{margin:4px 0 8px;padding-left:20px}.bkl li{margin:3px 0}
+.book textarea{width:100%;border-radius:10px;border:1px solid #b9a77f;background:#fbf6ea;color:#241d12;padding:8px;font:inherit}
+.book .btn{background:#e2d5b4;color:#241d12;border-color:#b9a77f}
+.bknav{justify-content:space-between}

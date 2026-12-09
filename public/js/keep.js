@@ -37,7 +37,7 @@ function atlFin(F){if(!F||F.atlDone)return 0;const before=atlCount(),a=F.atl||{}
  if(['win','lull','watch','escape'].includes(F.res)&&!atlHas('n',F.res))PROF.atl.n.push(F.res);
  for(const c of F.comp||[]){if(!atlHas('c',c))PROF.atl.c.push(c);PROF.cc[c]=(PROF.cc[c]||0)+1}
  PROF.runs++;F.atlDone=1;F.atlNew=atlCount()-before;saveProf();return F.atlNew}
-function atlasHTML(){const eps=ATLAS_EP(),LN={valley:'Долина',desert:'Пустыня Шёпота',isles:'Туманные острова'};
+function atlasHTML(){const eps=ATLAS_EP(),LN={valley:'Долина',desert:'Пустыня Шёпота',isles:'Туманные острова',under:'Подземье'};
  const sec=(t,list)=>{const n=list.filter(x=>x.ok).length;return`<h3 class="h3">${t} · ${n} из ${list.length}</h3><div class="atl">${list.map(x=>`<span class="chip ${x.ok?'s':'atq'}" title="${esc(x.h||'')}">${x.ok?esc(x.n):'? '+esc(x.h||'')}</span>`).join('')}</div>`};
  const epN=k=>{const m=k.match(/^dil-(\d+)/);if(m){const d=+m[1];return d>=9?'Глава вторая сезона':d<3?LN.valley:d<6?LN.desert:LN.isles}const p=k.match(/^pl-(\w+)-(\d)/);if(p)return'Личная история: '+(ARCH[p[1]]?ARCH[p[1]].n:'')+', глава '+(+p[2]+1);if(/^act-/.test(k))return'Сюжет';if(/^gate/.test(k))return'Врата';return'Встреча'};
  return`<div class="tag">Атлас тумана</div><h2>Открыто ${atlCount()} из ${ATL_N()}</h2><p class="small mut">Всё, что ваши отряды видели за стеной. Неоткрытое отмечено знаком «?» и подсказкой, где его искать.</p>
@@ -46,7 +46,7 @@ function atlasHTML(){const eps=ATLAS_EP(),LN={valley:'Долина',desert:'Пу
  ${sec('Существа',DNG.map((d,i)=>({ok:atlHas('f',i),n:d.t,h:'опасность на карте'})))}
  ${sec('Страницы дневника',PAGES.map((_,i)=>({ok:atlHas('p',i),n:'Страница '+(i+1),h:'дневник Халворсена'})))}
  ${sec('Спутники',Object.keys(COMP).map(k=>({ok:atlHas('c',k),n:COMP[k].n.split(',')[0],h:'встреча в пути'})))}
- ${sec('Земли',['valley','desert','isles'].map(k=>({ok:atlHas('l',k)||k==='valley'&&PROF.runs>0,n:LN[k],h:k==='desert'?'дирижабль':'подводная лодка'})))}
+ ${sec('Земли',['valley','desert','isles','under'].map(k=>({ok:atlHas('l',k)||k==='valley'&&PROF.runs>0,n:LN[k],h:k==='desert'?'дирижабль':k==='under'?'шахтная клеть, после победы над Стражем':'подводная лодка'})))}
  <h3 class="h3">Открытия</h3><div class="items">${UNL.map(u=>{const ok=u.ok();return`<div class="item"><div><b class="${ok?'':'mut'}">${ok?'✓ ':''}${esc(u.n)}</b><div class="small mut">${esc(u.d)}${ok?'':' — '+esc(u.how())}</div></div></div>`}).join('')}</div>
  <button class="btn" data-a="close" style="width:100%;margin-top:10px">Закрыть</button>`}
 {const base=pgAdd;pgAdd=function(h,chips){const n=G&&G.plot?G.plot.pg.length:0;base(h,chips);if(G&&G.plot)for(const p of G.plot.pg)atlMark('p',p)}}

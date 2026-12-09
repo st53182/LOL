@@ -50,6 +50,8 @@ async function summary() {
     for (const v of r.ag || []) { ag++; agOk += v; }
     if (r.n > 1) { multi++; trust += r.trust || 0; }
   }
-  return { games: rows.length, res, len: by('len'), diff: by('diff'), foes, goals: ag ? Math.round(agOk / ag * 100) + '%' : null, trust: multi ? Math.round(trust / multi * 10) / 10 : null };
+  const arch = {}; for (const r of rows) for (const a of r.arch || []) { const g = arch[a] = arch[a] || { n: 0, done: 0 }; g.n++; if (['win', 'lull', 'watch', 'escape'].includes(r.res)) g.done++; }
+  for (const r of rows) r.size = r.n > 1 ? (r.online ? 'по сети' : 'вдвоём+ на одном') : 'соло';
+  return { games: rows.length, arch, size: by('size'), res, len: by('len'), diff: by('diff'), foes, goals: ag ? Math.round(agOk / ag * 100) + '%' : null, trust: multi ? Math.round(trust / multi * 10) / 10 : null };
 }
 module.exports = { add, summary };
