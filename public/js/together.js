@@ -15,7 +15,12 @@ function musSync(){if(!MUS.on){MUS.a.forEach(a=>{if(a&&!a.paused)musFade(a,0,600
  a.onerror=()=>{MUS.ok[t]=false;if(MUS.cur===t)MUS.cur=null};
  a.play().then(()=>{MUS.ok[t]=true;musFade(a,musVol(),1800)}).catch(()=>{if(MUS.cur===t)MUS.cur=null});
  if(old&&!old.paused)musFade(old,0,1500,()=>old.pause())}
-function musToggle(){MUS.on=!MUS.on;LS.set('tk.music',MUS.on);if(MUS.on&&typeof SND!=='undefined'&&SND.on){sndToggle()}musSync();toast(MUS.on?'Музыка включена':'Музыка выключена')}
+// панель в меню и настройках: выключатель и громкость (0–100 %), запоминается на телефоне
+function musHTML(){const v=Math.round(MUS.vol*100);return`<div class="mus"><div class="musr"><b>Музыка</b><button class="sw ${MUS.on?'on':''}" data-a="music" role="switch" aria-checked="${MUS.on}" aria-label="Музыка">${MUS.on?'вкл':'выкл'}</button></div>
+ <label class="musr" for="mvol"><span class="small mut">Громкость</span><input type="range" id="mvol" min="0" max="100" step="5" value="${v}" ${MUS.on?'':'disabled'}><b id="mvolv">${v}%</b></label></div>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mvol'){MUS.vol=Math.max(0,Math.min(1,+e.target.value/100));LS.set('tk.mvol',MUS.vol);const b=document.getElementById('mvolv');if(b)b.textContent=Math.round(MUS.vol*100)+'%';
+ const a=MUS.a[MUS.k];if(a&&!a.paused)try{a.volume=musVol()}catch(x){}}});
+function musToggle(){MUS.on=!MUS.on;LS.set('tk.music',MUS.on);if(MUS.on&&typeof SND!=='undefined'&&SND.on){sndToggle()}musSync()}
 document.addEventListener('pointerdown',()=>{if(MUS.on&&!MUS.cur)musSync()},{passive:true});
 setInterval(()=>{if(MUS.on&&MUS.cur)musSync()},1000);
 {const base=render;render=function(){base();try{musSync()}catch(e){}}}

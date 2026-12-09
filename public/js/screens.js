@@ -36,7 +36,7 @@ function renderHome(){
  ${lenPick()}${diffPick()}${startPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
  ${typeof accountHTML==="function"?accountHTML():""}
  ${typeof chronHome==='function'?chronHome():''}
- <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
+ <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="sound">Звук</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
  ${LG?'':'<div class="row" style="margin:0 0 10px"><button class="btn" data-a="sortie">Вылазка на 10 минут</button><span class="small mut">один герой, одна новая сцена</span></div>'}
  <section class="net">${appHTML()}</section>
  <details class="rules"><summary>Как играть</summary><ul>
