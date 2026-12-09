@@ -1,0 +1,27 @@
+// Туманный Компас — бои в 3D. Сцена на WebGL (three.js, js/f3d.bundle.js) рисует поле, фигурки, фонарь, туман, удары и щиты;
+// карты, зоны и вся логика боя прежние. Сцена грузится при первом бое. Без WebGL или если выключено в настройках — плоское поле.
+const F3={on:LS.get('tk.f3d',true)!==false,load:null,fail:false,gl:null};
+function f3dOk(){if(F3.fail)return false;if(F3.gl==null){try{const c=document.createElement('canvas');F3.gl=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){F3.gl=false}}return F3.gl}
+const f3dUse=()=>F3.on&&f3dOk();
+function f3dFail(e){F3.fail=true;console.warn('3D-бой недоступен, остаётся плоское поле',e);if(window.F3D)try{F3D.detach()}catch(x){}if(G&&G.fight)render()}
+function f3dLoad(){if(window.F3D)return Promise.resolve();if(!F3.load)F3.load=new Promise((ok,no)=>{const s=document.createElement('script');s.src='js/f3d.bundle.js?v='+(window.BUILD||'1');s.async=true;
+ s.onload=()=>window.F3D?ok():no(new Error('нет F3D'));s.onerror=()=>no(new Error('не загрузилось'));document.head.appendChild(s)})
+ .then(()=>{F3D.onfail=()=>f3dFail('контекст WebGL потерян')}).catch(f3dFail);return F3.load}
+// что видит сцена: кто в бою, чей ход, враг, его зоны
+function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(','),seq:f.fx?f.fx.seq:0,land:G.cur||'valley',cur:'p'+f.cur,over:f.over||'',
+ heroes:f.pi.map((_,p)=>{const h=fhOf(f,p),m=f.ps[p];return{id:'p'+p,img:portraitSrc(h),fb:AP+'arch-'+h.arch+'.webp',col:col(h.color),dn:!!(m.dn||h.hp<=0)}}),
+ foe:{img:foeArt(f),fb:AP+'dng-0.webp',boss:!!F.boss,qb:!!F.qb,el:!!f.el,ph2:f.ph===2},
+ zones:F.z.map((Z,j)=>({t:Z.t,done:!!(f.foe.z[j]&&f.foe.z[j].done)})),reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}}
+function f3dFx(f){const c=f.fx.card&&CARDS[f.fx.card];return{key:f.cell+':'+f.fx.seq,ev:f.fx.ev||[],card:!!c,ctype:c?c.t:'',tgt:f.fx.tgt==='me'?'p'+f.cur:(f.fx.tgt||''),
+ cur:'p'+f.cur,intro:!!f.fx.intro,lead:c?(UI.fly||myFight()?300:150):0,peace:!!(f.res&&f.res.peace)}}
+function f3dSync(){const f=G&&G.fight,bf=document.querySelector('#sheet .fight .bf');
+ if(!f||!bf||!f3dUse()){if(window.F3D)F3D.detach();return}
+ if(!window.F3D){f3dLoad().then(()=>{if(window.F3D&&G&&G.fight)render()});return}
+ try{bf.classList.add('b3d');if(F3D.attach(bf,f3dModel(f))===false)throw new Error('нет сцены');
+  if(!LS.get('tk.f3dtip')){LS.set('tk.f3dtip',1);toast('Бои теперь в 3D. Плоское поле — в настройках, «Звук и вид».')}}
+ catch(e){bf.classList.remove('b3d');f3dFail(e)}}
+// сцена подхватывает новое поле боя сразу после отрисовки листа, без мигания
+{const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{f3dSync()}catch(e){console.warn(e)}return r}}
+{const base=runFx;runFx=function(){const f=G&&G.fight;if(f&&f.fx&&window.F3D&&f3dUse()&&document.querySelector('#sheet .bf.b3d'))try{F3D.play(f3dFx(f))}catch(e){console.warn(e)}base()}}
+A.f3d=function(){F3.on=!F3.on;LS.set('tk.f3d',F3.on);if(!F3.on&&window.F3D)F3D.detach();toast(F3.on?(f3dOk()?'Бои в 3D включены':'Этот браузер не умеет WebGL — бои останутся плоскими'):'Бои на плоском поле')};
+function f3dOptHTML(){return`<button class="opt" data-a="f3d">${F3.on&&f3dOk()?'Бои в 3D: включены':'Бои в 3D: выключены'}<span class="ch">${f3dOk()?'объёмное поле с фигурками, светом и тенями; выключите, если телефон греется':'этот браузер не поддерживает WebGL — бои идут на плоском поле'}</span></button>`}

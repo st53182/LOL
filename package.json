@@ -5,7 +5,8 @@
   "description": "Туманный Компас: кооперативное приключение на 1–4 игроков с онлайн-комнатами",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build3d": "esbuild src/f3d.mjs --bundle --minify --format=iife --target=es2019 --legal-comments=none --outfile=public/js/f3d.bundle.js"
   },
   "engines": {
     "node": ">=18"
@@ -17,6 +18,8 @@
     "ws": "^8.18.0"
   },
   "devDependencies": {
-    "sharp": "^0.35.6"
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
   }
 }

@@ -783,3 +783,27 @@ button.meter .ml{text-decoration:underline dotted}
 /* ---------- испытание недели ---------- */
 .wkb{padding-left:22px;margin:6px 0}.wkb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid #22303a}
 .wkb li span.small{grid-column:1}.wks{grid-column:2;grid-row:1/3;align-self:center;font:700 18px/1 "Alegreya SC",serif;color:#f2c14e}
+/* ---------- бои в 3D: сцена WebGL под табличками; таблички висят над фигурками, их двигает сцена ---------- */
+.bf.b3d{background:#0b1215!important;perspective:none;animation:none;height:clamp(290px,48vh,420px)}
+.b3d .bf-floor{display:none}
+.b3d canvas.f3c{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:manipulation}
+.bf.b3d::before{content:"";position:absolute;left:0;right:0;top:0;height:58px;background:linear-gradient(180deg,rgba(6,10,12,.78),rgba(6,10,12,0));z-index:1;pointer-events:none}
+.b3d .unit,.b3d .pmini .unit{position:absolute;left:0;top:0;right:auto;bottom:auto;rotate:none;translate:none;width:96px;padding:3px 5px 4px;border-radius:9px;background:rgba(8,12,14,.62);
+ box-shadow:0 2px 8px rgba(0,0,0,.45);animation:none!important;transition:none;will-change:transform;z-index:2;transform:translate3d(-999px,-999px,0)}
+.b3d .pmini{display:contents}
+.b3d .pmini .unit{width:74px;padding:2px 4px 3px}
+.b3d .unit.foe{width:132px;z-index:3}
+.b3d .unit::before,.b3d .unit .ti::before,.b3d .unit .ti::after{display:none}
+.b3d .unit .ti{width:0!important;height:0!important;border:0;background:none;box-shadow:none;margin:0;animation:none!important;position:relative}
+.b3d .unit .ti img{display:none}
+.b3d .unit .ublk{left:-12px;top:-12px}
+.b3d .unit .un{font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.b3d .unit.me.big2{border:1px solid color-mix(in srgb,var(--hc) 70%,transparent)}
+.b3d .unit.tgt{cursor:pointer;box-shadow:0 0 0 2px #7ff0d4,0 0 14px rgba(127,240,212,.5)}
+.b3d .unit.aim{box-shadow:0 0 0 2px #fff,0 0 16px rgba(127,240,212,.8)}
+.b3d .unit.down{filter:none;opacity:.6}
+.b3d .unit .usts:empty{display:none}
+.b3d .zones{z-index:3}
+.b3d .fend{z-index:7}
+@media(max-height:760px),(max-width:400px){.bf.b3d{height:clamp(270px,46vh,380px)}.b3d .unit{width:88px}.b3d .pmini .unit{width:66px}.b3d .unit.foe{width:118px}}
+.bf-top .tag{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.bf-top b{flex:1 1 auto}

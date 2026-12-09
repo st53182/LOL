@@ -53,7 +53,7 @@ function renderHome(){
   ${tile('intro','i-dialog','Заставка','полторы минуты о мире')}
  </div></section>
  ${typeof chronHome==='function'?chronHome():''}
- <section class="hsec"><h2>Настройки</h2><div class="row"><button class="btn" data-a="sound">Звук и голос</button></div>${appHTML()}</section>
+ <section class="hsec"><h2>Настройки</h2><div class="row"><button class="btn" data-a="sound">Звук, голос и 3D</button></div>${appHTML()}</section>
  ${typeof accountHTML==="function"?accountHTML():""}
  <details class="rules"><summary>Как играть</summary><ul>
  <li>Отряд путешествует вместе: все герои стоят на одной клетке. В свой ход игрок решает, куда группа идёт дальше и что исследовать, а в бою дерётся весь отряд, кто на этой земле: герои ходят по очереди, враг бьёт каждого. Трудную местность отряд проходит без потерь, если у кого-то есть нужный навык; иначе платит каждый, у кого нет снаряжения. Обессилевшего героя отряд выхаживает на месте.</li>

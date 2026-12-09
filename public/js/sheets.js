@@ -61,7 +61,7 @@ function sheetHTML(S){
  if(S.kind==='notebook')return notebookHTML();
  if(S.kind==='weekly')return weeklyHTML();
  if(S.kind==='dkoffer'){const h=G&&G.heroes.find(x=>x.id===S.id);return h?`<div class="tag">Награда после боя</div><h2>Новая карта</h2>${dkOfferHTML(h)}`:''}
- if(S.kind==='sound')return`<div class="tag">Настройки</div><h2>Звук</h2>${musHTML()}<div class="opts"><button class="opt" data-a="snd">${SND.on?'Выключить звук тумана':'Включить звук тумана'}<span class="ch">ветер, гул, треск рации</span></button><button class="opt" data-a="close">Готово</button></div>`;
+ if(S.kind==='sound')return`<div class="tag">Настройки</div><h2>Звук и вид</h2>${musHTML()}<div class="opts"><button class="opt" data-a="snd">${SND.on?'Выключить звук тумана':'Включить звук тумана'}<span class="ch">ветер, гул, треск рации</span></button>${typeof f3dOptHTML==='function'?f3dOptHTML():''}<button class="opt" data-a="close">Готово</button></div>`;
  if(S.kind==='base')return baseHTML();
  if(S.kind==='fight')return fightHTML();
  if(S.kind==='night')return nightHTML();

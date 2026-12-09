@@ -6,6 +6,8 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+const GZ = new Map();
 const { WebSocketServer } = require('ws');
 const story = require('./story');
 const portrait = require('./portrait');
@@ -117,7 +119,13 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
     if (p === 'index.html') { data = Buffer.from(data.toString('utf8').replace(/(src|href)="((?:js|css)\/[^"?]+)"/g, '$1="$2?v=' + BUILD + '"').replace('</head>', '<script>window.BUILD="' + BUILD + '"</script></head>')); res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); return res.end(data); }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': p.startsWith('art') ? 'public, max-age=604800' : 'no-cache' });
+    const ext = path.extname(file), H = { 'content-type': TYPES[ext] || 'application/octet-stream', 'cache-control': p.startsWith('art') || (path.basename(file) === 'f3d.bundle.js' && url.searchParams.get('v')) ? 'public, max-age=604800' : 'no-cache' };
+    // скрипты и стили сжимаем: сцена 3D-боя весит полмегабайта, в gzip — вчетверо меньше
+    if (['.js', '.css', '.json', '.svg'].includes(ext) && data.length > 2048 && /gzip/.test(req.headers['accept-encoding'] || '')) {
+      const key = file + ':' + data.length; let z = GZ.get(key); if (!z) { z = zlib.gzipSync(data, { level: 7 }); GZ.set(key, z); if (GZ.size > 200) GZ.delete(GZ.keys().next().value); }
+      res.writeHead(200, { ...H, 'content-encoding': 'gzip', 'vary': 'Accept-Encoding' }); return res.end(z);
+    }
+    res.writeHead(200, H);
     res.end(data);
   });
 });
