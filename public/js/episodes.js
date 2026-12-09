@@ -154,7 +154,7 @@ function autoEp(t,k){const key=t+'-'+k;if(AUTO[key])return AUTO[key];const n={},
  if(t==='dialog'||t==='event'){src=(t==='dialog'?DLG:EVT)[k];if(!src)return null;
   src.o.forEach((o,j)=>{const w='w'+j,f='f'+j;n[w]={x:o.win.x,r:o.win.r,done:1};if(o.s)n[f]={x:o.fail.x||'Не вышло.',r:o.fail.r,done:1};
    opts.push(o.s?{l:o.l,s:o.s,sk:OPT_SKILL[o.l],dc:o.dc,ok:w,fail:f,cost:o.cost||0}:{l:o.l,go:w,cost:o.cost||0})})}
- else if(t==='dig'){src=DIG[k];if(!src)return null;n.f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2},done:1};
+ else if(t==='dig'){src=DIG[k];if(!src)return null;n.f={x:'Свод осыпается, вас присыпает землёй. Здесь больше нечего искать.',r:{hp:-2},done:1,shut:1};
   [['Копать вглубь','str',7,'c'],['Изучить слои и знаки','mind',7,'c'],['Разбирать по камешку — шанс на артефакт','agi',8,'r']].forEach(([l,s,dc,it],j)=>{n['w'+j]={x:'Вы бережно извлекаете находку.',r:{xp:2,item:it},done:1};opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w'+j,fail:'f'})})}
  else if(t==='art'){src=ART[k];if(!src)return null;n.f={x:'Не вышло, и это было больно. Можно попробовать снова.',r:{hp:-2}};n.w={x:'Находка ваша!',r:{xp:3,item:'r'},done:1};
   src.o.forEach(([l,s,dc])=>opts.push({l,s,sk:OPT_SKILL[l],dc,ok:'w',fail:'f'}))}
@@ -278,6 +278,7 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  if(o.fight!=null){const cell=G.enc.cell;if(/^(gq-\d-g|sq-\d-g)/.test(e.ep))repAdd({set:-1});log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+' — бой!');G.enc=null;startFight(cell,o.fight);if(G.fight){G.fight.fr=o.fr||null;G.fight.wkw=o.wkw||[];commit();render()}return}
  if(o.cost){h.gold-=o.cost;h.gain.gold-=o.cost}
  if(o.ini)h.ini-=o.ini;
+ e.from=e.node;e.tried=Array.isArray(e.tried)?e.tried:[];e.tried.push(e.node+':'+k);
  let next=o.go,last={l:optLabel(e,k,o)};
  if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const J=jointRoll(e,h),r1=1+Math.floor(Math.random()*6),roll=J&&J.r2?Math.max(r1,J.r2):r1,st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
   const ok=roll+st+b+skl+2*spend-anx(h)+(J?J.b:0)>=o.dc;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
@@ -288,7 +289,7 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  log(h.name+' · '+e.title+': '+optLabel(e,k,o).toLowerCase()+(last.s?(last.ok?' — успех':' — неудача'):'')+'.');
  commit();render()}
 function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
- const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide'),vt=n.vote&&voteOn()?votes(e):null,myV=vt&&voteOf(e)?voteOf(e).v[NET.pid]:null;
+ const opts=(n.opts||[]).map((o,k)=>({o,k,st:epOptState(h,o)})).filter(x=>x.st!=='hide'&&!(e.tried||[]).includes(e.node+':'+x.k)),vt=n.vote&&voteOn()?votes(e):null,myV=vt&&voteOf(e)?voteOf(e).v[NET.pid]:null;
  const roll=L&&L.s?`<div class="roll"><div class="die" data-k="${G.seed}:${esc(e.ep)}:${esc(e.node)}:${G.day}.${G.turn}:${+L.roll}" aria-label="Кубик: ${+L.roll}">${+L.roll}</div><div><div class="${L.ok?'ok':'bad'}">${L.ok?'Успех':'Неудача'}</div><div class="small mut">${esc(L.l)}: ${+L.roll} + ${esc(SN[L.s])} ${+L.st}${L.b?' + вещи '+(+L.b):''}${L.skl?' + '+esc(SKN[L.sk])+' '+(+L.skl):''}${L.ini?' + инициатива '+2*L.ini:''}${L.ax?' − тревога 1':''}${jointTxt(L)} = ${(+L.roll)+(+L.st)+(+L.b)+(+L.skl||0)+2*(+L.ini||0)-(+L.ax||0)+(+L.jb||0)}, нужно ${+L.dc}</div></div></div>`:L?`<p class="small mut">${esc(L.l)}</p>`:'';
  const hide=(tmrHTML(e))+(mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>');
  const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>${jointHTML(h)}`:'';
@@ -309,10 +310,10 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  return aimg(art||encArt(G.enc.cell),'encart','',1)+(e.plot?'':gfNote(G.enc.cell)+clueNote(G.enc.cell))+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
  ${e.chips&&e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
  ${mine?(vt&&opts.length>1?'<p class="small mut">Товарищи голосуют за варианты со своих телефонов. Решение всё равно за вами.</p>':''):`<p class="small mut">Сейчас выбирает ${esc(h.name)}${vt&&opts.length>1?'. Отдайте свой голос — нажмите на вариант':', а вы смотрите вместе'}.</p>`}
- ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px"><button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!e.plot&&!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
+ ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px">${canRetry(e)?'<button class="btn" data-a="retry">Попробовать иначе</button>':''}<button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!e.plot&&!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
 function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
-return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),
+return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),from:typeof e.from==='string'&&epDef(e.ep).n[e.from]?e.from:null,tried:(Array.isArray(e.tried)?e.tried:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,12}:\d{1,2}$/i.test(x)).slice(-20),
   last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok,jt:L.jt?String(L.jt).slice(0,18):null,r1:int(L.r1,0,6,0),r2:int(L.r2,0,6,0),jb:int(L.jb,0,9,0)}:null,t0:int(e.t0,0,9e15,0),
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
 // ---------- каркас эпизодов для летописца ----------
@@ -341,3 +342,12 @@ function runEps(seed,main){const base={expedition:main?{title:main.title,intro:m
    if(L==='valley')setStory({...s,eps:{...(s.eps||{}),...got}});else{const lands={...(s.lands||{})};lands[L]={eps:{...((lands[L]&&lands[L].eps)||{}),...got}};setStory({...s,lands})}
    if(UI.scr==='game'&&!UI.sheet)render()}).catch(e=>console.warn('летописец, эпизоды:',e)))}}
  return Promise.all(jobs)}
+
+// «Попробовать иначе»: провалили проверку, и сцена кончилась ничем — можно вернуться к выбору и взяться по-другому.
+// Испробованный вариант скрыт, последствия провала остаются. Нельзя, если провал закрыл ситуацию (shut, бой),
+// если выбор что-то решил (кодовое слово, задание, конец), в сюжетных сценах и в развязке у заказчика.
+function canRetry(e){const L=e&&e.last,h=act();if(!L||!L.s||L.ok||!e.from||!myTurn()||!h||h.hp<=0||G.over)return false;
+ if(e.plot||/^(dil|pl|gate|act|mid|urg|end)/.test(e.ep)||/^gq-\d+-g-/.test(e.ep)||/^sq-\d+-g/.test(e.ep))return false;
+ const D=epDef(e.ep),n=D&&D.n[e.node],P=D&&D.n[e.from];if(!n||!P||!P.opts||n.opts||n.shut||n.complete||n.qstep||n.end||n.recruit||(n.kw&&n.kw.length)||(n.hkw&&n.hkw.length))return false;
+ return P.opts.some((o,k)=>!o.leave&&o.fight==null&&!o.ini&&!(e.tried||[]).includes(e.from+':'+k)&&epOptState(h,o)==='ok')}
+function epRetry(){const e=G.enc&&G.enc.e;if(!canRetry(e))return;const h=act();log(h.name+' · '+e.title+': пробует иначе.');e.node=e.from;e.from=null;e.last=null;e.chips=[];commit();render()}

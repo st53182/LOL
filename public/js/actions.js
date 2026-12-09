@@ -35,7 +35,7 @@ const A={
  vote(d){castVote(d.k)},
  pgseen(d){pgSeen(+d.k)},
  compdis(d){compDismiss(d.k)},speak(){speak()},chron(d){UI.sheet={kind:'chron',id:d.id}},chshare(d){chronShare(d.id||null,d.id?null:UI.end)},assist(d){assistSend(d.c)},snd(){sndToggle()},voice(){voiceToggle()},voicenew(){VO.cached=!VO.cached;LS.set('tk.vcached',VO.cached);toast(VO.cached?'Новые фразы читает телефон, уже озвученные звучат живым голосом':'Новые фразы озвучиваются один раз и сохраняются для всех');render()},nightok(){nightSeen()},agshow(d){UI.agOpen=UI.agOpen===d.id?null:d.id},
- more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
+ retry(){if(myTurn()&&G.enc)epRetry()},more(){if(!myTurn()||!G.enc||G.over)return;const h=act();if(!(h.ini>0))return;h.ini--;G.enc=null;G.ph={s:'move',noX:0};checkDown(h);log(h.name+' тратит инициативу и действует снова.');commit()},
  spend(d){if(!myTurn()||!G.enc)return;const h=act(),e=G.enc.e;e.spend=Math.max(0,Math.min(2,h.ini||0,(e.spend||0)+(+d.v)));commit()},
  give(d){if(myTurn()&&UI.sheet)UI.sheet.give=+d.k},giveto(d){if(!myTurn()||!UI.sheet)return;giveItem(UI.sheet.give,d.h);UI.sheet.give=null},givex(){if(UI.sheet)UI.sheet.give=null},
  buy(d){if(UI.sheet&&UI.sheet.kind==='shop')shopBuy(UI.sheet,d.id,d.src==='stock')},sell(d){if(UI.sheet&&UI.sheet.kind==='shop')shopSell(UI.sheet,+d.k)},
