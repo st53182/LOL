@@ -19,15 +19,22 @@ function speak(){if(ttsBusy()){ttsStop();render();return}const t=sheetText();if(
 function browserSpeak(t){if(!TTS_OK){toast('Чтение вслух на этом устройстве недоступно');return}const all=speechSynthesis.getVoices();if(all.length&&!all.some(x=>/^ru/i.test(x.lang))){toast('На этом устройстве нет русского голоса для чтения');return}
  speechSynthesis.cancel();const chunks=t.match(/[^.!?…]+[.!?…»]*\s*/g)||[t];const v=ruVoiceBest();ttsOn=true;
  chunks.forEach((c,k)=>{const u=new SpeechSynthesisUtterance(c);u.lang='ru-RU';if(v)u.voice=v;u.rate=.95;u.pitch=.95;if(k===chunks.length-1)u.onend=()=>{ttsOn=false;render()};speechSynthesis.speak(u)});render()}
-async function ttsId(text){const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:VO.v})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||'голос не ответил');return j.id}
+// Уже озвученные фразы телефон помнит сам (текст → номер записи), а сама запись лежит в кэше браузера и на сервере:
+// повторное чтение не обращается к нейросети и начинается сразу.
+const TTS_IDS=(()=>{try{return JSON.parse(localStorage.getItem('tk.ttsids')||'{}')}catch(e){return{}}})();
+// версия меняется вместе с ключом записи на сервере (tts.js), чтобы не играть устаревшие записи
+const ttsKey=text=>'2|'+VO.v+'|'+text;
+async function ttsId(text){const k=ttsKey(text);if(TTS_IDS[k])return TTS_IDS[k];
+ const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,v:VO.v})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||'голос не ответил');
+ TTS_IDS[k]=j.id;const ks=Object.keys(TTS_IDS);if(ks.length>300)delete TTS_IDS[ks[0]];try{localStorage.setItem('tk.ttsids',JSON.stringify(TTS_IDS))}catch(e){}return j.id}
 function neural(t){const tok=++VO.tok,parts=ttsChunks(t);
  // звук разрешён только в ответ на касание: «будим» плеер сразу, пока ждём голос с сервера
  const a=VO.a||(VO.a=new Audio());a.src=SILENT;a.play().catch(()=>{});VO.on=true;VO.load=true;render();
- const ids=parts.map(()=>null),get=k=>ids[k]||(ids[k]=ttsId(parts[k]));
+ const ids=parts.map(()=>null),re={},get=k=>ids[k]||(ids[k]=ttsId(parts[k]));
  const play=async k=>{if(tok!==VO.tok)return;if(k>=parts.length){VO.on=false;render();return}
   let id;try{id=await get(k)}catch(e){if(tok!==VO.tok)return;VO.on=false;VO.load=false;if(k===0){toast('Голос рассказчика сейчас недоступен, читаю голосом телефона');browserSpeak(parts.join(' '))}else{toast('Голос прервался: '+e.message);render()}return}
   if(tok!==VO.tok)return;if(k+1<parts.length)get(k+1).catch(()=>{});
-  a.onended=()=>play(k+1);a.onerror=()=>play(k+1);a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render();toast('Нажмите «Прочитать вслух» ещё раз')}})};
+  a.onended=()=>play(k+1);a.onerror=()=>{const key=ttsKey(parts[k]);if(TTS_IDS[key]===id&&!re[k]){re[k]=1;delete TTS_IDS[key];ids[k]=null;play(k);return}play(k+1)};a.src='/api/tts/'+id+'.mp3';VO.load=false;render();a.play().catch(()=>{if(tok===VO.tok){VO.on=false;render();toast('Нажмите «Прочитать вслух» ещё раз')}})};
  play(0)}
 function ttsStop(){VO.tok++;if(VO.a){VO.a.onended=null;VO.a.pause()}VO.on=false;VO.load=false;if(TTS_OK&&ttsOn){speechSynthesis.cancel()}ttsOn=false}
 const VOICE_N={old:'старик-рассказчик',m:'мужской',f:'женский'};

@@ -101,7 +101,7 @@ const server = http.createServer((req, res) => {
   const file = path.join(PUB, p);
   if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   // музыка: отдаём кусками по Range, иначе Safari на iPhone не играет
-  if ((p.startsWith('music') && path.extname(file) === '.mp3') || (p.startsWith('video') && path.extname(file) === '.mp4')) return fs.stat(file, (err, st) => {
+  if (((p.startsWith('music') || p.startsWith('voice')) && path.extname(file) === '.mp3') || (p.startsWith('video') && path.extname(file) === '.mp4')) return fs.stat(file, (err, st) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
     const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || ''), H = { 'content-type': TYPES[path.extname(file)], 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=604800' };
     if (!m) { res.writeHead(200, { ...H, 'content-length': st.size }); return fs.createReadStream(file).pipe(res); }

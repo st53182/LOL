@@ -4,8 +4,8 @@
 // Треки сделаны Google Lyria (scripts/gen-music.js) и лежат в /music/<земля>.mp3. Своя мелодия у каждой земли и у боя.
 // Две дорожки для плавной смены, под чтение вслух музыка притихает. Включается кнопкой «Музыка» (запоминается).
 const MUS={on:LS.get('tk.music',true),vol:+LS.get('tk.mvol',0.35)||0.35,cur:null,a:[null,null],k:0,fade:null,ok:{}};
-const musTrack=()=>{if(UI.scr==='game'&&G){if(G.fight&&!G.fight.over)return'fight';return MAPS[G.cur]?G.cur||'valley':'valley'}return'valley'};
-const musVol=()=>MUS.vol*((typeof ttsBusy==='function'&&ttsBusy())?0.3:1);
+const musTrack=()=>{if(UI.intro)return'valley';if(UI.scr==='game'&&G){if(G.fight&&!G.fight.over)return'fight';return MAPS[G.cur]?G.cur||'valley':'valley'}return'valley'};
+const musVol=()=>MUS.vol*(UI.intro?0.35:(typeof ttsBusy==='function'&&ttsBusy())?0.3:1);
 // На iPhone свойство громкости у аудиоэлемента только для чтения, поэтому громкость ведёт усилитель Web Audio (GainNode).
 function musCtx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!MUS.ctx)try{MUS.ctx=new AC()}catch(e){MUS.ctx=null}if(MUS.ctx&&MUS.ctx.state==='suspended')MUS.ctx.resume().catch(()=>{});return MUS.ctx}
 function musEl(i){if(!MUS.a[i]){const a=new Audio();a.loop=true;a.preload='none';a.crossOrigin='anonymous';const ctx=musCtx();
