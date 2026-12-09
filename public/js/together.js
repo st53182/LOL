@@ -6,12 +6,17 @@
 const MUS={on:LS.get('tk.music',true),vol:+LS.get('tk.mvol',0.35)||0.35,cur:null,a:[null,null],k:0,fade:null,ok:{}};
 const musTrack=()=>{if(UI.scr==='game'&&G){if(G.fight&&!G.fight.over)return'fight';return MAPS[G.cur]?G.cur||'valley':'valley'}return'valley'};
 const musVol=()=>MUS.vol*((typeof ttsBusy==='function'&&ttsBusy())?0.3:1);
-function musEl(i){if(!MUS.a[i]){const a=new Audio();a.loop=true;a.preload='none';a.volume=0;MUS.a[i]=a}return MUS.a[i]}
-function musFade(a,to,ms,then){const from=a.volume,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);try{a.volume=Math.max(0,Math.min(1,from+(to-from)*k))}catch(e){}if(k<1)requestAnimationFrame(step);else if(then)then()};requestAnimationFrame(step)}
+// На iPhone свойство громкости у аудиоэлемента только для чтения, поэтому громкость ведёт усилитель Web Audio (GainNode).
+function musCtx(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!MUS.ctx)try{MUS.ctx=new AC()}catch(e){MUS.ctx=null}if(MUS.ctx&&MUS.ctx.state==='suspended')MUS.ctx.resume().catch(()=>{});return MUS.ctx}
+function musEl(i){if(!MUS.a[i]){const a=new Audio();a.loop=true;a.preload='none';a.crossOrigin='anonymous';const ctx=musCtx();
+  if(ctx){try{const src=ctx.createMediaElementSource(a),g=ctx.createGain();g.gain.value=0;src.connect(g);g.connect(ctx.destination);a._g=g}catch(e){a.volume=0}}else a.volume=0;MUS.a[i]=a}return MUS.a[i]}
+const lvGet=a=>a._g?a._g.gain.value:a.volume;
+function lvSet(a,v){v=Math.max(0,Math.min(1,v));if(a._g){const c=a._g.context;a._g.gain.cancelScheduledValues(c.currentTime);a._g.gain.setValueAtTime(v,c.currentTime)}else try{a.volume=v}catch(e){}}
+function musFade(a,to,ms,then){const from=lvGet(a),t0=performance.now();clearTimeout(a._ft);const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);lvSet(a,from+(to-from)*k);if(k<1)a._ft=setTimeout(step,40);else if(then)then()};step()}
 function musSync(){if(!MUS.on){MUS.a.forEach(a=>{if(a&&!a.paused)musFade(a,0,600,()=>a.pause())});MUS.cur=null;return}
- const t=musTrack();if(MUS.cur===t){const a=MUS.a[MUS.k];if(a&&!a.paused&&Math.abs(a.volume-musVol())>.02)musFade(a,musVol(),400);return}
+ const t=musTrack();if(MUS.cur===t){const a=MUS.a[MUS.k];if(a&&!a.paused&&Math.abs(lvGet(a)-musVol())>.02)musFade(a,musVol(),400);return}
  if(MUS.ok[t]===false)return;
- const old=MUS.a[MUS.k];MUS.k=1-MUS.k;const a=musEl(MUS.k);MUS.cur=t;a.src='/music/'+t+'.mp3';a.volume=0;
+ const old=MUS.a[MUS.k];MUS.k=1-MUS.k;const a=musEl(MUS.k);MUS.cur=t;a.src='/music/'+t+'.mp3';lvSet(a,0);musCtx();
  a.onerror=()=>{MUS.ok[t]=false;if(MUS.cur===t)MUS.cur=null};
  a.play().then(()=>{MUS.ok[t]=true;musFade(a,musVol(),1800)}).catch(()=>{if(MUS.cur===t)MUS.cur=null});
  if(old&&!old.paused)musFade(old,0,1500,()=>old.pause())}
@@ -19,9 +24,9 @@ function musSync(){if(!MUS.on){MUS.a.forEach(a=>{if(a&&!a.paused)musFade(a,0,600
 function musHTML(){const v=Math.round(MUS.vol*100);return`<div class="mus"><div class="musr"><b>Музыка</b><button class="sw ${MUS.on?'on':''}" data-a="music" role="switch" aria-checked="${MUS.on}" aria-label="Музыка">${MUS.on?'вкл':'выкл'}</button></div>
  <label class="musr" for="mvol"><span class="small mut">Громкость</span><input type="range" id="mvol" min="0" max="100" step="5" value="${v}" ${MUS.on?'':'disabled'}><b id="mvolv">${v}%</b></label></div>`}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='mvol'){MUS.vol=Math.max(0,Math.min(1,+e.target.value/100));LS.set('tk.mvol',MUS.vol);const b=document.getElementById('mvolv');if(b)b.textContent=Math.round(MUS.vol*100)+'%';
- const a=MUS.a[MUS.k];if(a&&!a.paused)try{a.volume=musVol()}catch(x){}}});
+ const a=MUS.a[MUS.k];if(a&&!a.paused){clearTimeout(a._ft);lvSet(a,musVol())}}});
 function musToggle(){MUS.on=!MUS.on;LS.set('tk.music',MUS.on);if(MUS.on&&typeof SND!=='undefined'&&SND.on){sndToggle()}musSync()}
-document.addEventListener('pointerdown',()=>{if(MUS.on&&!MUS.cur)musSync()},{passive:true});
+document.addEventListener('pointerdown',()=>{musCtx();if(MUS.on&&!MUS.cur)musSync()},{passive:true});
 setInterval(()=>{if(MUS.on&&MUS.cur)musSync()},1000);
 {const base=render;render=function(){base();try{musSync()}catch(e){}}}
 
