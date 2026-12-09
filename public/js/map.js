@@ -134,7 +134,7 @@ function renderGame(){
  $('#peekw').innerHTML=peekHTML()||phaseTip();
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
- <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)} · <button class="snb ${anx(h)?'anx':''}" data-a="mind" title="Что такое рассудок и что будет, если он упадёт">рассудок ${snOf(h)} из ${snMax(h)}${anx(h)?' — тревога':''} ⓘ</button>${comps().length?' · с вами: '+comps().map(k=>esc(COMP[k].n.split(',')[0])).join(', '):''}</div></div><div class="gold">${h.gold} зол.<br><span class="${(h.oil||0)?'':'anx'}" title="Керосин для фонаря: 1 за ночь вне лагеря">керосин ${grouped()?partyOil()+' на отряд':h.oil||0}</span><br>${iniDots(h)}</div></div>
+ <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}${comps().length?' · с вами: '+comps().map(k=>esc(COMP[k].n.split(',')[0])).join(', '):''}</div>${meterHTML(h)}</div><div class="gold">${h.gold} зол.<br>${iniDots(h)}</div></div>
  <div class="stats">${stats}<button class="btn" data-a="bag">Вещи</button></div>
  ${phaseBar()}<div class="ctl">${ctl}${party}</div>
  <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
@@ -148,3 +148,9 @@ const ro=new ResizeObserver(fit);
  window.addEventListener('pointerup',()=>{if(!down)return;down=false;$('#vp')?.classList.remove('drag');if(moved)setTimeout(()=>moved=false,0)});
  document.addEventListener('click',e=>{if(moved&&e.target.closest&&e.target.closest('#vp')){e.stopPropagation();e.preventDefault();moved=false}},true)}
 
+
+// шкалы рассудка и керосина: рассудок — по нажатию правила, керосин — сколько ночей вне лагеря осталось
+function meterHTML(h){const sv=snOf(h),sm=snMax(h),g=grouped(),ov=g?partyOil():(h.oil||0),om=g?OIL_MAX*G.heroes.length:OIL_MAX,
+ bar=(cls,v,m,lo)=>`<span class="mbt ${cls} ${lo?'lo':''}"><i style="width:${Math.max(0,Math.min(100,Math.round(v/m*100)))}%"></i></span>`;
+ return`<div class="meters"><button class="meter sn ${anx(h)?'lo':''}" data-a="mind" aria-label="Рассудок ${sv} из ${sm}${anx(h)?', тревога':''}. Что это значит"><span class="ml">Рассудок${anx(h)?' · тревога':''}</span>${bar('sn',sv,sm,anx(h))}<b>${sv}/${sm}</b></button>
+ <div class="meter oil ${ov?'':'lo'}" role="img" aria-label="Керосин ${ov} из ${om}${g?' на отряд':''}: 1 за ночь вне лагеря" title="Керосин для фонаря: 1 за ночь вне лагеря"><span class="ml">Керосин${g?' отряда':''}</span>${bar('oil',ov,om,!ov)}<b>${ov}/${om}</b></div></div>`}

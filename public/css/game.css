@@ -607,3 +607,18 @@ p.anx{color:#ffb3a1}
 .inoff{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px 12px;align-items:center;padding:12px;border-radius:14px;background:#22200f;border:1px solid #8a6d1e;margin:0 0 14px}
 .inoff img{width:72px;height:72px;object-fit:cover;border-radius:10px}.inoff>div:nth-child(2){display:grid;gap:2px}.inoff .row{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){.inimg img{animation:none}}
+
+/* шкалы рассудка и керосина */
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:6px 0 2px}
+.meter{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l v" "b b";align-items:end;gap:3px 6px;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:12px;line-height:1.2;text-align:left}
+button.meter{cursor:pointer}
+.meter .ml{grid-area:l;color:var(--mut,#9aa3ad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter b{grid-area:v;font-weight:600;font-variant-numeric:tabular-nums}
+.meter .mbt{grid-area:b}
+.mbt{height:8px;border-radius:9px;background:#22262c;overflow:hidden}
+.mbt i{display:block;height:100%;border-radius:9px;transition:width .4s}
+.mbt.sn i{background:linear-gradient(90deg,#6f8fe0,#9fb9ff)}
+.mbt.oil i{background:linear-gradient(90deg,#c9892a,#f2c14e)}
+.mbt.lo i{background:linear-gradient(90deg,#d8553c,#ff8a5c)}
+.meter.lo .ml,.meter.lo b{color:#ff9a7a}
+button.meter .ml{text-decoration:underline dotted}

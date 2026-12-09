@@ -18,14 +18,16 @@ function repAdd(d,chips){if(!G.rep)G.rep={comp:0,set:0,v31:0};for(const[k,v]of O
 /* ---------- рассудок ---------- */
 // Рассудок тратится на правду, страх и тяжёлые решения. На двух и ниже — тревога: −1 ко всем проверкам.
 // На нуле герой получает шрам тумана навсегда (не больше одного за экспедицию): рассудка меньше, зато +1 к знаниям (до двух) — он видит больше.
-const snMax=h=>Math.max(3,4+h.stats.mind-(h.scars||0)+(typeof talB==='function'?talB(h,'sn'):0));
+// запас рассудка: 7 + Разум − шрамы (+ таланты); тревога начинается с 3 и ниже
+const SN_ANX=3;
+const snMax=h=>Math.max(5,7+h.stats.mind-(h.scars||0)+(typeof talB==='function'?talB(h,'sn'):0));
 const snOf=h=>h.sn==null?snMax(h):h.sn;
-const anx=h=>G&&h&&h.sn!=null&&h.sn<=2?1:0;
+const anx=h=>G&&h&&h.sn!=null&&h.sn<=SN_ANX?1:0;
 const SCARS=['слышит шёпот под землёй','не отбрасывает тени в тумане','помнит чужое детство'];
 function snAdd(h,d,out){if(!d)return;const b=snOf(h);h.sn=Math.max(0,Math.min(snMax(h),b+d));
  if(out&&h.sn!==b)out.push({t:(d>0?'+':'−')+Math.abs(h.sn-b)+' рассудок',c:d>0?'g':'b'});
  if(h.sn<=0){const n=Math.min(3,(h.scars||0)+1);if(n>(h.scars||0)&&!h.scx){h.scars=n;h.scx=1;out&&out.push({t:'Шрам тумана: '+SCARS[n-1],c:'s'});log(h.name+' получает шрам тумана: '+SCARS[n-1]+'.')}
-  h.sn=Math.min(2,snMax(h));h.hp=Math.max(1,h.hp-2);toast(h.name+': рассудок на пределе')}}
+  h.sn=Math.min(SN_ANX,snMax(h));h.hp=Math.max(1,h.hp-2);toast(h.name+': рассудок на пределе')}}
 const FEAR=new Set([3,7,13]);
 
 /* ---------- дневник Халворсена ---------- */
