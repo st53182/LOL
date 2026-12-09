@@ -19,6 +19,8 @@ function genMap(seed){
  for(const k in bag)for(let j=0;j<bag[k];j++)list.push(k);
  const order=shuffle(list,R),pools={dialog:DLG,riddle:RID,dig:DIG,art:ART,danger:DNG,event:EVT},sp={},used={};
  for(const k in pools)sp[k]=shuffle(pools[k].map((_,i)=>i),R);
+ // в долине — только её дикие враги: без финального Стража, сюжетных людей и боссов поручений
+ sp.danger=shuffle(VDNG.slice(),R);
  free().forEach((i,n)=>{const t=order[n%order.length];cells[i].t=t;if(sp[t]){used[t]=used[t]||0;cells[i].k=sp[t][used[t]++%sp[t].length]}});
  // Обсерватория с загадкой Спящего, Радиомаяк и три знака загадки
  const normal=i=>['dialog','riddle','dig','art','event','danger','camp'].includes(cells[i].t);

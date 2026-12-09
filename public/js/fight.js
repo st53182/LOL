@@ -61,7 +61,8 @@ function foeDown(f,h,ev,at){const F=FOES[f.k]||FOES[0];
  if(F.p2&&f.ph!==2){f.ph=2;const sc=foeScale(),P=foeOf(f),pm=partyMul(f.np||1);f.zm=zmOf(P,sc).map((v,j)=>P.z[j].t==='skl'?v:Math.round(v*pm.h));if(f.el)f.zm=f.zm.map((v,j)=>P.z[j].t==='skl'?v:Math.round(v*1.2));f.foe.z=f.zm.map(v=>({v,done:false,c:0}));f.foe.st=ST0();
   fl(f,'Вторая фаза! '+F.p2.x);log(fh(f).name+': враг поднимается снова — «'+F.p2.name+'».');ev.push({t:'phase',who:'foe',k:'Фаза 2',d:at+200});return}
  f.foe.z.forEach((z,j)=>{if(!z.done){z.done=true;ev.push({t:'close',who:'z'+j,d:at})}});winFight(f,h,ev,at)}
-const foeTitle=f=>foeOf(f).name||encFor(f.cell).title;
+// имя врага: своё у сильных, у диких — из списка опасностей (засада может случиться на клетке с другим событием)
+const foeTitle=f=>foeOf(f).name||(G.cells[f.cell]&&G.cells[f.cell].t==='danger'?encFor(f.cell).title:DNG[f.k]&&DNG[f.k].t)||encFor(f.cell).title;
 const foeArt=f=>AP+(foeOf(f).art||'dng-'+f.k)+'.webp';
 function foeHit(f,base,m){let v=Math.round(base*(f.am||1));if(f.foe.st.weak)v=Math.floor(v*.75);if((m||ME(f)).st.vuln)v=Math.floor(v*1.5);return v}
 function atkVal(f,h,base){const m=f&&ME(f);let v=base+strB(h)+(m?m.st.fury:0);if(m&&m.st.weak)v=Math.floor(v*.75);if(f&&f.foe.st.vuln)v=Math.floor(v*1.5);return Math.max(0,v)}
@@ -104,7 +105,7 @@ function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;
   for(const k of f.wkw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
   const pool=shuffle([...(LOOT[f.k]||[]),...LOOT_ANY]).slice(0,3).map(x=>({l:x.l,r:{...x.r},open:0,took:0}));
   if(typeof dkOffer==='function')dkOffer(f);
-  f.res={chips,loot:pool,n:Math.min(3,(skillOf(h,'surv')>=2?2:1)+(h.title==='hunter'?1:0)+(others.length?1:0))};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log((others.length?'Отряд':h.name)+' побеждает: '+encFor(f.cell).title+'.')}
+  f.res={chips,loot:pool,n:Math.min(3,(skillOf(h,'surv')>=2?2:1)+(h.title==='hunter'?1:0)+(others.length?1:0))};fl(f,'Победа! Все зоны закрыты. Обыщите место боя.');log((others.length?'Отряд':h.name)+' побеждает: '+foeTitle(f)+'.')}
  ev.push({t:'win',who:'foe',d:at+250})}
 function closeZone(f,j,ev,at){const z=f.foe.z[j];if(z.done)return;z.done=true;z.v=0;ev.push({t:'close',who:'z'+j,d:at});fl(f,'Зона «'+foeOf(f).z[j].n+'» закрыта.')}
 // урон зоне с очками (атака/защита); у зоны приёма очков нет

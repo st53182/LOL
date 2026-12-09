@@ -35,3 +35,22 @@ LOOT.push(
  [{l:'Осколок зелёного неба',r:{item:'r'}},{l:'Пустое место',r:{sn:2,xp:3}},{l:'Иней с поста',r:{ing:'any',gold:3}}],
  [{l:'Свитер 1931 года',r:{item:'r'}},{l:'Жетон Консорциума',r:{gold:6}},{l:'Отмель отпускает',r:{sn:2,hp:4}}]);
 [QB0+1,QB0+3,QB0+4].forEach(k=>FEAR.add(k));
+
+// ---------- бои в долине: на старте 3–4 опасности ----------
+// Поручения и задания занимают клетки, и в долине нередко оставалось 0–2 боя. Добираем тихими клетками подальше от лагеря.
+// Случайность — от зерна карты, чтобы готовые истории ложились на те же клетки.
+function valleyDanger(){const R=mulberry((G.seed^0x0d4a)>>>0),cs=G.cells,cur=cs.filter(c=>c.t==='danger'&&!c.wk).length,want=3+(R()<.5?1:0);
+ // сначала пустые клетки, потом обычные события и встречи без особой роли (не задания, не загадки, не дилеммы)
+ const free=(c,i)=>!c.wk&&!c.rev&&c.dil==null&&!c.gq&&c.q==null&&c.sq==null&&!c.duo&&!c.relic&&!c.clue&&!c.mid&&c.urg==null&&c.gf==null&&dist(i,G.start)>=2;
+ const pick=t=>cs.map((c,i)=>c.t===t&&free(c,i)?i:-1).filter(i=>i>=0);let cand=pick('none');if(cand.length<want)cand=cand.concat(pick('event'),pick('dialog'));
+ for(let n=cur;n<want&&cand.length;n++){const j=cand.findIndex(i=>cs[i].t==='none');const i=cand.splice(j>=0?j:Math.floor(R()*cand.length),1)[0];Object.assign(cs[i],{t:'danger',k:VDNG[Math.floor(R()*VDNG.length)],done:false})}}
+{const base=makeGame;makeGame=function(...a){const r=base(...a);try{if(G&&!UI.sortie)valleyDanger()}catch(e){console.warn('бои долины:',e.message)}return r}}
+// ---------- засады в тумане ----------
+// Долина забита поручениями и сюжетом, свободных клеток под бои почти нет. Поэтому дикий враг этой земли может выйти
+// из тумана, когда отряд идёт по пустой или уже пройденной клетке: 15% за шаг, не чаще раза в два дня, не в первый день
+// и не рядом с лагерем. В густом тумане (шкала 7+) — 25%.
+{const base=moveTo;moveTo=function(i){base(i);try{if(!G||G.sortie||G.enc||G.fight||G.over||!myTurn())return;const h=act(),c=G.cells[h.pos];
+ if(!c||!(c.t==='none'||c.done)||['camp','start','gate'].includes(c.t)||G.day<2||(G.amb&&G.day-G.amb<2)||dist(h.pos,G.start)<2)return;
+ const p=typeof ftOf==='function'&&ftOf()>=7?.25:.15;if(Math.random()>=p)return;
+ const L=G.cur||'valley',pool=L==='valley'?VDNG:(MAPS[L]&&MAPS[L].dng)||VDNG,k=pool[Math.floor(Math.random()*pool.length)];
+ G.amb=G.day;G.ph.s='act';log(h.name+': из тумана выходит '+(DNG[k]?DNG[k].t.toLowerCase():'враг')+' — засада!');toast('Засада в тумане!');startFight(h.pos,k)}catch(e){console.warn('засада:',e.message)}}}
