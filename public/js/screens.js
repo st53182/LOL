@@ -16,32 +16,46 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
 
 function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
+ const tab=['solo','net','sortie'].includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),['solo','net','sortie'].includes(UI.htab)?UI.htab:(UI.htab='solo'));
+ // в вылазку идёт один герой: отмечен может быть только один
+ if(tab==='sortie'&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
   ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
   <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}${talPts(h)?'<span class="badge">талант</span>':''}</div>
   <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
-  <button class="chkb" data-a="sel" data-id="${h.id}" aria-label="Взять в экспедицию на одном телефоне" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button></div>`}).join('');
- const net=!NET_OK?`<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>`
-  :NET.code?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b><div class="small mut">${NET.room&&NET.room.G&&!NET.room.G.fin?'Экспедиция идёт, день '+NET.room.G.day:'Ждём начала экспедиции'}</div></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
-  :`<div class="netrow"><button class="btn pri" data-a="mkroom" ${me?'':'disabled'}>Создать комнату</button>
-   <div class="join"><label class="sr" for="rcode">Код комнаты</label><input type="text" id="rcode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Код из 4 цифр" value="${esc(UI.codeDraft)}"><button class="btn" data-a="joinroom" ${me?'':'disabled'}>Войти</button></div></div>
-   <p class="small mut">${me?'Ваш герой: <b>'+esc(me.name)+'</b>. Сменить можно в комнате.':'Сначала создайте героя.'}</p>`;
+  ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
+ const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
+  <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
+ const T=[['solo','На одном телефоне'],['net','Вдвоём по сети'],['sortie','Вылазка · 10 минут']];
+ const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
+   <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
+   <button class="btn pri hgo" data-a="start" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'Начать экспедицию · '+UI.sel.length+' '+heroesWord(UI.sel.length):'Отметьте героев'}</button>`
+  :tab==='net'?(NET_OK?togetherHTML().replace(/<section class="tog"><h2>Играть вместе<\/h2>/,'<section class="tog in">'):'<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>')+`<p class="small mut">${me?'Вы пойдёте героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'}</p>`
+  :`<p class="small mut">Один герой, три места поблизости и пять дней. Хватит на перерыв: опыт и находки сохраняются, как после экспедиции.</p>${roster0}
+   <button class="btn pri hgo" data-a="sortie" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'На вылазку · '+esc((roster.find(h=>h.id===UI.sel[0])||{}).name||''):'Отметьте героя'}</button>`;
+ const tile=(a,ic,t,sub,extra)=>`<button class="htile" data-a="${a}"${extra||''}><svg aria-hidden="true"><use href="#${ic}"/></svg><b>${t}</b><span class="small mut">${sub}</span></button>`;
+ const mailN=typeof mailNew==='function'?mailNew().length:0,mailAll=PROF.mail?PROF.mail.filter(m=>m.at<=Date.now()).length:0;
  $('#app').innerHTML=`<div class="home">${aimg('cover','cover','Экспедиция подъезжает к стене тумана',1)}<header class="mast"><div><h1>Туманный Компас</h1>
- <p>1978 год. За стеной вечного тумана открыта новая земля. Соберите экспедицию из 1–4 героев: каждая партия — новая карта 6×8, а герои и находки остаются с вами.</p></div>${ROSE}</header>
- ${LG?`<div class="cont"><div><b>Экспедиция на этом телефоне</b><div class="small mut">День ${LG.day} (ориентир ${LG.maxDay||28}) · печатей ${LG.seals} из ${LENS[lenOf(LG)].seals} · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ <p>1978 год. За стеной вечного тумана — земля, которой нет на картах. Соберите отряд, дойдите до Врат Спящего Колосса и узнайте, что прячет туман.</p></div>${ROSE}</header>
+ ${LG?`<div class="cont hcont"><div><b>Экспедиция продолжается</b><div class="small mut">День ${LG.day} (ориентир ${LG.maxDay||28}) · печатей ${LG.seals} из ${LENS[lenOf(LG)].seals} · ${LG.heroes.map(h=>esc(h.name)).join(', ')}</div></div><button class="btn pri" data-a="cont">Продолжить</button></div>`:''}
+ ${NET.code?`<div class="cont hcont"><div><b>Вы в комнате ${esc(NET.code)}</b><div class="small mut">${NET.room&&NET.room.G&&!NET.room.G.fin?'Экспедиция идёт, день '+NET.room.G.day:'Ждём начала экспедиции'}</div></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`:''}
  ${introOffer()}
- ${togetherHTML()}
- <div class="rhead"><h2>Герои</h2><span class="mut small">${LG?'заняты в экспедиции':'выбрано '+UI.sel.length+' из 4'}</span></div>
- <div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
- <div class="acts"><button class="btn" data-a="create" ${roster.length>=12?'disabled':''}>${typeof acctOn==='function'&&!acctOn()?'Создать героя · нужен аккаунт':'Создать героя'}</button>
- ${lenPick()}${diffPick()}${startPick()}<button class="btn pri" data-a="start" ${LG||!UI.sel.length?'disabled':''}>На одном телефоне${UI.sel.length?' · '+UI.sel.length+' '+heroesWord(UI.sel.length):''}</button></div>
- ${typeof accountHTML==="function"?accountHTML():""}
+ <section class="hpanel"><h2>Новая экспедиция</h2>
+  <div class="htabs" role="tablist">${T.map(([k,n])=>`<button class="htab ${k===tab?'on':''}" role="tab" aria-selected="${k===tab}" data-a="htab" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="hbody" role="tabpanel">${body}</div></section>
+ <section class="hsec"><h2>Мир и прогресс</h2><div class="hgrid">
+  ${tile('lore','i-riddle','Что мы знаем',loreSet.size+' из '+LORE.length+' записей')}
+  ${tile('atlas','i-eye','Атлас тумана',atlCount()+' из '+ATL_N()+' открыто')}
+  ${tile('base','i-quest','База отряда','улучшения между экспедициями')}
+  ${tile('book','i-art','Общий дневник',(PROF.book.length?PROF.book.length+' записей':'пока пусто'))}
+  ${mailAll||mailN?tile('mail','i-event','Радиограммы',mailN?'новых: '+mailN:'все прочитаны',mailN?' style="--tc:var(--gold)"':''):''}
+  ${tile('intro','i-dialog','Заставка','полторы минуты о мире')}
+ </div></section>
  ${typeof chronHome==='function'?chronHome():''}
- <div class="row" style="margin:10px 0"><button class="btn" data-a="atlas">Атлас тумана · ${atlCount()} из ${ATL_N()}</button> <button class="btn" data-a="lore">Что мы знаем · ${loreSet.size} из ${LORE.length}</button> <button class="btn" data-a="base">База отряда</button> <button class="btn" data-a="sound">Звук</button> <button class="btn" data-a="intro">Заставка</button> <button class="btn" data-a="book">Общий дневник${PROF.book.length?' · '+PROF.book.length:''}</button> ${mailHome()}</div>
- ${LG?'':'<div class="row" style="margin:0 0 10px"><button class="btn" data-a="sortie">Вылазка на 10 минут</button><span class="small mut">один герой, одна новая сцена</span></div>'}
- <section class="net">${appHTML()}</section>
+ <section class="hsec"><h2>Настройки</h2><div class="row"><button class="btn" data-a="sound">Звук и голос</button></div>${appHTML()}</section>
+ ${typeof accountHTML==="function"?accountHTML():""}
  <details class="rules"><summary>Как играть</summary><ul>
- <li>Отряд путешествует вместе: все герои стоят на одной клетке. В свой ход игрок решает, куда группа идёт дальше и что исследовать, а в бою товарищи всегда рядом и приходят на подмогу. Трудную местность отряд проходит без потерь, если у кого-то есть нужный навык; иначе платит каждый, у кого нет снаряжения. Обессилевшего героя отряд выхаживает на месте.</li>
+ <li>Отряд путешествует вместе: все герои стоят на одной клетке. В свой ход игрок решает, куда группа идёт дальше и что исследовать, а в бою дерётся весь отряд, кто на этой земле: герои ходят по очереди, враг бьёт каждого. Трудную местность отряд проходит без потерь, если у кого-то есть нужный навык; иначе платит каждый, у кого нет снаряжения. Обессилевшего героя отряд выхаживает на месте.</li>
  <li>Игроки ходят по очереди. Ход из трёх шагов: 1) событие дня — хорошее, плохое или с выбором, иногда задевает товарища или весь отряд; 2) шаг на одну-две клетки (и по диагонали) или остаться; 3) исследовать клетку, сделать ещё шаг, отдохнуть или закончить ход. Шаг на опасность — засада, бой начинается сразу.</li>
  <li>При исследовании происходит событие клетки. Проверка: кубик d6 + характеристика + лучший бонус предмета к ней, нужно набрать сложность. Шанс виден на кнопке.</li>
  <li>Щиты — заказчики трёх заданий, их видно сразу. Взявшись за задание, вы увидите на карте связанные места с той же буквой. Каждое выполненное задание даёт печать.</li>
@@ -50,7 +64,7 @@ function renderHome(){
  <li>Земель три: Долина, Пустыня Шёпота и Туманные острова. В пустыню летит дирижабль, к островам — подводная лодка. Сначала их нужно починить ингредиентами и золотом, а каждый рейс изнашивает машину. В каждой земле — свои реликвии, фактория, знак Спящего и цели заданий.</li>
  <li>Ход заканчивает сам игрок кнопкой «Закончить ход». Одинаковых вещей у героя не бывает — повтор продаётся, а ингредиенты складываются. Из ингредиентов в лагере или на метеостанции делают вещи по рецептам («Вещи» → «Ремесло»). У тотемов можно пройти обряд и получить посвящение — например, стать Жрецом Тумана: новая карта, умение на карте и постоянный дар.</li>
  <li>У экспедиции есть сюжет в трёх актах: Консорциум «Северный Свет» нанял вас разбудить Спящего Колосса, а страницы дневника экспедиции 1931 года рассказывают, зачем он спит. Сцены актов, тяжёлые выборы и личные истории героев появляются сами. Решения меняют отношение Консорциума, старателей и Голосов 1931: от него зависят цены, помощь и варианты в финале. У Врат три исхода, и ни один не чистый. По сети товарищи голосуют за варианты, а решает ходящий.</li>
- <li>Рассудок: правда, страх и тяжёлые решения его отнимают, отдых возвращает. На 2 и ниже — тревога, −1 ко всем проверкам; на нуле — шрам тумана навсегда. Каждые 4 дня туман наступает: прячет открытые места и будит опасности.</li>
+ <li>Рассудок: правда, страх и тяжёлые решения его отнимают, отдых возвращает. На 3 и ниже — тревога, −1 ко всем проверкам; на нуле — шрам тумана навсегда. Каждые 4 дня туман наступает: прячет открытые места и будит опасности.</li>
  <li>Сезон — 4 экспедиции подряд: мир помнит исход прошлой (разбуженный Колосс делает врагов сильнее, колыбельная злит Консорциум, часовой у Врат помогает). В отряде из двух и больше у каждого тайная цель — смотрите её в «Вещах». Спутники (Феликс, Бруно, Ила, Йонас, Кросс) приходят из заданий и уходят, если пойти против их ценностей.</li>
  <li>Ночью вне лагеря фонарь сжигает 1 керосин; без света ночь стоит 2 рассудка. Горы, болота, барханы и вода требуют снаряжения или навыка. Людей, мертвецов и Безликих можно уговорить в бою кнопкой «Говорить». По сети товарищ на соседней клетке раз в раунд помогает картой своего призвания.</li>
  <li>В отряде из двух и больше героев каждый в начале отвечает на вопрос о товарище. Ответы задают доверие: оно растёт, когда вы решаете вместе, выручаете («Взять рану на себя» в снаряжении) и делитесь, и падает, когда ходящий решает через голову отряда. При крепком доверии товарищи сильнее помогают в бою, при трещине — не приходят на подмогу.</li>

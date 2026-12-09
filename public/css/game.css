@@ -701,3 +701,24 @@ button.meter .ml{text-decoration:underline dotted}
 .eend.bad{--ec:#7d3a2f;--eb:rgba(255,106,74,.16);--et:#ff9a7a}
 @keyframes eendin{from{transform:translateX(-12px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fend,.fstamp,.frays,.fres .chips .chip,.eend,.eend~.chips .chip{animation:none!important}.fend{display:none}}
+/* ---------- главный экран: продолжить → новая экспедиция (вкладки) → мир и прогресс → настройки ---------- */
+.hcont{margin:0 0 14px;border:1px solid #6b5a2a;background:linear-gradient(90deg,rgba(242,193,78,.14),rgba(242,193,78,.04))}
+.hpanel{margin:4px 0 18px;padding:16px;border-radius:18px;background:var(--panel,#141c21);border:1px solid #2b3b44;box-shadow:0 10px 30px -18px rgba(0,0,0,.8)}
+.hpanel>h2,.hsec>h2{font-size:26px;margin:0 0 10px}
+.htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#0d1418;border:1px solid #24323a;margin-bottom:12px}
+.htab{min-height:44px;padding:6px 4px;border:0;border-radius:10px;background:none;color:var(--mut,#9aa3ad);font:600 14px/1.15 inherit;cursor:pointer}
+.htab.on{background:#23343c;color:#f3eee0;box-shadow:inset 0 0 0 1px #3b5560}
+.hbody>p.small{margin:0 0 10px}
+.hopt{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#10181c;border:1px solid #24323a}
+.hopt summary{cursor:pointer;font-weight:600;list-style:none}.hopt summary::-webkit-details-marker{display:none}
+.hopt summary::after{content:' ▾';color:var(--mut,#9aa3ad)}.hopt[open] summary::after{content:' ▴'}
+.hgo{width:100%;min-height:52px;margin-top:12px;font-size:17px}
+.tog.in{margin:0;padding:0;background:none;border:0}
+.hsec{margin:0 0 18px}
+.hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.htile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"i t" "i s";align-items:center;gap:0 10px;padding:12px;border-radius:14px;background:var(--panel,#141c21);border:1px solid #2b3b44;color:inherit;text-align:left;cursor:pointer;min-height:64px}
+.htile svg{grid-area:i;width:28px;height:28px;color:var(--tc,#8fb7ff)}
+.htile b{grid-area:t;font-size:15px;line-height:1.2}
+.htile span{grid-area:s;line-height:1.2}
+.htile:active{transform:scale(.98)}
+@media(min-width:620px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}

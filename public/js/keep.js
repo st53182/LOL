@@ -183,14 +183,20 @@ function yearStart(){const ks=Object.keys(YEAR);G.yr=ks[Math.floor(Math.random()
 function yearHTML(){const y=yrOf();return y?`<h3 class="h3">Условие года · ${esc(YEAR[y].n)}</h3><p class="small mut">${esc(YEAR[y].d)}</p>`:''}
 
 /* ---------- вылазка на 10 минут ---------- */
-// Один герой, одна сцена, которой ещё нет в атласе. Опыт и находки сохраняются, как после экспедиции.
+// Один герой, три места поблизости за пять дней: первая — сцена, которой ещё нет в атласе, дальше — что встретится на карте.
+// Между местами герой ходит, как в экспедиции. Опыт и находки сохраняются, как после экспедиции.
+const SORTIE_N=3,SORTIE_D=5;
 function sortieStart(){if(G)return;const h=roster.find(x=>UI.sel.includes(x.id)&&!x.watch)||roster.find(x=>!x.watch);if(!h){toast('Нет свободного героя');return}
  const pool=Object.keys(EP).filter(k=>/^dil-[0-8]$/.test(k)),fresh=pool.filter(k=>!atlHas('e',k)),k=(fresh.length?fresh:pool)[Math.floor(Math.random()*(fresh.length?fresh:pool).length)];
  UI.sortie=1;makeGame([{hero:h}],null,'short');UI.sortie=0;G.sortie=1;G.tev=null;G.ph={s:'act',noX:0};
  const a=act(),i=nbrs(a.pos).find(j=>!['gate','danger'].includes(G.cells[j].t))||nbrs(a.pos)[0];Object.assign(G.cells[i],{t:'event',dil:+k.split('-')[1],done:false});a.pos=a.prev=i;revealAround(i);
- log(h.name+' уходит на короткую вылазку.');epStart(i,k);commit();render()}
-{const base=actDone;actDone=function(){base();if(G&&G.sortie&&!G.fin&&!G.enc&&!G.fight){G.heroes.forEach(h=>gainXP(h,3,[]));endGame('quit')}}}
-{const base=startTurn;startTurn=function(){base();if(G&&G.sortie){G.tev=null;G.ph={s:'act',noX:0}}}}
+ G.sn=0;log(h.name+' уходит на короткую вылазку: три места поблизости за '+SORTIE_D+' дней.');epStart(i,k);commit();render()}
+function sortieEnd(why){if(!G||!G.sortie||G.fin)return;G.heroes.forEach(h=>gainXP(h,3+2*(G.sn||0),[]));toast(why);endGame('quit')}
+// место засчитывается, когда герой в него вошёл (сцена, встреча или бой), а «Дальше» закрыл его
+{for(const n of ['epStart','startFight','enter']){const base=window[n];if(typeof base!=='function')continue;window[n]=function(...a){if(G&&G.sortie)G.sx=1;return base(...a)}}}
+{const base=actDone;actDone=function(){const had=!!(G&&(G.enc||G.fight||G.sx));if(G)G.sx=0;base();if(!G||!G.sortie||G.fin||G.enc||G.fight)return;
+ if(had){G.sn=(G.sn||0)+1;const left=SORTIE_N-G.sn;if(left<=0){sortieEnd('Вылазка окончена: все три места пройдены.');return}toast('Вылазка: осталось мест — '+left+'. Идите дальше или закончите ход.');log('Вылазка: пройдено '+G.sn+' из '+SORTIE_N+'.');commit();render()}}}
+{const base=startTurn;startTurn=function(){base();if(G&&G.sortie){G.tev=null;G.ph={s:'move',noX:0};if(G.day>SORTIE_D)sortieEnd('Вылазка окончена: пять дней прошли.')}}}
 
 /* ---------- старт экспедиции и финал ---------- */
 {const base=startUnl;startUnl=function(){if(UI.sortie)return;base();baseApply();yearStart()}}
