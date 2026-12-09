@@ -278,7 +278,7 @@ function choose(k){
  let ok=true,roll=null;
  if(o.req&&skillOf(h,o.req[0])<o.req[1])return;
  const spend=o.s&&!o.hint?Math.min(e.spend||0,h.ini||0):0;
- let J=null,r1=0;if(o.s){J=o.hint?null:jointRoll(e,h);r1=1+Math.floor(Math.random()*6);roll=J&&J.r2?Math.max(r1,J.r2):r1;ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)+(J?J.b:0)>=o.dc;if(spend){h.ini-=spend;e.spend=0}if(!o.hint)rollNote(h,roll,ok,e.title)}
+ let J=null,r1=0;if(o.s){J=o.hint?null:jointRoll(e,h);r1=1+Math.floor(Math.random()*6);roll=J&&J.r2?Math.max(r1,J.r2):r1;ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)+2*spend-anx(h)+(J?J.b:0)>=o.dc+dcAdj(e);if(spend){h.ini-=spend;e.spend=0}if(!o.hint)rollNote(h,roll,ok,e.title)}
  if('ans' in o)ok=o.ans;
  if(o.hint&&(e.riddle||e.obs)){e.opts.splice(k,1);e.note=ok?'Кубик '+roll+': '+(e.riddle?riddleHint(S.cell):obsHint()):'Кубик '+roll+': мысли путаются. Придётся думать самому.';commit();render();return}
  if(o.giveup){const r=RID[c.k%RID.length];c.done=true;e.phase='res';e.res={ok:false,roll:null,s:null,x:'Камень гаснет. Ответ был: «'+r.a[0]+'».',chips:[],l:'Сдаться'};log(h.name+' · загадка: сдаётся.');commit();render();return}

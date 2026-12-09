@@ -40,7 +40,7 @@ const zOpenT=(f,t)=>f.foe.z.map((z,j)=>!z.done&&foeOf(f).z[j].t===t?j:-1).filter
 const allClosed=f=>{const F=foeOf(f);return f.foe.z.every((z,j)=>z.done||F.z[j].t==='skl')};
 const foeHp=f=>{const F=foeOf(f);let v=0,m=0;F.z.forEach((Z,j)=>{if(Z.t==='skl')return;v+=f.foe.z[j].done?0:f.foe.z[j].v;m+=zMaxF(f,j)});return[v,m]};
 function foeDown(f,h,ev,at){const F=FOES[f.k]||FOES[0];
- if(F.p2&&f.ph!==2){f.ph=2;const sc=foeScale(),P=foeOf(f);f.zm=zmOf(P,sc);f.foe.z=f.zm.map(v=>({v,done:false,c:0}));f.foe.st=ST0();
+ if(F.p2&&f.ph!==2){f.ph=2;const sc=foeScale(),P=foeOf(f);f.zm=zmOf(P,sc);if(f.el)f.zm=f.zm.map((v,j)=>P.z[j].t==='skl'?v:Math.round(v*1.2));f.foe.z=f.zm.map(v=>({v,done:false,c:0}));f.foe.st=ST0();
   fl(f,'Вторая фаза! '+F.p2.x);log(act().name+': враг поднимается снова — «'+F.p2.name+'».');ev.push({t:'phase',who:'foe',k:'Фаза 2',d:at+200});return}
  f.foe.z.forEach((z,j)=>{if(!z.done){z.done=true;ev.push({t:'close',who:'z'+j,d:at})}});winFight(f,h,ev,at)}
 const foeTitle=f=>foeOf(f).name||encFor(f.cell).title;
@@ -175,7 +175,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),ast:(Array.isArray(f.ast)?f.ast:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
   res:f.res&&Array.isArray(f.res.chips)?{chips:f.res.chips.slice(0,14).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''})),peace:f.res.peace?1:0,n:int(f.res.n,0,3,0),
    loot:Array.isArray(f.res.loot)?f.res.loot.slice(0,3).map(L=>{const r=L&&L.r||{},o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return{l:String(L&&L.l||'').slice(0,40),r:o,open:L&&L.open?1:0,took:L&&L.took?1:0}}):undefined}:null,
-  zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),tl:int(f.tl,1,20,1),
+  zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),el:f.el?1:0,tl:int(f.tl,1,20,1),
   foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},mx=int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z)),v=int(z.v,0,mx,mx);return{v,done:!!z.done||v<=0,c:int(z.c,0,ULT_CD,0)}}),st:st(fo.st)},
   me:{draw:cards(me.draw),hand:cards(me.hand),disc:cards(me.disc),energy:int(me.energy,0,30,0),block:int(me.block,0,999,0),st:st(me.st)},
   fx:fx?{seq:int(fx.seq,0,1e6,0),card:CARDS[fx.card]?fx.card:null,tgt:who(fx.tgt),deal:!!fx.deal,dealAt:int(fx.dealAt,0,9000,0),intro:!!fx.intro,
@@ -235,7 +235,7 @@ function fightHTML(){const f=G.fight,h=act(),mine=myTurn(),can=mine&&!f.over,F=f
  const stun=f.foe.st.stun&&!f.over?'<div class="intent3 st"><svg><use href="#i-event"/></svg><b>оглушён</b></div>':'';
  const selC=sel&&CARDS[sel.id];
  return`<div class="fight"><div class="bf ${F.boss?'boss':''} ${f.ph===2?'ph2':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
-  <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда">${F.boss?'Финал':'Бой'} · раунд ${f.round} · угроза ${f.tl||1}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
+  <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда">${F.boss?'Финал':F.qb?'Босс':'Бой'}${f.el?' · матёрый':''} · раунд ${f.round} · угроза ${f.tl||1}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
   ${allies.map((a,j)=>`<div class="ally" style="--hc:${col(a.color)};--j:${j}" title="Подмога: ${esc(a.name)}"><img src="${esc(portraitSrc(a))}" data-fb="${AP}arch-${a.arch}.webp" alt=""></div>`).join('')}
   ${unitHTML('me',h.name,portraitSrc(h),AP+'arch-'+h.arch+'.webp',{...f.me.st,blk:f.me.block},col(h.color),0,meBar,'',sel&&sel.tl.includes('me'),sel&&sel.t==='me')}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}

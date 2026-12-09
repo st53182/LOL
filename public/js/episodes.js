@@ -281,8 +281,8 @@ function epChoose(k){const e=G.enc.e,h=act(),o=(epNode(e).opts||[])[k];if(!o||ep
  e.from=e.node;e.tried=Array.isArray(e.tried)?e.tried:[];e.tried.push(e.node+':'+k);
  let next=o.go,last={l:optLabel(e,k,o)};
  if(o.s){const spend=Math.min(e.spend||0,h.ini||0);const J=jointRoll(e,h),r1=1+Math.floor(Math.random()*6),roll=J&&J.r2?Math.max(r1,J.r2):r1,st=h.stats[o.s],b=bonus(h,o.s)[0],skl=skillOf(h,o.sk);
-  const ok=roll+st+b+skl+2*spend-anx(h)+(J?J.b:0)>=o.dc;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
-  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:o.dc,ok,ax:anx(h),jt:J&&J.n||null,r1,r2:J&&J.r2||0,jb:J?J.b:0};next=ok?o.ok:o.fail;
+  const dcv=o.dc+dcAdj(e),ok=roll+st+b+skl+2*spend-anx(h)+(J?J.b:0)>=dcv;if(spend){h.ini-=spend;e.spend=0}rollNote(h,roll,ok,e.title);
+  last={l:optLabel(e,k,o),roll,s:o.s,st,b,sk:o.sk,skl,ini:spend,dc:dcv,ok,ax:anx(h),jt:J&&J.n||null,r1,r2:J&&J.r2||0,jb:J?J.b:0};next=ok?o.ok:o.fail;
   if(ok&&o.sk)practice(h,o.sk,null)}
  else if(o.req)practice(h,o.req[0],null);
  e.last=last;epEnter(h,next);compCheck();
@@ -294,7 +294,7 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
  const hide=(tmrHTML(e))+(mine?'':'<button class="btn" data-a="hideenc" style="width:100%;margin-top:8px">Смотреть карту</button>');
  const ini=mine&&opts.some(x=>x.o.s)?`<div class="inirow"><span>Инициатива ${iniDots(h)}</span><button class="btn" data-a="spend" data-v="-1" aria-label="Меньше инициативы" ${(e.spend||0)<=0?'disabled':''}>−</button><b>+${2*(e.spend||0)}</b><button class="btn" data-a="spend" data-v="1" aria-label="Больше инициативы" ${(e.spend||0)>=(h.ini||0)||(e.spend||0)>=2?'disabled':''}>+</button><span class="small mut">каждый жетон +2 к проверке</span></div>${jointHTML(h)}`:'';
  const btns=opts.map(({o,k,st})=>{let ch='';
-  if(o.s)ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc}<br><b>${Math.round(chance(h,o.s,o.dc,o.sk,e.spend||0)*100)}%</b>`;
+  if(o.s)ch=`${SN[o.s]}${o.sk&&skillOf(h,o.sk)?' + '+SKN[o.sk]+' '+skillOf(h,o.sk):o.sk?' · '+SKN[o.sk]:''} · сл. ${o.dc+dcAdj(e)}<br><b>${Math.round(chance(h,o.s,o.dc+dcAdj(e),o.sk,e.spend||0)*100)}%</b>`;
   if(o.req)ch=st==='lock'?`нужно: ${SKN[o.req[0]]} ${o.req[1]}`:'<b>без проверки</b>';
   if(o.item)ch=st==='lock'?`нужно: ${esc(IT[o.item].n)}`:'<b>есть с собой</b>';
   if(o.cost)ch=(ch?ch+'<br>':'')+(st==='gold'?'не хватает золота · ':'')+o.cost+' золота';
@@ -307,13 +307,13 @@ function epHTML(){const e=G.enc.e,h=act(),mine=myTurn(),n=epNode(e),L=e.last;
   return`<button class="opt ${o.kw?'kwopt':''} ${o.req||o.item?'spec':''}" data-a="opt" data-k="${k}" ${!mine||st!=='ok'?'disabled':''}><span>${esc(lbl)}</span>${ch?`<span class="ch">${ch}</span>`:''}</button>`}).join('');
  const extra=opts.filter(x=>x.o.ini&&x.o.go),end=opts.length===extra.length;
  const art=epDef(e.ep).art;
- return aimg(art||encArt(G.enc.cell),'encart','',1)+(e.plot?'':gfNote(G.enc.cell)+clueNote(G.enc.cell))+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
+ return aimg(art||encArt(G.enc.cell),'encart','',1)+(e.plot?'':gfNote(G.enc.cell)+clueNote(G.enc.cell))+`<div class="tag">${esc(e.tag)} · ${esc(h.name)}</div><h2>${esc(e.title)}</h2>${e.hard?'<p class="small bad">Трудная встреча: проверки на 1 сложнее.</p>':''}${roll}<p>${esc(epText(e))}</p>${mine&&opts.some(x=>x.o.s)?tipHTML("check"):""}
  ${e.chips&&e.chips.length?`<div class="chips">${e.chips.map(c=>`<span class="chip ${['g','b','s'].includes(c.c)?c.c:''}">${esc(c.t)}</span>`).join('')}</div>`:''}
  ${mine?(vt&&opts.length>1?'<p class="small mut">Товарищи голосуют за варианты со своих телефонов. Решение всё равно за вами.</p>':''):`<p class="small mut">Сейчас выбирает ${esc(h.name)}${vt&&opts.length>1?'. Отдайте свой голос — нажмите на вариант':', а вы смотрите вместе'}.</p>`}
  ${end?(extra.length?`<div class="opts">${btns}</div>`:'')+(mine?`<div class="ctl2" style="margin-top:8px">${canRetry(e)?'<button class="btn" data-a="retry">Попробовать иначе</button>':''}<button class="btn pri" data-a="next">${G.over?'Завершить экспедицию':'Дальше'}</button>${!e.plot&&!G.over&&(h.ini||0)>0&&h.hp>0?'<button class="btn" data-a="more">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(h.name)} продолжит.</p>`)
  :ini+`<div class="opts">${btns}</div>`}${hide}`}
 function cleanEp(e){if(!e||!epDef(e.ep)||!epDef(e.ep).n[e.node])return null;const L=e.last&&typeof e.last==='object'?e.last:null;
-return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),from:typeof e.from==='string'&&epDef(e.ep).n[e.from]?e.from:null,tried:(Array.isArray(e.tried)?e.tried:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,12}:\d{1,2}$/i.test(x)).slice(-20),
+return{plot:e.plot?1:0,ep:e.ep,node:e.node,tag:String(e.tag||'').slice(0,60),col:col(e.col),title:String(e.title||'').slice(0,80),spend:int(e.spend,0,2,0),hard:e.hard?1:0,from:typeof e.from==='string'&&epDef(e.ep).n[e.from]?e.from:null,tried:(Array.isArray(e.tried)?e.tried:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,12}:\d{1,2}$/i.test(x)).slice(-20),
   last:L?{l:String(L.l||'').slice(0,120),ax:L.ax?1:0,roll:int(L.roll,0,6,0),s:SN[L.s]?L.s:null,st:int(L.st,0,30,0),b:int(L.b,0,9,0),sk:SKN[L.sk]?L.sk:null,skl:int(L.skl,0,9,0),ini:int(L.ini,0,2,0),dc:int(L.dc,0,30,0),ok:!!L.ok,jt:L.jt?String(L.jt).slice(0,18):null,r1:int(L.r1,0,6,0),r2:int(L.r2,0,6,0),jb:int(L.jb,0,9,0)}:null,t0:int(e.t0,0,9e15,0),
   chips:(Array.isArray(e.chips)?e.chips:[]).slice(0,10).map(c=>({t:String(c&&c.t||'').slice(0,80),c:['g','b','s'].includes(c&&c.c)?c.c:''}))}}
 // ---------- каркас эпизодов для летописца ----------
