@@ -1,4 +1,5 @@
-// Туманный Компас — генератор побочных заданий: 6 типов, 10 штук на партию по трём землям (вместе с 3 основными и 3 особыми — 16).
+// Туманный Компас — генератор побочных заданий: 16 видов (6 коротких и 10 глубоких из трёх мест — в questdeep.js), 10 разных на партию
+// по трём землям (вместе с 3 основными и 3 особыми — 16). Раскладка зависит только от зерна карты: готовые истории Летописца ложатся на те же клетки.
 // Заказчик прячется под обычным событием, цель спит, пока задание не взято. Пройти можно разными путями, в том числе напасть на заказчика.
 // Летописец переписывает тексты под каждую экспедицию.
 const GQN=10;
@@ -8,7 +9,7 @@ FOES.push({name:'Заказчик и подручные',art:'dng-4',z:[{n:'За
  {name:'Контрабандисты',art:'dng-4',z:[{n:'Главный в маске',t:'atk',hp:13,act:{atk:5}},{n:'Фургон',t:'def',hp:10,act:{atk:3}},{n:'Подлый приём',t:'skl',n2:2,act:{weak:1,vuln:1}}]});
 DNG.push({t:'Люди заказчика',x:'',o:[],xp:3,g:3,d:2},{t:'Отчаявшийся старатель',x:'',o:[],xp:3,g:2,d:2},{t:'Контрабандисты',x:'',o:[],xp:3,g:4,d:2});
 LOOT.push([{l:'Кошель заказчика',r:{gold:5}},{l:'Его снаряжение',r:{item:'c'}}],[{l:'Самородок',r:{gold:4}},{l:'Кирка и лоток',r:{ing:'any'}}],[{l:'Выручка',r:{gold:6}},{l:'Ящик с товаром',r:{item:'c'}}]);
-for(let n=0;n<GQN;n++)Object.assign(KW,{['gq'+n+'_t']:'ПОРУЧЕНИЕ '+(n+1),['gq'+n+'_x']:'ТАЙНА ПОРУЧЕНИЯ '+(n+1),['gq'+n+'_ok']:'ПОРУЧЕНИЕ '+(n+1)+': ИСПОЛНЕНО',['gq'+n+'_alt']:'ПОРУЧЕНИЕ '+(n+1)+': ИНАЧЕ'});
+for(let n=0;n<GQN;n++)Object.assign(KW,{['gq'+n+'_m']:'ПОРУЧЕНИЕ '+(n+1)+': СЛЕД',['gq'+n+'_y']:'ПОРУЧЕНИЕ '+(n+1)+': ПО-СВОЕМУ',['gq'+n+'_z']:'ПОРУЧЕНИЕ '+(n+1)+': ПРАВДА',['gq'+n+'_t']:'ПОРУЧЕНИЕ '+(n+1),['gq'+n+'_x']:'ТАЙНА ПОРУЧЕНИЯ '+(n+1),['gq'+n+'_ok']:'ПОРУЧЕНИЕ '+(n+1)+': ИСПОЛНЕНО',['gq'+n+'_alt']:'ПОРУЧЕНИЕ '+(n+1)+': ИНАЧЕ'});
 // тип задания: название, картинки заказчика и цели, враг у цели по земле
 const GQT=[
  {n:'Пропавший спутник',g:'dlg-1',t:'dng-0',foe:{valley:0,desert:5,isles:3}},
@@ -115,14 +116,17 @@ function gqEp(a,r,n,land){const key='gq-'+a+'-'+r+'-'+n+'-'+land;if(GQ_EP[key])r
 // раскладка: заказчики в разных землях, цели — в той же земле или в соседней
 function placeGQ(seed){const R=mulberry((seed^0x6a09e667)>>>0),ri=n=>Math.floor(R()*n);
  const lands={valley:G.cells,desert:G.maps.desert.cells,isles:G.maps.isles.cells};
- const plain=(L,i)=>{const c=lands[L][i];return['dialog','riddle','dig','event','danger'].includes(c.t)&&!c.done&&c.gf==null&&c.sq==null&&c.gq==null&&!c.wk&&!c.relic&&!c.clue&&!c.rev};
+ const plain=(L,i)=>{const c=lands[L][i];return['dialog','riddle','dig','event','danger'].includes(c.t)&&!c.done&&c.gf==null&&c.sq==null&&c.gq==null&&c.dil==null&&c.urg==null&&!c.duo&&!c.mid&&!c.wk&&!c.relic&&!c.clue&&!c.rev};
  const pick=L=>{const c=lands[L].map((_,i)=>i).filter(i=>plain(L,i));return c.length?c[ri(c.length)]:null};
- const types=shuffle([0,1,2,3,4,5,0,1,2,3,4,5],R).slice(0,GQN),gl=['valley','valley','valley','valley','desert','desert','desert','isles','isles','isles'];G.gq=[];
+ const types=shuffle([...GQT.keys()],R).slice(0,GQN),gl=['valley','valley','valley','valley','desert','desert','desert','isles','isles','isles'];G.gq=[];
  types.forEach((a,n)=>{const L=gl[n],TL=R()<.7?L:L==='valley'?(R()<.5?'desert':'isles'):'valley';const g=pick(L);if(g==null)return;
   const cg=lands[L][g];Object.assign(cg,{t:'event',k:cg.k%EVT.length,gq:{n,a,r:'g',l:L}});
-  const t=pick(TL);if(t==null)return;const ct=lands[TL][t];Object.assign(ct,{t:'event',k:ct.k%EVT.length,gq:{n,a,r:'t',l:TL},wk:{c:'kwid',v:'gq'+n+'_t'}});
-  G.gq.push({n,a,g:{l:L,i:g},t:{l:TL,i:t}})})}
+  // у глубоких поручений есть середина: там открывается правда, и только после неё просыпается цель
+  let m=null;if(GQT[a].m){const ML=R()<.5?L:['valley','desert','isles'].filter(x=>x!==L)[ri(2)];const mi=pick(ML);if(mi!=null){const cm=lands[ML][mi];Object.assign(cm,{t:'event',k:cm.k%EVT.length,gq:{n,a,r:'m',l:ML},wk:{c:'kwid',v:'gq'+n+'_t'}});m={l:ML,i:mi}}}
+  const t=pick(TL);if(t==null)return;const ct=lands[TL][t];Object.assign(ct,{t:'event',k:ct.k%EVT.length,gq:{n,a,r:'t',l:TL},wk:{c:'kwid',v:'gq'+n+'_'+(m?'m':'t')}});
+  G.gq.push({n,a,g:{l:L,i:g},t:{l:TL,i:t},...(m?{m}:{})})})}
 function gqJournal(){return(G.gq||[]).map(q=>{if(!hasKw('gq'+q.n+'_t'))return'';const T=GQT[q.a];
  const gc=findCell(c=>c.gq&&c.gq.n===q.n&&c.gq.r==='g')[0],tc=findCell(c=>c.gq&&c.gq.n===q.n&&c.gq.r==='t')[0];
- const st=gc&&gc.c.done?'завершено':tc&&tc.c.done?'вернуться к заказчику: '+mapName(gc.map)+', место '+gc.c.n:'цель: '+(tc?mapName(tc.map)+', место '+tc.c.n:'?');
+ const mc=findCell(c=>c.gq&&c.gq.n===q.n&&c.gq.r==='m')[0],at=x=>x?mapName(x.map)+', место '+x.c.n:'?';
+ const st=gc&&gc.c.done?'завершено':tc&&tc.c.done?'вернуться к заказчику: '+at(gc):mc&&!mc.c.done?'след: '+at(mc):'цель: '+at(tc);
  return`<div class="item"><div><b>Поручение · ${esc(T.n)}</b><div class="small mut">${esc(st)}</div></div></div>`}).join('')}
