@@ -673,3 +673,31 @@ button.meter .ml{text-decoration:underline dotted}
  .pmini .unit .ti{width:38px;height:48px}
 }
 @media(prefers-reduced-motion:reduce){.bf,.bf .ti{animation:none!important}}
+/* ---------- развязка боя: печать поверх поля ---------- */
+.fend{position:absolute;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none;animation:fendbg 3.2s ease var(--fd,0ms) forwards}
+@keyframes fendbg{0%{background:rgba(0,0,0,0)}15%{background:rgba(0,0,0,.55)}70%{background:rgba(0,0,0,.45)}100%{background:rgba(0,0,0,0)}}
+.fstamp{position:relative;text-align:center;padding:14px 26px;border:4px solid var(--fc,#f2c14e);border-radius:14px;color:var(--fc,#f2c14e);background:rgba(10,12,14,.72);
+ box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 40px var(--fg,rgba(242,193,78,.45));animation:stamp 3.2s cubic-bezier(.2,1.5,.4,1) var(--fd,0ms) forwards}
+.fstamp b{display:block;font:700 34px/1.05 "Alegreya SC",serif;letter-spacing:.04em;text-transform:uppercase}
+.fstamp span{display:block;margin-top:4px;font-size:13px;color:#e9e2cf}
+@keyframes stamp{0%{transform:scale(2.6) rotate(-14deg);opacity:0}14%{transform:scale(.92) rotate(-4deg);opacity:1}20%{transform:scale(1) rotate(-5deg)}72%{transform:scale(1) rotate(-5deg);opacity:1}100%{transform:translateY(-38%) scale(.55) rotate(-5deg);opacity:.92}}
+.frays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,var(--fg,rgba(242,193,78,.22)) 0 6deg,transparent 6deg 18deg);border-radius:50%;
+ -webkit-mask-image:radial-gradient(closest-side,#000 20%,transparent 70%);mask-image:radial-gradient(closest-side,#000 20%,transparent 70%);animation:rays 3.2s ease var(--fd,0ms) forwards;z-index:-1}
+@keyframes rays{0%{opacity:0;transform:rotate(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:rotate(40deg) scale(1.1)}}
+.fend.peace{--fc:#7ff0d4;--fg:rgba(127,240,212,.35)}
+.fend.lose{--fc:#ff8a6a;--fg:rgba(255,90,60,.3)}.fend.lose .frays{display:none}
+.fend.lose .fstamp{animation-name:stamplose}
+@keyframes stamplose{0%{transform:translateY(-30px);opacity:0}18%{transform:none;opacity:1}72%{transform:none;opacity:1}100%{transform:translateY(-38%) scale(.55);opacity:.92}}
+/* награды выезжают по одной */
+.fres .chips .chip,.eend~.chips .chip{animation:chipin .4s cubic-bezier(.2,1.4,.5,1) both}
+.fres .chips .chip{animation-delay:calc(.9s + var(--fd,0ms))}.fres .chips .chip:nth-child(2){animation-delay:calc(1.05s + var(--fd,0ms))}.fres .chips .chip:nth-child(3){animation-delay:calc(1.2s + var(--fd,0ms))}.fres .chips .chip:nth-child(n+4){animation-delay:calc(1.35s + var(--fd,0ms))}
+.eend{animation-delay:var(--ed,0ms)}.eend~.chips .chip{animation-delay:calc(.25s + var(--ed,0ms))}.eend~.chips .chip:nth-child(2){animation-delay:calc(.4s + var(--ed,0ms))}.eend~.chips .chip:nth-child(n+3){animation-delay:calc(.55s + var(--ed,0ms))}
+@keyframes chipin{from{transform:translateY(10px) scale(.8);opacity:0}}
+/* шапка итога встречи */
+.eend{display:flex;align-items:baseline;gap:10px;margin:2px 0 8px;padding:8px 12px;border-radius:12px;border:1px solid var(--ec,#3a4450);background:linear-gradient(90deg,var(--eb,rgba(120,140,160,.14)),transparent);animation:eendin .5s cubic-bezier(.2,1.4,.5,1)}
+.eend span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#9aa3ad)}
+.eend b{font:700 20px/1.1 "Alegreya SC",serif;color:var(--et,#e9e2cf)}
+.eend.ok{--ec:#2f7d6f;--eb:rgba(58,208,192,.16);--et:#7ff0d4}
+.eend.bad{--ec:#7d3a2f;--eb:rgba(255,106,74,.16);--et:#ff9a7a}
+@keyframes eendin{from{transform:translateX(-12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.fend,.fstamp,.frays,.fres .chips .chip,.eend,.eend~.chips .chip{animation:none!important}.fend{display:none}}

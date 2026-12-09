@@ -27,7 +27,7 @@ const A={
  endroom(){UI.end=null;UI.scr='room'},
  leave(){if(NET.room&&!UI.lv){UI.lv=1;return}UI.lv=0;wsSend({t:'leave'});leftRoom()},
  kick(d){wsSend({t:'kick',pid:d.pid})},
- invite(){inviteShare()},book(){UI.sheet={kind:'book',i:0}},lore(){UI.sheet={kind:'lore'}},bkpg(d){if(UI.sheet&&UI.sheet.kind==='book')UI.sheet.i=+d.i},bknote(d){bookNote(d.id)},bkcard(d){bookCard(d.id)},music(){musToggle()},intro(){UI.sheet=null;introOpen()},introno(){LS.set('tk.introv',1)},sound(){UI.sheet={kind:'sound'}},
+ invite(){inviteShare()},book(){UI.sheet={kind:'book',i:0}},lore(){UI.sheet={kind:'lore'}},briefok(){briefOk()},vauto(){autoToggle()},fvo(){fvToggle()},bkpg(d){if(UI.sheet&&UI.sheet.kind==='book')UI.sheet.i=+d.i},bknote(d){bookNote(d.id)},bkcard(d){bookCard(d.id)},music(){musToggle()},intro(){UI.sheet=null;introOpen()},introno(){LS.set('tk.introv',1)},sound(){UI.sheet={kind:'sound'}},
  cell(d){const i=+d.i,h=act();if(UI.peek===i&&canStep()&&reachOf(h).includes(i)){UI.peek=null;moveTo(i);return}UI.peek=i;render()},
  peekgo(){const i=UI.peek,h=act();UI.peek=null;if(i!=null&&canStep()&&reachOf(h).includes(i))moveTo(i);else render()},peekx(){UI.peek=null},
  opt(d){if(myTurn()&&G.enc)(G.enc.e.ep?epChoose:choose)(+d.k)},

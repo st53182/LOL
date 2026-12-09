@@ -275,7 +275,7 @@ function fightHTML(){const f=G.fight,h=fh(f),me=ME(f),mine=myFight(),can=mine&&!
  const waitTxt=many?(fh(f).pid===NET.pid||!online()?'':'Ходит '+esc(h.name)+(online()&&!(NET.online||[]).includes(h.pid)?' — не в сети.':'. Ваша очередь — следом.')):'Сражается '+esc(h.name)+'.';
  return`<div class="fight"><div class="bf ${F.boss?'boss':''} ${f.ph===2?'ph2':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
   <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда и с числом героев в бою">${F.boss?'Финал':F.qb?'Босс':'Бой'}${f.el?' · матёрый':''} · раунд ${f.round} · угроза ${f.tl||1}${many?' · героев '+f.pi.length:''}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
-  ${mini}${big}
+  ${mini}${big}${f.over&&typeof fendHTML==='function'?fendHTML(f):''}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
   ${mine&&!f.over?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}
   <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j),sel?sel.t===j:UI.aim===j&&!f.foe.z[j].done,can)).join('')}</div>
