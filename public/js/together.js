@@ -3,7 +3,7 @@
 /* ---------- музыка земель ---------- */
 // Треки сделаны Google Lyria (scripts/gen-music.js) и лежат в /music/<земля>.mp3. Своя мелодия у каждой земли и у боя.
 // Две дорожки для плавной смены, под чтение вслух музыка притихает. Включается кнопкой «Музыка» (запоминается).
-const MUS={on:LS.get('tk.music',true),vol:+LS.get('tk.mvol',0.35)||0.35,cur:null,a:[null,null],k:0,fade:null,ok:{}};
+const MUS={on:LS.get('tk.music',true),vol:+LS.get('tk.mvol',0.22)||0.22,cur:null,a:[null,null],k:0,fade:null,ok:{}};
 const musTrack=()=>{if(UI.intro)return'valley';if(UI.scr==='game'&&G){if(G.fight&&!G.fight.over)return'fight';return MAPS[G.cur]?G.cur||'valley':'valley'}return'valley'};
 // под голос рассказчика и крики врагов музыка замолкает совсем
 const musVol=()=>MUS.vol*(UI.intro?0.35:((typeof ttsBusy==='function'&&ttsBusy())||(typeof FV!=='undefined'&&FV.busy))?0:1);

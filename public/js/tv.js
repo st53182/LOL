@@ -109,3 +109,37 @@ function tvFit(){const sh=document.querySelector('#sheet .sh:not(.fsh)');if(!sh)
 if(TV.on){const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
  // на телевизоре карта видна целиком
  UI.zoom='all'}
+
+/* ---------- голос на телевизоре через Web Audio ---------- */
+// Браузеры телевизоров (Android TV, TV Bro и т. п.) запускают звук аудиоэлемента только в ответ на нажатие пульта.
+// Музыка стартует при нажатии ОК, а чтение сцен, крики и брань врагов начинаются позже — их бы заблокировали.
+// Поэтому на телевизоре всё это играет через звуковой контекст, который ОК включает один раз и навсегда.
+if(TV.on){
+ const ctxOf=()=>{const c=typeof musCtx==='function'?musCtx():null;if(c&&c.state==='suspended')c.resume().catch(()=>{});return c};
+ const cache=new Map();
+ async function tvBuf(url){if(cache.has(url))return cache.get(url);const c=ctxOf();if(!c)throw new Error('нет звука');
+  const p=fetch(url).then(r=>{if(!r.ok)throw new Error('нет записи');return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no)));cache.set(url,p);if(cache.size>40)cache.delete(cache.keys().next().value);p.catch(()=>cache.delete(url));return p}
+ // один голос за раз: новый останавливает прежний
+ const VOX={src:null};
+ function tvPlay(url,vol,slot,onend){return tvBuf(url).then(b=>{const c=ctxOf();if(slot&&slot.src)try{slot.src.onended=null;slot.src.stop()}catch(e){}
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(c.destination);if(slot)slot.src=s;s.onended=()=>{if(slot&&slot.src===s)slot.src=null;if(onend)onend()};s.start();return s})}
+ // чтение сцены: те же записи с сервера (один раз озвучены и лежат в базе), куски идут один за другим
+ neural=function(t){const tok=++VO.tok,parts=ttsChunks(t);VO.on=true;VO.load=true;render();if(typeof musSync==='function')musSync();
+  const ids=parts.map(()=>null),get=k=>ids[k]||(ids[k]=ttsId(parts[k]));
+  const done=()=>{if(tok!==VO.tok)return;VO.on=false;VO.load=false;render();if(typeof musSync==='function')musSync()};
+  const play=async k=>{if(tok!==VO.tok)return;if(k>=parts.length){done();return}
+   try{const id=await get(k);if(tok!==VO.tok)return;if(k+1<parts.length)get(k+1).then(id2=>tvBuf('/api/tts/'+id2+'.mp3')).catch(()=>{});
+    await tvPlay('/api/tts/'+id+'.mp3',1,VOX,()=>play(k+1));if(tok!==VO.tok){if(VOX.src)try{VOX.src.stop()}catch(e){}return}VO.load=false;render()}
+   catch(e){if(tok!==VO.tok)return;if(k===0&&TTS_OK){VO.on=false;VO.load=false;browserSpeak(parts.join(' '))}else play(k+1)}};
+  play(0)};
+ {const base=ttsStop;ttsStop=function(){if(VOX.src)try{VOX.src.onended=null;VOX.src.stop()}catch(e){}VOX.src=null;return base()}}
+ // крики врагов и брань — тоже через контекст
+ const FVX={src:null};
+ foeSay=function(k,t){if(!FV.on||!FOE_VO[k]||!FOE_VO[k][t])return;FV.busy=true;if(typeof musSync==='function')musSync();
+  tvPlay('/voice/foe-'+k+'-'+t+'.mp3',1,FVX,()=>{FV.busy=false;if(typeof musSync==='function')musSync()}).catch(()=>{FV.busy=false})};
+ if(typeof foeCurse==='function')foeCurse=function(v,i){if(!SFX.on)return;tvPlay('/voice/mat-'+v+'-'+i+'.mp3',.95,FVX).catch(()=>{})};
+ // оба плеера музыки разрешаем тем же нажатием ОК, чтобы смена трека (бой ↔ карта) тоже звучала
+ {const base=tvUnlock;window.tvUnlock=function(){const first=!TV.audio;base();if(!first)return;try{for(const i of [0,1]){const a=musEl(i);if(a&&a.paused&&!a.src){a.src=SILENT;a.play().then(()=>a.pause()).catch(()=>{})}}}catch(e){}
+  // сцена, которая уже на экране, читается сразу после включения звука
+  try{VA.last='';autoSpeak()}catch(e){}}}
+}
