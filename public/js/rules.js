@@ -49,9 +49,14 @@ function genMap(seed){
 }
 function revealAround(i){G.cells[i].rev=true;nbrs(i).forEach(n=>G.cells[n].rev=true)}
 function revealRandom(n){const f=shuffle(G.cells.map((c,i)=>c.rev?-1:i).filter(i=>i>=0)).slice(0,n);f.forEach(i=>G.cells[i].rev=true);return f.length}
+// по сети без аккаунта у всех одни и те же базовые герои: одинаковых в экспедиции зовут по-разному (в списке героев имя прежнее)
+const ALTN={'Мира':['Ада','Нора','Вета'],'Хьюго':['Оскар','Эмиль','Густав']};
+function partyNames(list){const used=new Set(),n={};
+ return list.map(({hero})=>{let nm=hero.name;if(used.has(nm)){nm=(ALTN[hero.name]||[]).find(x=>!used.has(x))||'';n[hero.name]=(n[hero.name]||1)+1;
+  if(!nm)nm=hero.name+' '+['','','II','III','IV'][Math.min(4,n[hero.name])]}used.add(nm);return nm})}
 function makeGame(list,seed0,len){
- const seed=seed0!=null?seed0:Math.floor(Math.random()*2**31),m=genMap(seed),usedC=new Set();
- const heroes=list.map(({hero,pid})=>{const h=JSON.parse(JSON.stringify(hero));normHero(h);if(pid)h.pid=pid;
+ const seed=seed0!=null?seed0:Math.floor(Math.random()*2**31),m=genMap(seed),usedC=new Set(),names=partyNames(list);
+ const heroes=list.map(({hero,pid},i)=>{const h=JSON.parse(JSON.stringify(hero));normHero(h);if(pid)h.pid=pid;h.name=names[i];
   if(usedC.has(h.color))h.color=COLORS.find(c=>!usedC.has(c))||h.color;usedC.add(h.color);
   h.pos=h.prev=m.start;h.oil=OIL_START;h.hp=hpMax(h);h.ini=iniMax(h);h.sta=staMax(h);h.gain={xp:0,gold:0,items:[]};return h});
  const L=LENS[len]?len:'normal';

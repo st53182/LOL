@@ -26,7 +26,7 @@ function renderHome(){
   ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
   <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
- const T=[['solo','На одном телефоне'],['net','Вдвоём по сети'],['sortie','Вылазка · 10 минут']];
+ const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['sortie','Вылазка · 10 минут']];
  const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
    <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
    <button class="btn pri hgo" data-a="start" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'Начать экспедицию · '+UI.sel.length+' '+heroesWord(UI.sel.length):'Отметьте героев'}</button>`
@@ -99,6 +99,7 @@ function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,s
  ${st!=='ok'?'<p class="netbar">Нет связи с сервером, переподключаемся…</p>':''}
  <div class="rhead"><h2>Игроки</h2><span class="mut small">${R.players.length} из 4</span></div>
  <div class="roster">${R.players.map(card).join('')}</div>
+ ${!g&&typeof partyNames==='function'?(()=>{const nn=partyNames(R.players),d=R.players.map((p,i)=>p.hero.name!==nn[i]?`ещё один герой «${esc(p.hero.name)}» пойдёт под именем <b>${esc(nn[i])}</b>`:'').filter(Boolean);return d.length?`<p class="small mut">${(x=>x[0].toUpperCase()+x.slice(1))(d.join('; '))}, чтобы в отряде не путаться. Своего героя можно создать на главном экране.</p>`:''})():''}
  ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} (ориентир ${g.maxDay||28}) · печатей ${g.seals} из ${LENS[lenOf(g)].seals} · сложность: ${esc(DIFFS[diffOf(g)].n.toLowerCase())}</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
  :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
  <div class="acts">${isHost()?lenPick()+diffPick()+startPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}

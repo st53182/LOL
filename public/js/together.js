@@ -1,4 +1,4 @@
-// Туманный Компас — музыка земель, общий дневник экспедиций и простое подключение к игре вдвоём.
+// Туманный Компас — музыка земель, общий дневник экспедиций и простое подключение к игре по сети (до 4 игроков).
 
 /* ---------- музыка земель ---------- */
 // Треки сделаны Google Lyria (scripts/gen-music.js) и лежат в /music/<земля>.mp3. Своя мелодия у каждой земли и у боя.
@@ -78,15 +78,15 @@ async function inviteShare(){const code=NET.code;if(!code)return;const url=invit
  try{await navigator.clipboard.writeText(text+' — '+url);toast('Ссылка скопирована: отправьте её в мессенджер')}catch(e){toast('Код комнаты: '+code)}}
 function togetherHTML(){if(!NET_OK)return'';const me=myHero(),inRoom=!!NET.code;
  return`<section class="tog"><h2>Играть вместе</h2>
- <ol class="steps"><li><b>Один</b> нажимает «Создать комнату» и отправляет ссылку второму.</li><li><b>Второй</b> открывает ссылку на своём телефоне — и сразу оказывается в комнате.</li><li>Каждый выбирает своего героя, хозяин нажимает «Начать». Ходите по очереди, отряд идёт вместе.</li></ol>
+ <ol class="steps"><li><b>Один</b> нажимает «Создать комнату» и отправляет ссылку друзьям — в комнату входят до четырёх игроков.</li><li><b>Каждый</b> открывает ссылку на своём телефоне — и сразу оказывается в комнате.</li><li>Каждый выбирает своего героя, хозяин нажимает «Начать». Ходите по очереди, отряд идёт вместе.</li></ol>
  ${inRoom?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
  :`<div class="togb"><button class="btn pri" data-a="mkroom" ${me?'':'disabled'}>Создать комнату и позвать</button>
   <div class="join"><label class="sr" for="rcode">Код комнаты</label><input type="text" id="rcode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Код из 4 цифр" value="${esc(UI.codeDraft)}"><button class="btn" data-a="joinroom" ${me?'':'disabled'}>Войти по коду</button></div></div>
   <p class="small mut">${me?'Вы пойдёте героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'} Можно и на одном телефоне — передавайте его по очереди (кнопка «На одном телефоне» выше).</p>`}</section>`}
 // в комнате: большая кнопка «Позвать» и подсказка, пока игрок один
 {const base=renderRoom;renderRoom=function(){base();const R=NET.room&&NET.room.code===NET.code?NET.room:null;if(!R)return;
- const row=document.querySelector('#app [data-a="invite"]');if(row){const p=row.parentElement;p.innerHTML=`<button class="btn pri" data-a="invite">${navigator.share?'Позвать друга':'Скопировать ссылку-приглашение'}</button><span class="small mut">или продиктуйте код: ${esc(R.code)}</span>`}
- const g=R.G&&!R.G.fin;if(!g&&R.players.length<2){const r=document.querySelector('#app .rhead');if(r&&!document.querySelector('#app .solo'))r.insertAdjacentHTML('beforebegin','<p class="solo">Вы пока один. Отправьте ссылку второму игроку: когда он её откроет, его герой появится ниже.</p>')}}}
+ const row=document.querySelector('#app [data-a="invite"]');if(row){const p=row.parentElement;p.innerHTML=`<button class="btn pri" data-a="invite" ${R.players.length>=4?'disabled':''}>${R.players.length>=4?'Комната полна · 4 из 4':(navigator.share?'Позвать друзей':'Скопировать ссылку-приглашение')+' · ещё '+(4-R.players.length)}</button><span class="small mut">или продиктуйте код: ${esc(R.code)}</span>`}
+ const g=R.G&&!R.G.fin;if(!g&&R.players.length<2){const r=document.querySelector('#app .rhead');if(r&&!document.querySelector('#app .solo'))r.insertAdjacentHTML('beforebegin','<p class="solo">Вы пока один. Отправьте ссылку друзьям — до трёх человек: кто её откроет, тот появится ниже со своим героем.</p>')}}}
 // ссылка-приглашение открывает комнату сразу, без ввода кода
 function autoJoin(){const q=new URLSearchParams(location.search).get('room');if(!q||!NET_OK)return;const code=q.replace(/\D/g,'').slice(0,4);
  history.replaceState(null,'',location.pathname);if(code.length!==4)return;if(NET.code===code&&UI.mode==='online')return;
