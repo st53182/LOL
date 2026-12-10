@@ -165,7 +165,7 @@ const grad = (cs, as) => new Gradient(cs.map(([h, t]) => [qcol(h), t]), as);
 const curve = (a, b, c, d) => new PiecewiseBezier([[new Bezier(a, b, c, d), 0]]);
 // один выброс частиц: o.at — где, o.n — сколько разом (или o.rate в секунду в течение o.dur)
 function vfx(o) {
-  if (!S.vfx) return null; const k = S.reduce ? .35 : 1, n = Math.max(1, Math.round((o.n || 0) * k));
+  if (!S.vfx) return null; const k = S.reduce ? .35 : S.lite ? .5 : 1, n = Math.max(1, Math.round((o.n || 0) * k));
   const ps = new ParticleSystem({
     duration: o.dur || .2, looping: false, autoDestroy: true, worldSpace: true,
     startLife: new IntervalValue(o.life[0], o.life[1]), startSpeed: new IntervalValue(o.speed[0], o.speed[1]),
@@ -822,6 +822,8 @@ const F3D = {
   attach(bf, m) {
     if (!S.on) init(); if (S.lost) return false;
     S.reduce = !!m.reduce; S.model = m;
+    // облегчённый режим (телевизор): без свечения, сцена в обычном разрешении, частиц вдвое меньше
+    if (!!m.lite !== !!S.lite) { S.lite = !!m.lite; S.noBloom = S.lite; if (S.lite && S.r.getPixelRatio() > 1) { S.r.setPixelRatio(1); S.W = S.H = 0; } }
     if (S.bf !== bf) { if (S.bf) S.ro.unobserve(S.bf); S.bf = bf; S.ro.observe(bf); }
     if (S.cv.parentNode !== bf) bf.insertBefore(S.cv, bf.firstChild);
     size();
