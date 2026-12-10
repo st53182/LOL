@@ -207,3 +207,7 @@ if(TV.on){
 // (в ту же комнату); телефон просто подсказывает обновить страницу, чтобы не прерывать ход.
 {const base=onMsg;onMsg=function(m){if(m&&m.t==='hello'){const b=String(m.build||''),mine=String(window.BUILD||'');
   if(b&&mine&&b!==mine&&LS.get('tk.upd',null)!==b){LS.set('tk.upd',b);if(UI.tv)setTimeout(()=>location.reload(),1500);else toast('Игра обновилась — обновите страницу, чтобы получить новую версию')}return}return base(m)}}
+
+/* ---------- бой на телевизоре — плоское поле ---------- */
+// На экране стола бой всегда на плоском поле (картинка врага, портреты, зоны), без 3D-сцены; на телефонах — как выбрано.
+if(TV.on){F3.mode='flat';try{if(window.F3D)F3D.detach()}catch(e){}}

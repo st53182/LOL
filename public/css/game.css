@@ -988,3 +988,22 @@ html.tv .game .dock .log li:nth-child(n+6){display:none}html.tv .game .dock .log
 @keyframes say{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
 html.tv .unit .say{font-size:20px}
 html.tv .intro .inskip,html.tv .intro .inend .row{display:none!important}
+/* плоское поле на телевизоре: крупные портреты и подписи */
+html.tv .bf .unit{width:170px;bottom:118px}
+html.tv .bf .unit .ti{width:128px;height:166px}
+html.tv .bf .unit.me .ti{width:150px;height:196px}
+html.tv .bf .unit.foe{width:230px;right:5%}
+html.tv .bf .unit.foe .ti{width:210px;height:250px}
+html.tv .bf .unit .un{font-size:18px}
+html.tv .bf .ubar{height:18px}html.tv .bf .ubar span{font-size:13px;line-height:18px}
+html.tv .bf .unit .ublk{font-size:17px}
+html.tv .bf .adds{right:calc(5% + 246px);bottom:118px;gap:8px}
+html.tv .bf .unit.add{width:180px;grid-template-columns:50px 1fr;padding:5px 8px 5px 5px}
+html.tv .bf .unit.add .ti{width:50px;height:50px}
+html.tv .bf .unit.add .un,html.tv .bf .unit.add .ain{font-size:14px}
+html.tv .pmini{top:50px}html.tv .pmini .unit{width:104px}html.tv .pmini .unit .ti{width:76px;height:96px}
+html.tv .uinc{font-size:16px;padding:3px 9px}
+html.tv .bf .sti{font-size:14px;padding:3px 6px}
+html.tv .zones .zone{min-height:98px}html.tv .zone .ubar{height:16px}
+html.tv .pop{font-size:36px}html.tv .pop.stt{font-size:18px}
+html.tv .bf-top b{font-size:26px}html.tv .bf-top .tag{font-size:15px}
