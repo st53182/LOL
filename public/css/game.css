@@ -807,3 +807,9 @@ button.meter .ml{text-decoration:underline dotted}
 .b3d .fend{z-index:7}
 @media(max-height:760px),(max-width:400px){.bf.b3d{height:clamp(270px,46vh,380px)}.b3d .unit{width:88px}.b3d .pmini .unit{width:66px}.b3d .unit.foe{width:118px}}
 .bf-top .tag{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.bf-top b{flex:1 1 auto}
+
+/* главный экран: четыре вкладки — два ряда на телефоне; пробный бой */
+.htabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:560px){.htabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sparlog{margin:4px 0 0;padding-left:18px}.sparlog li{margin:2px 0}
+#sparsel{background:#0d1418;color:inherit;border:1px solid #24323a;border-radius:10px;padding:0 10px;font:inherit}

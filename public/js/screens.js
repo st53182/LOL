@@ -16,21 +16,22 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
 
 function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
- const tab=['solo','net','sortie'].includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),['solo','net','sortie'].includes(UI.htab)?UI.htab:(UI.htab='solo'));
+ const TABS=['solo','net','sortie','spar'],tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
  // в вылазку идёт один герой: отмечен может быть только один
- if(tab==='sortie'&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
+ if((tab==='sortie'||tab==='spar')&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
   ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
   <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}${talPts(h)?'<span class="badge">талант</span>':''}</div>
   <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
-  ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
+  ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'||tab==='spar'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
   <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
- const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['sortie','Вылазка · 10 минут']];
+ const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
  const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
    <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
    <button class="btn pri hgo" data-a="start" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'Начать экспедицию · '+UI.sel.length+' '+heroesWord(UI.sel.length):'Отметьте героев'}</button>`
   :tab==='net'?(NET_OK?togetherHTML().replace(/<section class="tog"><h2>Играть вместе<\/h2>/,'<section class="tog in">'):'<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>')+`<p class="small mut">${me?'Вы пойдёте героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'}</p>`
+  :tab==='spar'&&typeof sparHTML==='function'?sparHTML(roster0,LG)
   :`<p class="small mut">Один герой, три места поблизости и пять дней. Хватит на перерыв: опыт и находки сохраняются, как после экспедиции.</p>${roster0}
    <button class="btn pri hgo" data-a="sortie" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'На вылазку · '+esc((roster.find(h=>h.id===UI.sel[0])||{}).name||''):'Отметьте героя'}</button>`;
  const tile=(a,ic,t,sub,extra)=>`<button class="htile" data-a="${a}"${extra||''}><svg aria-hidden="true"><use href="#${ic}"/></svg><b>${t}</b><span class="small mut">${sub}</span></button>`;
