@@ -15,6 +15,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BatchedRenderer, ParticleSystem, RenderMode, ConstantValue, IntervalValue, ConstantColor, Gradient, ColorOverLife, SizeOverLife, PiecewiseBezier, Bezier, ApplyForce, Noise, SphereEmitter, CircleEmitter, RotationOverLife, Vector3 as QV3, Vector4 as QV4 } from 'three.quarks';
 
 const now = () => performance.now();
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -155,6 +156,54 @@ class PS {
   }
 }
 
+/* ---------- эффекты на three.quarks: пламя, дым, искры-росчерки, метель, магия ---------- */
+const VM = {}, VT = {};
+function vtex(k) { return VT[k] || (VT[k] = k === 'flame' ? flameTex() : k === 'smoke' ? smokeTex() : k === 'star' ? starTex() : soft()); }
+function vmat(k, add) { const key = k + (add ? '+' : ''); return VM[key] || (VM[key] = new MeshBasicMaterial({ map: vtex(k), transparent: true, depthWrite: false, blending: add ? AdditiveBlending : NormalBlending })); }
+const qcol = h => { const c = new Color(h); return new QV3(c.r, c.g, c.b); };
+const grad = (cs, as) => new Gradient(cs.map(([h, t]) => [qcol(h), t]), as);
+const curve = (a, b, c, d) => new PiecewiseBezier([[new Bezier(a, b, c, d), 0]]);
+// один выброс частиц: o.at — где, o.n — сколько разом (или o.rate в секунду в течение o.dur)
+function vfx(o) {
+  if (!S.vfx) return null; const k = S.reduce ? .35 : 1, n = Math.max(1, Math.round((o.n || 0) * k));
+  const ps = new ParticleSystem({
+    duration: o.dur || .2, looping: false, autoDestroy: true, worldSpace: true,
+    startLife: new IntervalValue(o.life[0], o.life[1]), startSpeed: new IntervalValue(o.speed[0], o.speed[1]),
+    startSize: new IntervalValue(o.size[0], o.size[1]), startRotation: new IntervalValue(0, 6.28), startColor: new ConstantColor(new QV4(1, 1, 1, 1)),
+    emissionOverTime: new ConstantValue(o.rate ? o.rate * k : 0),
+    emissionBursts: o.rate ? [] : [{ time: 0, count: new ConstantValue(n), cycle: 1, interval: .01, probability: 1 }],
+    shape: o.shape || new SphereEmitter({ radius: o.r || .2, thickness: 1 }),
+    material: vmat(o.tex || 'soft', o.add !== false), renderMode: o.mode || RenderMode.BillBoard, speedFactor: o.stretch || 0, renderOrder: 6
+  });
+  ps.addBehavior(new ColorOverLife(o.col)); ps.addBehavior(new SizeOverLife(o.sz || curve(1, .9, .6, 0)));
+  if (o.force) ps.addBehavior(new ApplyForce(new QV3(0, 1, 0), new ConstantValue(o.force)));
+  if (o.noise) ps.addBehavior(new Noise(new ConstantValue(o.nf || 1.2), new ConstantValue(o.noise)));
+  if (o.spin) ps.addBehavior(new RotationOverLife(new IntervalValue(-o.spin, o.spin)));
+  ps.emitter.position.copy(o.at); if (o.scale) ps.emitter.scale.set(o.scale[0], o.scale[1], o.scale[2]); if (o.rotX) ps.emitter.rotation.x = o.rotX;
+  S.scene.add(ps.emitter); S.vfx.addSystem(ps); return ps;
+}
+const FX = {
+  fire: (at, k = 1) => vfx({ at, n: 26 * k, life: [.35, .75], speed: [.4, 1.8 * k], size: [.35 * k, .75 * k], r: .25 * k, tex: 'flame', col: grad([['#ffe2a0', 0], ['#ff9a30', .18], ['#ff4a10', .55], ['#6a0e02', 1]], [[.9, 0], [.85, .45], [0, 1]]), sz: curve(.6, 1, .8, 0), force: 2.4, noise: .8, spin: 1.5 }),
+  smoke: (at, k = 1, c = '#2a2018', a = .7) => vfx({ at, n: 10 * k, life: [1.2, 2.2], speed: [.15, .7], size: [.6 * k, 1.1 * k], r: .3 * k, tex: 'smoke', add: false, col: grad([[c, 0], [c, 1]], [[0, 0], [a, .15], [0, 1]]), sz: curve(.5, .8, 1, 1.4), force: .5, noise: .3, spin: .6 }),
+  sparks: (at, c, k = 1) => vfx({ at, n: 22 * k, life: [.25, .6], speed: [2.5, 6 * k], size: [.05, .09], r: .1, mode: RenderMode.StretchedBillBoard, stretch: .07, col: grad([['#ffffff', 0], [c, .3], [c, 1]], [[1, 0], [0, 1]]), sz: curve(1, 1, .8, 0), force: -7 }),
+  glint: (at, c, k = 1) => vfx({ at, n: 2 * k, life: [.2, .35], speed: [0, .1], size: [.7 * k, 1.1 * k], r: .05, tex: 'star', col: grad([['#ffffff', 0], [c, 1]], [[1, 0], [0, 1]]), sz: curve(.4, 1, 1, .2) }),
+  magic: (at, c, k = 1) => vfx({ at, n: 18 * k, life: [.6, 1.1], speed: [.4, 1.4], size: [.1, .2], r: .35, tex: 'star', col: grad([['#ffffff', 0], [c, .4], [c, 1]], [[1, 0], [0, 1]]), noise: 2.2, nf: 2, force: .6 }),
+  heal: (at, c) => vfx({ at, n: 16, life: [.8, 1.4], speed: [.2, .6], size: [.12, .24], r: .45, tex: 'star', col: grad([['#ffffff', 0], [c, .5], [c, 1]], [[0, 0], [1, .2], [0, 1]]), force: 1.6, noise: .6 }),
+  ring: (at, c) => vfx({ at, n: 46, life: [.35, .6], speed: [3, 4.5], size: [.06, .1], shape: new CircleEmitter({ radius: .35, thickness: .1 }), rotX: -Math.PI / 2, mode: RenderMode.StretchedBillBoard, stretch: .08, col: grad([['#ffffff', 0], [c, .3], [c, 1]], [[1, 0], [0, 1]]) }),
+  shards: (at, c) => vfx({ at, n: 22, life: [.35, .7], speed: [2, 4.5], size: [.06, .1], r: .2, mode: RenderMode.StretchedBillBoard, stretch: .09, col: grad([['#ffffff', 0], [c, 1]], [[1, 0], [0, 1]]), force: -6 }),
+  snow: (at, dur) => vfx({ at, rate: 130, dur, life: [1.2, 1.8], speed: [.05, .2], size: [.07, .14], r: 2, tex: 'star', col: grad([['#ffffff', 0], ['#bfe8ff', 1]], [[0, 0], [1, .15], [0, 1]]), force: -1.4, noise: 1.2, nf: .8 })
+};
+// огненная стена: ряд очагов пламени поперёк пути едет от заклинателя через врагов
+function fireWall(from, to, side, dur) {
+  if (!S.vfx) return; const N = S.reduce ? 3 : 7, list = [];
+  const FL = grad([['#ffe2a0', 0], ['#ff9a30', .18], ['#ff4a10', .55], ['#6a0e02', 1]], [[.9, 0], [.85, .45], [0, 1]]), SM = grad([['#2a1a12', 0], ['#2a1a12', 1]], [[0, 0], [.5, .2], [0, 1]]);
+  for (let i = 0; i < N; i++) {
+    const w = (i / (N - 1) - .5) * 4.2;
+    list.push([w, vfx({ at: from, rate: 38, dur: dur / 1000, life: [.35, .7], speed: [.1, .6], size: [.45, .85], r: .3, tex: 'flame', col: FL, sz: curve(.6, 1, .8, 0), force: 2.6, noise: .7, spin: 1.2 })]);
+    if (i % 2) list.push([w, vfx({ at: from, rate: 7, dur: dur / 1000, life: [1.2, 2], speed: [.1, .4], size: [.8, 1.3], r: .3, tex: 'smoke', add: false, col: SM, sz: curve(.5, .8, 1, 1.4), force: .8, noise: .3, spin: .5 })]);
+  }
+  tw(dur, k => { const P = V.copy(from).lerp(to, eio(k)); for (const [w, ps] of list) if (ps) ps.emitter.position.set(P.x + side.x * w, .45, P.z + side.z * w); });
+}
 /* ---------- твины ---------- */
 function tw(dur, fn, done, delay) { const t = { s: now() + (delay || 0), dur: S.reduce ? Math.min(dur, 120) : dur, fn, done }; S.tw.push(t); return t; }
 function stepTw(t) {
@@ -184,6 +233,7 @@ function init() {
   S.spark = new PS(520, AdditiveBlending, null, 1.5); S.dust = new PS(260, NormalBlending); sc.add(S.spark.o, S.dust.o);
   S.fire = new PS(420, AdditiveBlending, flameTex(), 1.25); S.smoke = new PS(180, NormalBlending, smokeTex()); S.star = new PS(240, AdditiveBlending, starTex(), 1.9);
   sc.add(S.fire.o, S.smoke.o, S.star.o); S.ps = [S.spark, S.dust, S.fire, S.smoke, S.star];
+  try { S.vfx = new BatchedRenderer(); sc.add(S.vfx); } catch (e) { S.vfx = null; }
   // свечение ярких эффектов (bloom); на слабом телефоне само выключится
   try { S.comp = new EffectComposer(r); S.comp.addPass(new RenderPass(sc, cam)); S.bloom = new UnrealBloomPass(new Vector2(256, 256), .55, .45, .86); S.comp.addPass(S.bloom); S.comp.addPass(new OutputPass()); } catch (e) { S.comp = null; }
   S.fight = new Group(); sc.add(S.fight);
@@ -438,15 +488,15 @@ function evOne(e, m) {
   switch (e.t) {
     case 'dmg': {
       if (e.k === 'storm') { const p = posOf(e.who, m); if (p) { bolt(p.clone().add(V.set(.4, 5, .3)), p, '#dfe8ff', 360); blink('#b8ccff', 12, 350, p); S.hemi.intensity = 3; tw(350, k => { S.hemi.intensity = lerp(3, S.hemiBase || 1.25, k); }); } }
-      if (C) { crystalHit(C, '#ffd0a0'); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; if (!S.figs.foe.act) act(S.figs.foe, 'hit', 340); } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
-      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.star.emit(chest(F), '#ffd0a0', 3, { sp: .6, life: .3, size: .35 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
+      if (C) { crystalHit(C, '#ffd0a0'); FX.sparks(C.m.position, '#ffc890', .6); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; if (!S.figs.foe.act) act(S.figs.foe, 'hit', 340); } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
+      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); FX.sparks(chest(F), '#ff8a4a', .7); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
       if (e.b > 0) S.spark.emit(chest(F), '#7ff0d4', 10, { sp: 1.6, life: .4, size: .07 });
       break;
     }
     case 'blk': if (F) { bubble(F, '#5fe6d4'); flash(F, '#3ad0c0', .6); if (!F.act) act(F, 'def', 600); } break;
     case 'heal':
       if (C) { C.pulse = 1; S.spark.emit(C.m.position, '#8dff9a', 12, { sp: .6, up: 1.2, g: 0, life: .9, size: .07 }); break; }
-      if (F) { flash(F, '#7dff9a', .7); for (let i = 0; i < 3; i++) setTimeout(() => { S.spark.emit(chest(F, .2), '#8dff9a', 8, { sp: .5, up: 1.6, g: 0, r: .6, life: 1, size: .08 }); S.star.emit(chest(F, .3), '#b8ffc0', 2, { sp: .4, up: 1.2, g: 0, r: .6, life: .9, size: .18 }); }, i * 120); }
+      if (F) { flash(F, '#7dff9a', .7); for (let i = 0; i < 3; i++) setTimeout(() => { S.spark.emit(chest(F, .2), '#8dff9a', 8, { sp: .5, up: 1.6, g: 0, r: .6, life: 1, size: .08 }); }, i * 120); FX.heal(chest(F, .3), '#8dff9a'); }
       break;
     case 'st': {
       if (!F && !C) break; const k = String(e.k || ''), c = /яд/i.test(k) ? '#9be35a' : /кров/i.test(k) ? '#ff4a4a' : /оглуш|пропуск/i.test(k) ? '#ffe066' : /слаб|уязв/i.test(k) ? '#b48cff' : /усилен|брон/i.test(k) ? '#7ff0d4' : '#c8d8ff';
@@ -560,69 +610,63 @@ function icicles(p) {
   }, 420));
 }
 const SPELL = {
-  // снежная буря: снег над врагами, ветер, ледяные шипы под каждой целью
+  // снежная буря: метель над врагами, ледяные шипы и осколки под каждой целью
   frost(A, m) {
-    sigil(A, '#bfe8ff'); const L = uniq(hitsOf(m, ENEMY)), c = centroid(L);
-    tw(1500, () => { for (let i = 0; i < 5; i++) S.star.emit(V.set(c.x + (Math.random() - .5) * 4.2, 2.4 + Math.random() * .8, c.z + (Math.random() - .5) * 2.6), Math.random() < .5 ? '#ffffff' : '#bfe8ff', 1, { sp: .6, g: -1.2, drag: .5, life: 1.5, size: .12, r: .1, hdr: 1.4 }); if (Math.random() < .25) S.smoke.emit(V.set(c.x + (Math.random() - .5) * 4, .6 + Math.random(), c.z + (Math.random() - .5) * 2), '#dcefff', 1, { sp: .9, g: 0, drag: .6, life: 1.4, size: .9, a: .25, grow: 1 }); });
+    sigil(A, '#bfe8ff'); const L = uniq(hitsOf(m, ENEMY)), c = centroid(L), T = L[0] ? L[0].at : 420;
+    FX.snow(V.set(c.x, 2.4, c.z).clone(), 1.3); FX.magic(chest(A, .8), '#bfe8ff');
     for (let i = 0; i < 3; i++) setTimeout(() => orb(chest(A, .8), c.clone().setY(1.6 + i * .2), '#dff4ff', 380), i * 90);
-    L.forEach(x => setTimeout(() => { icicles(x.p); shock(x.p, '#bfe8ff', 1.3, 620); S.spark.emit(x.p, '#e8f8ff', 18, { sp: 2, life: .6, size: .08 }); }, Math.max(0, x.at - 120)));
-    setTimeout(() => { blink('#9fd8ff', 9, 700, c.clone().setY(2)); shakeCam(.07); }, (L[0] ? L[0].at : 400) - 100);
+    L.forEach(x => setTimeout(() => { icicles(x.p); FX.shards(x.p, '#bfe8ff'); FX.glint(x.p, '#cfeeff'); shock(x.p, '#bfe8ff', 1.3, 620); FX.smoke(V.set(x.p.x, .4, x.p.z).clone(), .8, '#dcefff', .35); }, Math.max(0, x.at - 120)));
+    setTimeout(() => { blink('#9fd8ff', 9, 700, c.clone().setY(2)); shakeCam(.07); }, T - 100);
   },
-  // огненная волна: стена огня катится от заклинателя через всех врагов
+  // огненная волна: стена огня с дымом катится от заклинателя через всех врагов
   fire(A, m) {
-    sigil(A, '#ff8a3a'); const L = uniq(hitsOf(m, ENEMY)), c = centroid(L), from = A.home.clone(), to = c.clone().setY(0);
+    sigil(A, '#ff8a3a'); FX.fire(chest(A, .3), .6); const L = uniq(hitsOf(m, ENEMY)), c = centroid(L), from = A.home.clone(), to = c.clone().setY(0);
     const dir = to.clone().sub(from).setY(0).normalize(), side = new Vector3(-dir.z, 0, dir.x), a0 = from.clone().addScaledVector(dir, .5), a1 = to.clone().addScaledVector(dir, 1.3);
     const fl = new PointLight('#ff7a2a', 0, 6, 1.2); fl.position.copy(a0).setY(.6); S.scene.add(fl); const T = (L[0] ? L[0].at : 420) + 80;
-    tw(T + 300, k => {
-      const P = V.copy(a0).lerp(a1, eio(k)); fl.position.set(P.x, .6, P.z); fl.intensity = 10 * Math.sin(k * Math.PI);
-      for (let i = 0; i < 8; i++) { const w = (Math.random() - .5) * 4.4; S.fire.emit(V2.copy(P).addScaledVector(side, w).setY(.18), Math.random() < .3 ? '#ffd27a' : Math.random() < .6 ? '#ff7a2a' : '#ff4a18', 1, { sp: .3, up: 1.8 + Math.random() * 1.2, g: .6, drag: 1.2, life: .55, size: .42, grow: -.4, r: .2 }); }
-      if (Math.random() < .5) S.spark.emit(V2.copy(P).addScaledVector(side, (Math.random() - .5) * 4).setY(.3), '#ffc060', 2, { sp: .6, up: 2.4, g: .3, life: .9, size: .05 });
-      if (Math.random() < .35) S.smoke.emit(V2.copy(P).addScaledVector(side, (Math.random() - .5) * 4).setY(.9), '#2a1a12', 1, { sp: .3, up: .9, g: .2, life: 1.6, size: .9, a: .5, grow: 1.2 });
-    }, () => { S.scene.remove(fl); fl.dispose && fl.dispose(); });
-    L.forEach(x => setTimeout(() => { S.spark.emit(x.p, '#ffb04a', 22, { sp: 2, up: 1, life: .8, size: .1 }); S.fire.emit(x.p, '#ff8a3a', 12, { sp: .8, up: 1.4, g: .4, life: .6, size: .5, grow: -.3 }); for (let i = 0; i < 4; i++) setTimeout(() => S.spark.emit(x.p, '#ff7a2a', 4, { sp: .4, up: 1.4, g: .4, life: 1, size: .06 }), i * 150); }, x.at));
+    fireWall(a0, a1, side, T + 300);
+    tw(T + 300, k => { const P = V.copy(a0).lerp(a1, eio(k)); fl.position.set(P.x, .6, P.z); fl.intensity = 10 * Math.sin(k * Math.PI); }, () => { S.scene.remove(fl); fl.dispose && fl.dispose(); });
+    L.forEach(x => setTimeout(() => { FX.fire(x.p, .9); FX.sparks(x.p, '#ffb04a', .8); setTimeout(() => FX.smoke(x.p, .8), 200); }, x.at));
     setTimeout(() => shakeCam(.06), T - 200);
   },
   // молния: удар с неба в первую цель и цепью дальше
   storm(A, m) {
-    sigil(A, '#a8c4ff'); const L = uniq(hitsOf(m, ENEMY)); if (!L.length) return;
-    let prev = L[0].p.clone().add(V.set(.6, 3.4, .4));
+    sigil(A, '#a8c4ff'); FX.magic(chest(A, .8), '#a8c4ff'); const L = uniq(hitsOf(m, ENEMY)); if (!L.length) return;
+    const prev = L[0].p.clone().add(V.set(.6, 3.4, .4));
     setTimeout(() => { S.hemi.intensity = 3.2; tw(300, k => { S.hemi.intensity = lerp(3.2, S.hemiBase || 1.25, k); }); }, Math.max(0, L[0].at - 60));
-    L.forEach((x, i) => { const from = i ? L[i - 1].p : prev; setTimeout(() => { bolt(from, x.p, '#d8e6ff', 380); bolt(from, x.p, '#8fb0ff', 300); blink('#b8ccff', 12, 350, x.p); S.spark.emit(x.p, '#e8f0ff', 22, { sp: 2.6, life: .5, size: .07 }); S.star.emit(x.p, '#dfe8ff', 8, { sp: 1.2, life: .45, size: .3 }); shakeCam(.07); }, Math.max(0, x.at - 60)); });
+    L.forEach((x, i) => { const from = i ? L[i - 1].p : prev; setTimeout(() => { bolt(from, x.p, '#d8e6ff', 380); bolt(from, x.p, '#8fb0ff', 300); blink('#b8ccff', 12, 350, x.p); FX.sparks(x.p, '#a8c4ff', 1.2); FX.glint(x.p, '#dfe8ff', 1.3); shakeCam(.07); }, Math.max(0, x.at - 60)); });
   },
-  // взрыв (динамит, метеорит): снаряд по дуге и вспышка с дымом
+  // взрыв (динамит, метеорит): снаряд по дуге, огненный шар, искры и столб дыма
   blast(A, m) {
     hop(A); const L = uniq(hitsOf(m, ENEMY)), c = L.length > 1 ? centroid(L) : (L[0] ? L[0].p : centroid(L)), T = L[0] ? L[0].at : 420;
     orb(chest(A, .8), c, '#ffb04a', Math.max(220, T - 40), () => {
-      S.spark.emit(c, '#fff0b0', 30, { sp: 4, life: .5, size: .12 }); S.spark.emit(c, '#ff7a2a', 50, { sp: 3, up: .6, life: .9, size: .1 });
-      S.fire.emit(c, '#ffb04a', 40, { sp: 2.2, up: .8, g: .3, drag: 2.2, life: .6, size: .7, grow: -.3 }); S.star.emit(c, '#fff3c0', 8, { sp: 1.4, life: .35, size: .6 });
-      S.smoke.emit(c, '#1c1410', 26, { sp: 1.3, up: 1, g: .25, life: 2.2, size: 1, a: .75, grow: 1.4 });
+      FX.fire(c, 2.2); FX.sparks(c, '#ffb04a', 2); FX.glint(c, '#fff3c0', 2); setTimeout(() => FX.smoke(c, 2.2, '#1c1410', .8), 120);
       shock(c, '#ffb04a', 3.2, 650); setTimeout(() => shock(c, '#ff5a2a', 2.2, 550), 90); blink('#ffa040', 16, 600, c.clone().setY(1.2)); shakeCam(.24);
     });
   },
   // круговой взмах: рывок к врагам и белые дуги по каждому
   sweep(A, m) {
     const L = uniq(hitsOf(m, ENEMY)), c = centroid(L); dash(A, c.clone().setY(0), .45, 520);
-    L.forEach((x, i) => setTimeout(() => { slash(x.p, '#ffffff', i % 2); S.spark.emit(x.p, '#fff3d0', 10, { sp: 1.8, life: .4, size: .07 }); }, Math.max(0, x.at - 40)));
+    L.forEach((x, i) => setTimeout(() => { slash(x.p, '#ffffff', i % 2); FX.sparks(x.p, '#fff3d0', .7); }, Math.max(0, x.at - 40)));
   },
   // духи-волки: призрачные огни прыгают по дуге к каждой цели
   spirit(A, m) {
-    sigil(A, '#7ff7ff'); const L = hitsOf(m, ENEMY).filter(x => true);
-    L.filter((x, i, a) => a.findIndex(y => y.at === x.at) === i).forEach((x, i) => setTimeout(() => orb(chest(A, .5), x.p, '#9ff7ff', 300, () => { slash(x.p, '#7ff7ff', i % 2); S.spark.emit(x.p, '#c8ffff', 16, { sp: 2, life: .5, size: .08 }); S.star.emit(x.p, '#9ff7ff', 6, { sp: 1, life: .5, size: .3 }); }), Math.max(0, x.at - 300)));
+    sigil(A, '#7ff7ff'); FX.magic(chest(A, .5), '#7ff7ff'); const L = hitsOf(m, ENEMY);
+    L.filter((x, i, a) => a.findIndex(y => y.at === x.at) === i).forEach((x, i) => setTimeout(() => orb(chest(A, .5), x.p, '#9ff7ff', 300, () => { slash(x.p, '#7ff7ff', i % 2); FX.sparks(x.p, '#7ff7ff'); FX.magic(x.p, '#9ff7ff', .6); }), Math.max(0, x.at - 300)));
   },
-  // призраки тумана: лиловые огни летят ко всем врагам, оставляя дымку
+  // призраки тумана: лиловые огни и дымка у каждого врага
   wraith(A, m) {
-    sigil(A, '#b88bff'); const L = uniq(hitsOf(m, ENEMY));
-    L.forEach((x, i) => setTimeout(() => orb(chest(A, .9), x.p, '#c49bff', 340, () => { S.smoke.emit(x.p, '#5a2a8a', 10, { sp: .7, up: .5, g: .1, life: 1.5, size: .8, a: .55, grow: 1.2 }); S.star.emit(x.p, '#d8b8ff', 5, { sp: 1, life: .5, size: .25 }); S.spark.emit(x.p, '#d8b8ff', 14, { sp: 1.6, life: .6, size: .08 }); }), Math.max(0, x.at - 340 + i * 20)));
+    sigil(A, '#b88bff'); FX.magic(chest(A, .9), '#c49bff'); const L = uniq(hitsOf(m, ENEMY));
+    L.forEach((x, i) => setTimeout(() => orb(chest(A, .9), x.p, '#c49bff', 340, () => { FX.smoke(x.p, 1, '#5a2a8a', .55); FX.magic(x.p, '#d8b8ff'); }), Math.max(0, x.at - 340 + i * 20)));
   },
-  // туманный покров: столбы светлого тумана поднимаются вокруг каждого героя
+  // туманный покров: светлый туман и искры поднимаются вокруг каждого героя
   mist(A, m) {
     sigil(A, '#9effc0'); const L = uniq(hitsOf(m, HERO));
-    L.forEach(x => { const F = S.figs[x.who]; if (!F) return; setTimeout(() => { bubble(F, '#9effc0'); for (let i = 0; i < 5; i++) setTimeout(() => S.spark.emit(chest(F, .1), i % 2 ? '#e8fff0' : '#9effc0', 6, { sp: .4, up: 1.5, g: 0, r: .8, life: 1.1, size: .1 }), i * 110); S.smoke.emit(V.set(F.home.x, .3, F.home.z), '#d8f2e0', 8, { sp: .5, up: .5, g: 0, life: 1.8, size: 1, a: .35, grow: 1.4 }); S.star.emit(chest(F, .6), '#b8ffd0', 6, { sp: .6, up: 1, g: 0, life: .9, size: .2 }); }, Math.max(0, x.at - 100)); });
+    L.forEach(x => { const F = S.figs[x.who]; if (!F) return; setTimeout(() => { bubble(F, '#9effc0'); FX.heal(chest(F, .3), '#9effc0'); FX.smoke(V.set(F.home.x, .35, F.home.z).clone(), 1, '#d8f2e0', .35); }, Math.max(0, x.at - 100)); });
   },
-  // клич стаи: рык расходится кругом, у каждого героя вспыхивает ярость
+  // клич стаи: кольцо огненных искр расходится кругом, у каждого героя вспыхивает ярость
   roar(A, m) {
-    hop(A, 'cast'); shock(A.home, '#ff9a50', 4, 800); setTimeout(() => shock(A.home, '#ffd070', 3, 700), 140); shakeCam(.08);
-    uniq(hitsOf(m, HERO)).forEach(x => { const F = S.figs[x.who]; if (F) setTimeout(() => { flash(F, '#ff9a50', 1); S.spark.emit(chest(F, .3), '#ffb070', 14, { sp: .8, up: 1.4, g: 0, life: .9, size: .08 }); }, Math.max(0, x.at)); });
+    hop(A, 'cast'); shock(A.home, '#ff9a50', 4, 800); FX.ring(V.set(A.home.x, .3, A.home.z).clone(), '#ffb070'); shakeCam(.08);
+    uniq(hitsOf(m, HERO)).forEach(x => { const F = S.figs[x.who]; if (F) setTimeout(() => { flash(F, '#ff9a50', 1); FX.fire(chest(F, .1), .4); FX.heal(chest(F, .3), '#ffb070'); }, Math.max(0, x.at)); });
   }
 };
 function intro() {
@@ -693,6 +737,7 @@ function update(t, dt) {
   if (S.wisps) for (const w of S.wisps) { w.position.x += w.userData.v * dt; if (w.position.x > 9) w.position.x = -9; if (w.position.x < -9) w.position.x = 9; }
   if (S.motes && !S.reduce) S.motes.rotation.y = s * .02;
   for (const P of S.ps) P.update(dt);
+  if (S.vfx) try { S.vfx.update(dt); } catch (e) { }
   // камера: медленно дышит, на ударах дрожит
   const sw = S.reduce ? 0 : 1, P = S.camPos, Tg = S.camTgt;
   S.cam.position.set(P.x + Math.sin(s * .17) * .22 * sw + S.ci.x, P.y + Math.sin(s * .11) * .08 * sw + S.ci.y, P.z + S.ci.z);
