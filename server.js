@@ -263,6 +263,7 @@ async function joinRoom(ws, m, err) {
 }
 
 wss.on('connection', ws => {
+  send(ws, { t: 'hello', build: BUILD }); // версия игры: устаревшие страницы обновятся
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
   ws.on('message', raw => {

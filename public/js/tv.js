@@ -106,7 +106,9 @@ function tvFit(){const sh=document.querySelector('#sheet .sh:not(.fsh)');if(!sh)
  if(!w){w=document.createElement('div');w.className='tvfit';while(sh.firstChild)w.appendChild(sh.firstChild);sh.appendChild(w)}
  let k=1.25;for(let i=0;i<4;i++){w.style.transform='scale('+k+')';w.style.width=(100/k)+'%';const need=w.scrollHeight*k,have=sh.clientHeight-8;if(need<=have&&i)break;k=Math.max(.45,Math.min(1.25,k*have/Math.max(1,need)))}
  w.style.transform='scale('+k+')';w.style.width=(100/k)+'%'}
-if(TV.on){const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
+if(TV.on){const base=renderSheet;renderSheet=function(...a){
+  // игрок на телефоне закрыл сцену — окно на экране закрывается, а рассказчик дочитывает
+  const ts=ttsStop;ttsStop=()=>{};let r;try{r=base(...a)}finally{ttsStop=ts}try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
  // на телевизоре карта видна целиком
  UI.zoom='all'}
 
@@ -199,3 +201,9 @@ if(TV.on){
  // запасной плеер голоса разрешаем тем же нажатием ОК
  {const base=window.tvUnlock;window.tvUnlock=function(){if(!TV.voa){TV.voa=new Audio();TV.voa.src=SILENT;TV.voa.play().catch(()=>{})}return base()}}
 }
+
+/* ---------- обновление страницы, когда вышла новая версия ---------- */
+// Сервер при подключении называет свою версию. Экран телевизора открыт часами — он перезагружается сам
+// (в ту же комнату); телефон просто подсказывает обновить страницу, чтобы не прерывать ход.
+{const base=onMsg;onMsg=function(m){if(m&&m.t==='hello'){const b=String(m.build||''),mine=String(window.BUILD||'');
+  if(b&&mine&&b!==mine&&LS.get('tk.upd',null)!==b){LS.set('tk.upd',b);if(UI.tv)setTimeout(()=>location.reload(),1500);else toast('Игра обновилась — обновите страницу, чтобы получить новую версию')}return}return base(m)}}
