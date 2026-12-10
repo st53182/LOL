@@ -1,5 +1,6 @@
 // Туманный Компас — бой в 3D: поле, фигурки героев и врага, свет фонаря, туман, удары и щиты.
 // Только отрисовка: логика боя, карты и зоны прежние, сцена лишь проигрывает события боя (f.fx).
+// Два вида: фигурки-портреты на подставках (mode 'fig') и объёмные модели героев и врагов (mode 'model', src/f3d-models.mjs).
 // Собирается в public/js/f3d.bundle.js командой «npm run build3d». Связка с игрой — public/js/fight3d.js.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, PointLight,
@@ -9,6 +10,7 @@ import {
   ShaderMaterial, CanvasTexture, SRGBColorSpace, RepeatWrapping, RGBADepthPacking, PCFShadowMap,
   ACESFilmicToneMapping, AdditiveBlending, NormalBlending, Vector3, Vector2, Raycaster
 } from 'three';
+import { buildHero, buildFoe } from './f3d-models.mjs';
 
 const now = () => performance.now();
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -28,10 +30,12 @@ const LAND = {
 const ZC = { atk: '#ff6b4a', def: '#3ad0c0', skl: '#f2c14e' };
 // места героев (x, z) в зависимости от размера отряда; враг стоит напротив
 const SLOTS = { 1: [[-1.3, 1.5]], 2: [[-1.75, 1.75], [-.85, 1.15]], 3: [[-2.0, 1.9], [-1.1, 1.4], [-.3, .9]], 4: [[-2.2, 1.95], [-1.35, 1.55], [-.5, 1.1], [-1.6, .45]] };
+// у объёмных моделей отряд стоит уступом к врагу, чтобы никто не прятался за спиной товарища
+const MSLOTS = { 1: SLOTS[1], 2: [[-1.85, 1.65], [-.95, 1.05]], 3: [[-2.2, 1.85], [-1.35, 1.3], [-.5, .75]], 4: [[-2.55, 2.0], [-1.8, 1.5], [-1.05, 1.0], [-.3, .5]] };
 const FOE = new Vector3(1.45, 0, -1.5);
 
 const S = { on: false, raf: 0, figs: {}, els: {}, crys: [], tw: [], land: null, fkey: null, seq: -1, played: null, shake: 0, busy: 0, W: 1, H: 1, last: 0 };
-const V = new Vector3(), V2 = new Vector3(), GRAY = new Color(.22, .22, .22);
+const V = new Vector3(), V2 = new Vector3(), GRAY = new Color(.22, .22, .22), TC = new Color();
 
 /* ---------- холсты и текстуры ---------- */
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -149,6 +153,8 @@ function init() {
   moon.shadow.mapSize.set(1024, 1024); Object.assign(moon.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, near: .5, far: 30 }); moon.shadow.bias = -.0008; moon.shadow.normalBias = .02;
   sc.add(moon, moon.target); S.moon = moon;
   S.lamp = new PointLight('#ffa65a', 9, 7, 1.3); S.lamp.position.set(-1.9, 1.7, 1.3); sc.add(S.lamp);
+  // мягкий свет со стороны зрителя: у объёмных моделей видно лица и одежду (у фигурок-портретов выключен)
+  S.fill = new DirectionalLight('#ffe6c8', 0); S.fill.position.set(1.5, 3.5, 7); sc.add(S.fill, S.fill.target);
   S.flamp = new PointLight('#ff5a3c', 6, 6, 1.3); S.flamp.position.set(FOE.x + .4, 2.4, FOE.z - 1.3); sc.add(S.flamp);
   S.spark = new PS(520, AdditiveBlending); S.dust = new PS(260, NormalBlending); sc.add(S.spark.o, S.dust.o);
   S.fight = new Group(); sc.add(S.fight);
@@ -287,6 +293,20 @@ function makeFig(o) {
   im.onerror = () => { if (o.fb && !im.src.endsWith(o.fb)) im.src = o.fb; };
   im.src = o.img; return F;
 }
+// объёмная фигура: модель из f3d-models, невидимый короб для касаний, кольцо под ногами
+function makeModel(o) {
+  const g = new Group(), pivot = new Group(), B = o.hero ? buildHero(o.hero) : buildFoe(o.foe), k = o.hero ? 1.38 : 1.3;
+  B.root.scale.multiplyScalar(k); B.w *= k; B.h *= k; pivot.add(B.root);
+  const hit = new Mesh(new BoxGeometry(B.w, B.h, Math.max(.5, B.w * .7)), new MeshBasicMaterial()); hit.visible = false; hit.position.y = B.h / 2; pivot.add(hit);
+  const ring = new Mesh(new RingGeometry(B.w * .5, B.w * .5 + .13, 44), new MeshBasicMaterial({ color: o.col, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .02;
+  g.add(pivot, ring);
+  return { id: o.id, o: { w: B.w, h: B.h, col: o.col }, g, pivot, front: hit, ring, mats: B.mats, model: B, home: new Vector3(), off: new Vector3(), ph: Math.random() * 6, shk: 0, fl: 0, flc: new Color(), fall: 0, die: 0, gone: 0, lift: 0, sc: 1, act: null, aim: null, walk: 0, yaw0: 0 };
+}
+// поза модели: замах, защита, приём, удар по ней, рык, радость
+function act(F, k, d) { if (F && F.model) F.act = { k, t0: now(), d: S.reduce ? Math.min(d, 200) : d }; }
+const yawTo = (F, p) => Math.atan2(p.x - F.home.x, p.z - F.home.z);
+function lerpAng(a, b, k) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
 function makeCrystal(t) {
   const C = ZC[t] || ZC.atk, geo = new OctahedronGeometry(.17, 0); geo.scale(1, 1.55, 1);
   const m = new Mesh(geo, new MeshStandardMaterial({ color: C, emissive: C, emissiveIntensity: 1.3, roughness: .25, metalness: .2, flatShading: true }));
@@ -307,16 +327,27 @@ function buildCrystals(m) {
   S.zsig = m.zones.map(z => z.t).join(',');
 }
 function buildFight(m) {
-  clearFight(); const n = Math.min(4, Math.max(1, m.heroes.length)), slots = SLOTS[n];
+  clearFight(); const n = Math.min(4, Math.max(1, m.heroes.length)), slots = (S.mode === 'model' ? MSLOTS : SLOTS)[n];
   m.heroes.forEach((h, i) => {
-    const s = slots[i] || [-2 - i * .3, 1 - i * .6], F = makeFig({ id: h.id, img: h.img, fb: h.fb, col: h.col, frame: h.col, w: .9, h: 1.18, pos: .16 });
-    F.home.set(s[0], 0, s[1]); F.g.position.copy(F.home); F.g.rotation.y = .26; if (h.dn) F.fall = 1; S.fight.add(F.g); S.figs[h.id] = F;
+    const s = slots[i] || [-2 - i * .3, 1 - i * .6], F = S.mode === 'model' ? makeModel({ id: h.id, col: h.col, hero: h }) : makeFig({ id: h.id, img: h.img, fb: h.fb, col: h.col, frame: h.col, w: .9, h: 1.18, pos: .16 });
+    F.home.set(s[0], 0, s[1]); F.g.position.copy(F.home); F.g.rotation.y = .26;
+    // модель стоит вполоборота: и к врагу, и к зрителю
+    if (F.model) { F.yaw0 = lerpAng(0, yawTo(F, FOE), .36); F.g.rotation.y = F.yaw0; } if (h.dn) F.fall = 1; S.fight.add(F.g); S.figs[h.id] = F;
   });
-  const fo = m.foe, sc = fo.boss ? 1.38 : fo.qb ? 1.2 : fo.el ? 1.1 : 1;
-  const F = makeFig({ id: 'foe', img: fo.img, fb: fo.fb, col: fo.boss ? '#f2c14e' : '#ff6b4a', frame: fo.boss ? '#b8892c' : fo.el ? '#8e3524' : '#3b2f29', w: 1.6 * sc, h: 2.05 * sc, pos: .3 });
-  F.home.copy(FOE); F.g.position.copy(F.home); F.g.rotation.y = -.26; S.fight.add(F.g); S.figs.foe = F;
-  if (m.over === 'win') F.gone = 1;
+  S.figs.foe = makeFoe(m); if (m.over === 'win') S.figs.foe.gone = 1;
   buildCrystals(m);
+}
+function makeFoe(m) {
+  const fo = m.foe, sc = fo.boss ? 1.38 : fo.qb ? 1.2 : fo.el ? 1.1 : 1;
+  const F = S.mode === 'model' ? makeModel({ id: 'foe', col: fo.boss ? '#f2c14e' : '#ff6b4a', foe: fo }) : makeFig({ id: 'foe', img: fo.img, fb: fo.fb, col: fo.boss ? '#f2c14e' : '#ff6b4a', frame: fo.boss ? '#b8892c' : fo.el ? '#8e3524' : '#3b2f29', w: 1.6 * sc, h: 2.05 * sc, pos: .3 });
+  F.home.copy(FOE); F.g.position.copy(F.home); F.g.rotation.y = -.26;
+  if (F.model) { F.yaw0 = lerpAng(0, yawTo(F, new Vector3(-1.2, 0, 1.4)), .62); F.g.rotation.y = F.yaw0; }
+  S.fight.add(F.g); S.fph2 = !!fo.ph2; return F;
+}
+// вторая фаза у модели — другой облик: враг меняется на месте, кристаллы встают вокруг нового
+function swapFoe(m) {
+  const old = S.figs.foe; if (old) { S.fight.remove(old.g); disposeTree(old.g); }
+  const F = makeFoe(m); if (old) { F.sc = old.sc; F.g.rotation.y = old.g.rotation.y; } S.figs.foe = F; buildCrystals(m);
 }
 
 /* ---------- эффекты ---------- */
@@ -346,9 +377,10 @@ function orb(from, to, c, dur, done) {
 // выпад: фигурка бросается к цели и возвращается
 function dash(F, to, amt, dur, hit) {
   const d = V.copy(to).sub(F.home); d.y = 0; const dir = d.clone().multiplyScalar(amt || .55); let fired = false;
-  tw(dur || 420, k => { const e = k < .38 ? eo(k / .38) : 1 - eio((k - .38) / .62); F.off.set(dir.x * e, Math.sin(Math.min(1, k / .38) * Math.PI) * .12, dir.z * e); F.lean = e; if (!fired && k >= .38) { fired = true; if (hit) hit(); } }, () => { F.off.set(0, 0, 0); F.lean = 0; });
+  act(F, 'atk', (dur || 420) + 260); if (F.model) F.aim = Math.atan2(d.x, d.z);
+  tw(dur || 420, k => { const e = k < .38 ? eo(k / .38) : 1 - eio((k - .38) / .62); F.off.set(dir.x * e, Math.sin(Math.min(1, k / .38) * Math.PI) * .12, dir.z * e); F.lean = e; if (!fired && k >= .38) { fired = true; if (hit) hit(); } }, () => { F.off.set(0, 0, 0); F.lean = 0; setTimeout(() => { F.aim = null; }, 200); });
 }
-function hop(F) { tw(380, k => { F.off.y = Math.sin(k * Math.PI) * .28; }, () => { F.off.y = 0; }); }
+function hop(F, pose) { act(F, pose || 'cast', 720); const a = F.model ? .07 : .28; tw(380, k => { F.off.y = Math.sin(k * Math.PI) * a; }, () => { F.off.y = 0; }); }
 function crystalHit(c, col) { c.pulse = 1; S.spark.emit(c.m.position, col || c.C, 14, { sp: 2.2, life: .5, size: .07 }); }
 function crystalClose(c) {
   if (c.done) return; c.done = true; S.spark.emit(c.m.position, c.C, 40, { sp: 3.2, life: .8, size: .09 }); S.spark.emit(c.m.position, '#ffffff', 12, { sp: 1.6, life: .4, size: .12 });
@@ -361,12 +393,12 @@ function evOne(e, m) {
   const F = figOf(e.who, m), C = crysOf(e.who), red = '#ff5a3c';
   switch (e.t) {
     case 'dmg': {
-      if (C) { crystalHit(C, '#ffd0a0'); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
-      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
+      if (C) { crystalHit(C, '#ffd0a0'); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; if (!S.figs.foe.act) act(S.figs.foe, 'hit', 340); } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
+      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
       if (e.b > 0) S.spark.emit(chest(F), '#7ff0d4', 10, { sp: 1.6, life: .4, size: .07 });
       break;
     }
-    case 'blk': if (F) { bubble(F, '#5fe6d4'); flash(F, '#3ad0c0', .6); } break;
+    case 'blk': if (F) { bubble(F, '#5fe6d4'); flash(F, '#3ad0c0', .6); if (!F.act) act(F, 'def', 600); } break;
     case 'heal':
       if (C) { C.pulse = 1; S.spark.emit(C.m.position, '#8dff9a', 12, { sp: .6, up: 1.2, g: 0, life: .9, size: .07 }); break; }
       if (F) { flash(F, '#7dff9a', .7); for (let i = 0; i < 3; i++) setTimeout(() => S.spark.emit(chest(F, .2), '#8dff9a', 8, { sp: .5, up: 1.6, g: 0, r: .6, life: 1, size: .08 }), i * 120); }
@@ -384,20 +416,21 @@ function evOne(e, m) {
       break;
     }
     case 'ult': {
-      const foe = S.figs.foe; if (foe) { flash(foe, '#ff3020', 1.2); foe.shk = .12; shock(foe.home, '#ff6b4a', 7, 900); setTimeout(() => shock(foe.home, '#f2c14e', 5, 800), 160); }
+      const foe = S.figs.foe; if (foe) { flash(foe, '#ff3020', 1.2); foe.shk = .12; act(foe, 'roar', 1000); shock(foe.home, '#ff6b4a', 7, 900); setTimeout(() => shock(foe.home, '#f2c14e', 5, 800), 160); }
       if (C) { C.pulse = 2; S.spark.emit(C.m.position, C.C, 40, { sp: 3, life: .8, size: .1 }); }
       shakeCam(.22); for (const id in S.figs) if (id !== 'foe') setTimeout(() => { const H = S.figs[id]; if (H && !H.fall) { flash(H, '#ff5a3c', .8); H.shk = .1; } }, 380);
       break;
     }
     case 'phase': {
-      const foe = S.figs.foe; if (!foe) break; flash(foe, '#ff2010', 1.4); shakeCam(.2); shock(foe.home, '#ff2a10', 6, 1000);
+      const foe = S.figs.foe; if (!foe) break; flash(foe, '#ff2010', 1.4); shakeCam(.2); act(foe, 'roar', 1100); shock(foe.home, '#ff2a10', 6, 1000);
       S.dust.emit(chest(foe, .2), '#2a0a06', 30, { sp: 2, g: -.4, life: 1.4, size: .4, a: .7 }); tw(700, k => { foe.sc = 1 + .12 * eo(k); }); S.ph2 = 1;
       break;
     }
     case 'win': {
       const foe = S.figs.foe; if (!foe || foe.gone) break; S.won = 1;
+      for (const id in S.figs) if (id !== 'foe') { const H = S.figs[id]; if (H.model && !H.fall) setTimeout(() => act(H, 'cheer', 1500), 700 + Math.random() * 300); }
       for (const c of S.crys) if (!c.done) crystalClose(c);
-      if (m.peace) { tw(1600, k => { foe.off.set(0, 0, -4 * eio(k)); foe.lean = -eio(k) * .2; }, () => { foe.gone = 1; }); }
+      if (m.peace) { if (foe.model) foe.aim = Math.PI + foe.yaw0; tw(1600, k => { foe.off.set(0, 0, -4 * eio(k)); foe.lean = -eio(k) * .2; foe.walk = foe.model ? 1 : 0; }, () => { foe.gone = 1; }); }
       else {
         flash(foe, '#fff3d0', 1.5); shakeCam(.14);
         tw(1100, k => { foe.die = eo(k); if (Math.random() < .6) S.dust.emit(chest(foe, .2 + Math.random() * .6), Math.random() < .5 ? '#1c1714' : '#3a2a20', 3, { sp: .6, up: .8, g: .3, life: 1.6, size: .3, a: .75, grow: 1 }); if (Math.random() < .4) S.spark.emit(chest(foe, .5), '#f2c14e', 2, { sp: .8, up: .8, g: 0, life: 1, size: .07 }); }, () => { foe.gone = 1; }, 120);
@@ -418,8 +451,8 @@ function busyFor(ms) { S.busy = Math.max(S.busy, now() + ms); }
 function cardAnim(m) {
   const A = S.figs[m.cur]; if (!A || A.fall) return; const foe = S.figs.foe, C = crysOf(m.tgt);
   const at = C ? C.m.position.clone() : foe ? chest(foe) : null;
-  if (m.ctype === 'atk' && at && /^(z|foe)/.test(m.tgt)) { dash(A, foe.home, .52, 420, () => slash(at, '#ffe0b0', Math.random() < .5)); return; }
-  if (m.ctype === 'def') { hop(A); if (C && foe) setTimeout(() => orb(chest(A), at, '#5fe6d4', 300), 80); return; }
+  if (m.ctype === 'atk' && at && /^(z|foe)/.test(m.tgt)) { dash(A, foe.home, A.model && A.model.ranged ? .22 : .52, 420, () => slash(at, '#ffe0b0', Math.random() < .5)); return; }
+  if (m.ctype === 'def') { hop(A, 'def'); if (C && foe) setTimeout(() => orb(chest(A), at, '#5fe6d4', 300), 80); return; }
   const T = C ? at : /^p\d/.test(m.tgt) && S.figs[m.tgt] && m.tgt !== m.cur ? chest(S.figs[m.tgt]) : m.tgt === 'foe' && foe ? chest(foe) : null;
   hop(A); if (T) orb(chest(A, .8), T, m.ctype === 'skl' ? '#f2c14e' : '#c8b0ff', 340);
   else S.spark.emit(chest(A, .9), '#f2c14e', 12, { sp: .8, up: .8, g: 0, life: .7, size: .08 });
@@ -427,7 +460,9 @@ function cardAnim(m) {
 function intro() {
   const foe = S.figs.foe; let i = 0;
   for (const id in S.figs) {
-    const F = S.figs[id]; if (id === 'foe') continue; const d = 250 + i++ * 140; F.lift = 3;
+    const F = S.figs[id]; if (id === 'foe') continue; const d = 250 + i++ * 140;
+    if (F.model) { F.off.set(-2.2, 0, 1.1); F.walk = 1; tw(900, k => { const e = eo(k); F.off.set(-2.2 * (1 - e), 0, 1.1 * (1 - e)); F.walk = 1 - k; }, () => { F.off.set(0, 0, 0); F.walk = 0; }, d - 200); continue; }
+    F.lift = 3;
     tw(650, k => { F.lift = 3 * (1 - eback(k)); }, () => { F.lift = 0; S.dust.emit(F.home, S.L ? S.L.g[1] : '#555', 10, { sp: 1.2, flat: 1, g: -1, life: .7, size: .25, a: .5 }); }, d);
   }
   if (foe) { foe.lift = -foe.o.h - .4; tw(1000, k => { foe.lift = (-foe.o.h - .4) * (1 - eo(k)); if (Math.random() < .5) S.dust.emit(foe.home, '#2a2622', 3, { sp: 1.4, flat: 1, g: -.5, life: 1, size: .35, a: .6 }); }, () => { foe.lift = 0; shock(foe.home, '#ff6b4a', 3, 600); }, 500); }
@@ -442,14 +477,26 @@ function update(t, dt) {
   const s = t / 1000;
   for (const id in S.figs) {
     const F = S.figs[id], foe = id === 'foe';
-    const bob = S.reduce || F.fall || F.die ? 0 : Math.sin(s * (foe ? 1.4 : 1.8) + F.ph) * .025;
-    F.g.position.set(F.home.x + F.off.x, F.off.y + F.lift - (foe ? F.die * F.die * (F.o.h + .3) : 0), F.home.z + F.off.z);
     F.g.visible = !F.gone;
-    F.pivot.position.set(F.shk ? Math.sin(s * 70) * F.shk : 0, .1 + bob, 0);
-    F.pivot.rotation.x = -1.45 * eo(Math.min(1, F.fall)) - (foe ? F.die * 1.1 : 0) + (F.lean || 0) * (foe ? .18 : -.12);
+    if (F.model) {
+      // модель сама ложится и встаёт (anim), сцена только двигает, поворачивает и опускает убитого врага в туман
+      const sink = foe && F.die > .55 ? Math.pow((F.die - .55) / .45, 2) * .7 : 0;
+      F.g.position.set(F.home.x + F.off.x, F.off.y + F.lift - sink, F.home.z + F.off.z);
+      F.g.rotation.y = lerpAng(F.g.rotation.y, F.aim != null ? F.aim : F.yaw0, Math.min(1, dt * 9));
+      F.pivot.position.set(F.shk ? Math.sin(s * 70) * F.shk : 0, 0, 0);
+      F.pivot.rotation.x = (F.lean || 0) * .12;
+      F.model.anim(F, s, dt);
+    } else {
+      const bob = S.reduce || F.fall || F.die ? 0 : Math.sin(s * (foe ? 1.4 : 1.8) + F.ph) * .025;
+      F.g.position.set(F.home.x + F.off.x, F.off.y + F.lift - (foe ? F.die * F.die * (F.o.h + .3) : 0), F.home.z + F.off.z);
+      F.pivot.position.set(F.shk ? Math.sin(s * 70) * F.shk : 0, .1 + bob, 0);
+      F.pivot.rotation.x = -1.45 * eo(Math.min(1, F.fall)) - (foe ? F.die * 1.1 : 0) + (F.lean || 0) * (foe ? .18 : -.12);
+    }
     F.g.scale.setScalar(F.sc || 1);
     F.shk = Math.max(0, F.shk - dt * .35);
-    F.fl = Math.max(0, F.fl - dt * 3); F.front.material.emissive.copy(F.flc).multiplyScalar(F.fl * .9);
+    F.fl = Math.max(0, F.fl - dt * 3);
+    if (F.mats) for (const mt of F.mats) mt.emissive.copy(mt.userData.e0).add(TC.copy(F.flc).multiplyScalar(F.fl * .9));
+    else F.front.material.emissive.copy(F.flc).multiplyScalar(F.fl * .9);
     // кольцо: чей ход, кого можно выбрать целью
     const el = S.els[id] && S.els[id].el, tg = el && el.classList.contains('tgt'), aim = el && el.classList.contains('aim'), cur = S.model && id === S.model.cur && !S.model.over;
     const want = aim ? .95 : tg ? .55 + .3 * Math.sin(s * 6) : cur ? .5 + .12 * Math.sin(s * 2.4) : foe ? .18 : 0;
@@ -529,8 +576,9 @@ const F3D = {
     if (S.cv.parentNode !== bf) bf.insertBefore(S.cv, bf.firstChild);
     size();
     if (S.land !== m.land) buildEnv(m.land);
-    const fresh = m.fkey !== S.fkey || m.seq < S.seq;
-    if (fresh) { S.fkey = m.fkey; S.played = null; S.ph2 = m.foe.ph2 ? 1 : 0; buildFight(m); if (S.ph2) S.figs.foe.sc = 1.12; }
+    const mode = m.mode === 'model' ? 'model' : 'fig', fresh = m.fkey !== S.fkey || m.seq < S.seq || mode !== S.mode;
+    if (fresh) { S.mode = mode; S.fill.intensity = mode === 'model' ? 1.1 : 0; S.fkey = m.fkey; S.played = null; S.ph2 = m.foe.ph2 ? 1 : 0; buildFight(m); if (S.ph2) S.figs.foe.sc = 1.12; }
+    else if (S.mode === 'model' && !!m.foe.ph2 !== S.fph2) swapFoe(m);
     else if (S.zsig !== m.zones.map(z => z.t).join(',')) buildCrystals(m);
     S.seq = m.seq;
     S.els = {}; for (const id in S.figs) { const el = bf.querySelector('#u-' + id); if (el) S.els[id] = { el, w: el.offsetWidth || 90, h: el.offsetHeight || 40 }; }
@@ -548,6 +596,7 @@ const F3D = {
     let end = 0; for (const e of fx.ev || []) { const d = (fx.lead || 0) + (e.d || 0); end = Math.max(end, d); setTimeout(() => { if (S.fkey === m.fkey) evOne(e, fx); }, d); }
     busyFor(end + 900); setTimeout(() => { if (S.model) sync(S.model); }, end + 950);
   },
+  dbg() { return S; },
   detach() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; if (S.cv && S.cv.parentNode) S.cv.parentNode.removeChild(S.cv); if (S.bf && S.ro) S.ro.unobserve(S.bf); S.bf = null; }
 };
 window.F3D = F3D;

@@ -219,7 +219,7 @@ const col=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#9db0ac';
 const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 // колода героя: найденные карты (до 10), убранные из основы (до 4), улучшенные
 function cleanDk(d){if(!d||typeof d!=='object')return null;const ids=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&CARDS[x]).slice(0,n);
- const o={a:ids(d.a,10),r:ids(d.r,4),u:ids(d.u,24).filter(x=>CARDS[x+'_up'])};return o.a.length||o.r.length||o.u.length?o:null}
+ const o={a:ids(d.a,40),r:ids(d.r,40),u:ids(d.u,40).filter(x=>CARDS[x+'_up'])};return o.a.length||o.r.length||o.u.length?o:null}
 function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
  const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));

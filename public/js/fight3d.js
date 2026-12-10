@@ -1,6 +1,9 @@
-// Туманный Компас — бои в 3D. Сцена на WebGL (three.js, js/f3d.bundle.js) рисует поле, фигурки, фонарь, туман, удары и щиты;
-// карты, зоны и вся логика боя прежние. Сцена грузится при первом бое. Без WebGL или если выключено в настройках — плоское поле.
-const F3={on:LS.get('tk.f3d',true)!==false,load:null,fail:false,gl:null};
+// Туманный Компас — бои в 3D. Сцена на WebGL (three.js, js/f3d.bundle.js) рисует поле, героев и врага, фонарь, туман, удары и щиты;
+// карты, зоны и вся логика боя прежние. Сцена грузится при первом бое. Вид боя выбирается в «Звук и вид»:
+// объёмные модели (model), фигурки-портреты на подставках (fig) или плоское поле (flat). Без WebGL — плоское поле.
+const F3M={model:'3D-модели',fig:'3D-фигурки',flat:'Плоское поле'};
+const F3={mode:F3M[LS.get('tk.f3m','')]?LS.get('tk.f3m',''):LS.get('tk.f3d',true)===false?'flat':'model',load:null,fail:false,gl:null};
+Object.defineProperty(F3,'on',{get(){return F3.mode!=='flat'}});
 function f3dOk(){if(F3.fail)return false;if(F3.gl==null){try{const c=document.createElement('canvas');F3.gl=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){F3.gl=false}}return F3.gl}
 const f3dUse=()=>F3.on&&f3dOk();
 function f3dFail(e){F3.fail=true;console.warn('3D-бой недоступен, остаётся плоское поле',e);if(window.F3D)try{F3D.detach()}catch(x){}if(G&&G.fight)render()}
@@ -9,8 +12,9 @@ function f3dLoad(){if(window.F3D)return Promise.resolve();if(!F3.load)F3.load=ne
  .then(()=>{F3D.onfail=()=>f3dFail('контекст WebGL потерян')}).catch(f3dFail);return F3.load}
 // что видит сцена: кто в бою, чей ход, враг, его зоны
 function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(','),seq:f.fx?f.fx.seq:0,land:G.cur||'valley',cur:'p'+f.cur,over:f.over||'',
- heroes:f.pi.map((_,p)=>{const h=fhOf(f,p),m=f.ps[p];return{id:'p'+p,img:portraitSrc(h),fb:AP+'arch-'+h.arch+'.webp',col:col(h.color),dn:!!(m.dn||h.hp<=0)}}),
- foe:{img:foeArt(f),fb:AP+'dng-0.webp',boss:!!F.boss,qb:!!F.qb,el:!!f.el,ph2:f.ph===2},
+ mode:F3.mode,
+ heroes:f.pi.map((_,p)=>{const h=fhOf(f,p),m=f.ps[p];return{id:'p'+p,img:portraitSrc(h),fb:AP+'arch-'+h.arch+'.webp',col:col(h.color),dn:!!(m.dn||h.hp<=0),arch:h.arch,look:h.look||null}}),
+ foe:{k:f.k,name:(FOES[f.k]&&FOES[f.k].name)||(DNG[f.k]&&DNG[f.k].t)||'',img:foeArt(f),fb:AP+'dng-0.webp',boss:!!F.boss,qb:!!F.qb,el:!!f.el,ph2:f.ph===2},
  zones:F.z.map((Z,j)=>({t:Z.t,done:!!(f.foe.z[j]&&f.foe.z[j].done)})),reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}}
 function f3dFx(f){const c=f.fx.card&&CARDS[f.fx.card];return{key:f.cell+':'+f.fx.seq,ev:f.fx.ev||[],card:!!c,ctype:c?c.t:'',tgt:f.fx.tgt==='me'?'p'+f.cur:(f.fx.tgt||''),
  cur:'p'+f.cur,intro:!!f.fx.intro,lead:c?(UI.fly||myFight()?300:150):0,peace:!!(f.res&&f.res.peace)}}
@@ -23,5 +27,9 @@ function f3dSync(){const f=G&&G.fight,bf=document.querySelector('#sheet .fight .
 // сцена подхватывает новое поле боя сразу после отрисовки листа, без мигания
 {const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{f3dSync()}catch(e){console.warn(e)}return r}}
 {const base=runFx;runFx=function(){const f=G&&G.fight;if(f&&f.fx&&window.F3D&&f3dUse()&&document.querySelector('#sheet .bf.b3d'))try{F3D.play(f3dFx(f))}catch(e){console.warn(e)}base()}}
-A.f3d=function(){F3.on=!F3.on;LS.set('tk.f3d',F3.on);if(!F3.on&&window.F3D)F3D.detach();toast(F3.on?(f3dOk()?'Бои в 3D включены':'Этот браузер не умеет WebGL — бои останутся плоскими'):'Бои на плоском поле')};
-function f3dOptHTML(){return`<button class="opt" data-a="f3d">${F3.on&&f3dOk()?'Бои в 3D: включены':'Бои в 3D: выключены'}<span class="ch">${f3dOk()?'объёмное поле с фигурками, светом и тенями; выключите, если телефон греется':'этот браузер не поддерживает WebGL — бои идут на плоском поле'}</span></button>`}
+// вид боя: data-v — model, fig или flat; без значения — следующий по кругу
+A.f3d=function(d){const v=d&&F3M[d.v]?d.v:{model:'fig',fig:'flat',flat:'model'}[F3.mode];F3.mode=v;LS.set('tk.f3m',v);LS.set('tk.f3d',v!=='flat');
+ if(v==='flat'&&window.F3D)F3D.detach();toast(v==='flat'?'Бои на плоском поле':f3dOk()?'Вид боя: '+F3M[v]:'Этот браузер не умеет WebGL — бои останутся плоскими')};
+const F3D_TXT={model:'объёмные герои и враги: замах, удар, выстрел, защита, падение',fig:'портреты на подставках, как фигурки на столе',flat:'картинка врага и портреты, без 3D; легче для старого телефона'};
+function f3dOptHTML(){if(!f3dOk())return'<button class="opt" disabled>Бои в 3D недоступны<span class="ch">этот браузер не поддерживает WebGL — бои идут на плоском поле</span></button>';
+ return`<div class="f3dsel"><b>Вид боя</b>${Object.keys(F3M).map(k=>`<button class="opt${F3.mode===k?' on':''}" data-a="f3d" data-v="${k}" aria-pressed="${F3.mode===k}">${F3M[k]}${F3.mode===k?' · выбран':''}<span class="ch">${F3D_TXT[k]}</span></button>`).join('')}</div>`}
