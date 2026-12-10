@@ -15,7 +15,13 @@ const uid=p=>'p'+p;
 // кто управляет текущим героем боя: его игрок, а если он не в сети — тот, чей ход
 function myFight(){const f=G&&G.fight;if(!f||f.over)return false;if(!online())return true;const h=fh(f);return h.pid===NET.pid||(!(NET.online||[]).includes(h.pid)&&myTurn())}
 const PLAYS0=2;
-const PSTATE=deck=>({draw:shuffle(deck),hand:[],disc:[],energy:PLAYS0,block:0,st:ST0(),dn:0,redo:0,ini:0});
+// Погода боя (f.mod): у каждой земли своя, бывает не всегда. Меняет правила и видна на поле.
+const FIELDS={storm:{n:'Гроза',i:'⛈',x:'в начале хода врага молния бьёт случайного врага на 3; молнии героев бьют на 2 сильнее'},
+ fog:{n:'Густой туман',i:'🌫',x:'подручные врага в тумане промахиваются — примерно каждый третий удар мимо'},
+ heat:{n:'Зной',i:'☀',x:'горение от карт героев на 2 сильнее'},
+ night:{n:'Ночь',i:'🌙',x:'первая карта атаки каждого героя за раунд бьёт на 3 сильнее — удар из темноты'}};
+const FIELD_BY={valley:['fog','night','storm'],desert:['heat','night','storm'],isles:['storm','fog','heat'],under:['night','fog']};
+const PSTATE=deck=>({draw:shuffle(deck),hand:[],disc:[],energy:PLAYS0,block:0,st:ST0(),dn:0,redo:0,ini:0,nt:0});
 // чем больше героев в бою, тем крепче враг: здоровье +75% и удар +30% за каждого героя сверх первого
 const partyMul=n=>({h:1+.75*(Math.max(1,n)-1),a:1+.3*(Math.max(1,n)-1)});
 const eff=(h,s)=>h.stats[s]+bonus(h,s)[0];
@@ -106,6 +112,7 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
   zm,am:+(sc.a*pm.a*(F.boss?0.85:1)*(AD?.9:1)).toFixed(2),tl:sc.L,
   foe:{z:FP.z.map((Z,j)=>{const v=sv?Math.min(sv[j],zm[j]):zm[j];return{v,done:v<=0,c:0}}),st:ST0()},
   pi:party.map(x=>G.heroes.indexOf(x)),cur:0,ps:party.map(x=>PSTATE(deckOf(x)))};
+ {const fl0=FIELD_BY[G.cur||'valley']||FIELD_BY.valley;f.mod=Math.random()<.6?fl0[Math.floor(Math.random()*fl0.length)]:'';if(f.mod)fl(f,FIELDS[f.mod].i+' '+FIELDS[f.mod].n+': '+FIELDS[f.mod].x+'.')}
  if(AD){const A=ADDS[AD[0]],hp=Math.max(3,Math.round(A.hp*sc.h*(1+.35*(n-1))));f.adds=Array.from({length:Math.min(3,n<2?Math.max(1,AD[1]-1):AD[1]+(n>=3?1:0))},()=>({t:AD[0],v:hp,mx:hp,done:false,fled:0,frz:0,burn:0,tg:0}))}
  rollTg(f);
  if(ph===1&&F.boss&&party.some(x=>x.title==='priest')){const j=F.z.findIndex(Z=>Z.n==='Сердце');if(j>=0){f.foe.z[j]={v:0,done:true};fl(f,'Жрец Тумана усыпляет зону «Сердце».')}}
@@ -135,16 +142,16 @@ function closeZone(f,j,ev,at){const z=f.foe.z[j];if(z.done)return;z.done=true;z.
 function hurtZone(f,j,v,ev,at,kind){const z=f.foe.z[j],Z=foeOf(f).z[j];if(!z||z.done||Z.t==='skl'||v<=0)return 0;const l=Math.min(z.v,v);z.v-=l;
  ev.push({t:'dmg',who:'z'+j,v:l,b:0,k:kind||'',d:at});if(z.v<=0)closeZone(f,j,ev,at+180);return l}
 
-function cardDmg(c,f,h){const d=c.d;if(!d.dmg)return 0;let base=d.dmg;if(d.if&&d.if.dmg&&f&&f.foe.st[d.if.st]>0)base+=d.if.dmg;if(d.pst&&f)base+=d.pst*foeStatusCount(f);return atkVal(f,h,base)}
+function cardDmg(c,f,h){const d=c.d;if(!d.dmg)return 0;let base=d.dmg;if(f&&f.mod==='storm'&&c.fx==='storm')base+=2;if(f&&f.mod==='night'&&c.t==='atk'&&ME(f)&&!ME(f).nt)base+=3;if(d.if&&d.if.dmg&&f&&f.foe.st[d.if.st]>0)base+=d.if.dmg;if(d.pst&&f)base+=d.pst*foeStatusCount(f);return atkVal(f,h,base)}
 function playCard(k,tg,boost){const f=G.fight;if(!f||f.over)return;const h=fh(f),me=ME(f);if(!(me.energy>0))return;const id=me.hand[k],c0=CARDS[id];if(!c0)return;
- boost=!!boost&&(h.sta||0)>=boostCost(c0);const c={...c0,d:heroD(boost?boostD(c0.d):c0.d,h)};
+ boost=!!boost&&(h.sta||0)>=boostCost(c0);const c={...c0,d:{...heroD(boost?boostD(c0.d):c0.d,h)}};if(f.mod==='heat'&&c.d.burn)c.d.burn+=2;
  const tl=targetsOf(f,id);if(tl.length){if(!tl.includes(tg))tg=tl[0]}else tg=null;
  me.energy--;if(boost)h.sta-=boostCost(c0);me.hand.splice(k,1);if(c.x)f.exh.push(id);else me.disc.push(id);
  const d=c.d,p=[],ev=[],fo=f.foe,F=foeOf(f),cond=d.if&&fo.st[d.if.st]>0,zi=typeof tg==='number'?tg:-1,ai=typeof tg==='string'&&/^a\d$/.test(tg)?+tg.slice(1):-1,zn=zi>=0?'«'+F.z[zi].n+'»':ai>=0?tgName(f,tg):'',mu=uid(f.cur);
  // у заклинаний удар приходит чуть позже: сначала на поле летит само заклинание
  let t=c.fx&&(c.aoe||d.chain||d.rnd)?420:0;const t0=t;
  const ally=typeof tg==='string'&&/^p\d$/.test(tg)?+tg.slice(1):-1;const hitAdds=new Set();
- if(d.dmg){const per=cardDmg(c,f,h);let tot=0;
+ if(d.dmg){const per=cardDmg(c,f,h);let tot=0;if(c.t==='atk')me.nt=1;
   const hit=(x,at)=>{const v=hurtT(f,x,per,ev,at,c.fx||'');tot+=v;if(typeof x==='string')hitAdds.add(+x.slice(1));return v};
   if(c.aoe){const L=enemyTs(f);L.forEach((x,q)=>hit(x,t0+q*90));t=t0+L.length*90;p.push(tot+' урона по всем: целей '+L.length)}
   else if(d.rnd){let n=0;for(;n<d.rnd;n++){const L=enemyTs(f);if(!L.length)break;hit(L[Math.floor(Math.random()*L.length)],t0+n*300)}t=t0+n*300;p.push(n+' удара по случайным врагам, всего '+tot)}
@@ -184,6 +191,7 @@ function endHero(){const f=G.fight;if(!f||f.over)return;UI.csel=null;const me=ME
  endRound()}
 // ход врага: каждая открытая зона бьёт одного героя, сработавший приём — всех
 function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,F=foeOf(f),ev=[];let t=0;UI.csel=null;
+ if(f.mod==='storm'){const L=enemyTs(f);if(L.length){const x=L[Math.floor(Math.random()*L.length)],l=hurtT(f,x,3,ev,0,'storm');fl(f,'⛈ Молния бьёт '+(typeof x==='number'?'«'+F.z[x].n+'»':ADDS[f.adds[+x.slice(1)].t].n)+': '+l+'.');t=480}}
  if(fo.st.poison){const hz=fo.z.map((z,j)=>!z.done&&F.z[j].t!=='skl'?j:-1).filter(j=>j>=0).sort((a,b)=>fo.z[a].v-fo.z[b].v);
   if(hz.length){const l=hurtZone(f,hz[0],fo.st.poison,ev,0,'poison');fl(f,'Яд разъедает «'+F.z[hz[0]].n+'»: '+l+'.');t=380}fo.st.poison--}
  // горение: огонь бьёт самую крепкую зону врага и горящих подручных
@@ -215,6 +223,7 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  // подручные бьют после главного врага; скованные льдом пропускают удар
  (f.adds||[]).forEach((a,i)=>{const al=fAlive(f),w='a'+i;if(a.done||!al.length)return;
   if(a.frz){a.frz=0;ev.push({t:'st',who:w,k:'скован — пропуск',d:t});t+=260;return}
+  if(f.mod==='fog'&&Math.random()<1/3){ev.push({t:'lunge',who:w,d:t});ev.push({t:'st',who:w,k:'промах в тумане',d:t+240});t+=420;return}
   ev.push({t:'lunge',who:w,d:t});t+=240;strike(w,ADDS[a.t],al.includes(a.tg)?a.tg:al[Math.floor(Math.random()*al.length)],-1);t+=100});
  if(!stunned||Object.keys(lost).length){t+=200;const ls=Object.entries(lost).filter(([,v])=>v>0).map(([p,v])=>(f.pi.length>1?fhOf(f,+p).name+' −':'вы теряете ')+v).join(', ');
   fl(f,'Ход врага: '+(ls||'никто не ранен')+(f.pi.length>1?'':' здоровья')+(back?', враги получают '+back+' в ответ':'')+'.')}
@@ -226,7 +235,7 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  if(allClosed(f)){foeDown(f,h,ev,t);setFx(f,ev,{en:1});commit();render();return}
  const al=fAlive(f);
  if(!al.length){f.over='lose';fightLost(f,h);f.res={chips:[{t:f.pi.length>1?'Отряд без сил':'Вы без сил',c:'b'}]};fl(f,f.pi.length>1?'Отряд теряет силы.':'Вы теряете силы.');ev.push({t:'lose',who:uid(f.cur),d:t+200});setFx(f,ev,{en:1});commit();render();return}
- f.round++;f.ps.forEach((m,p)=>{if(m.dn)return;if(m.st.keep)m.st.keep=0;else m.block=0;m.disc.push(...m.hand);m.hand=[];m.energy=PLAYS;m.redo=0;drawN(f,handSize(fhOf(f,p)),m)});f.cur=al[0];rollTg(f);
+ f.round++;f.ps.forEach((m,p)=>{if(m.dn)return;if(m.st.keep)m.st.keep=0;else m.block=0;m.disc.push(...m.hand);m.hand=[];m.energy=PLAYS;m.redo=0;m.nt=0;drawN(f,handSize(fhOf(f,p)),m)});f.cur=al[0];rollTg(f);
  setFx(f,ev,{deal:1,dealAt:t+100,en:1});commit();render()}
 
 function takeLoot(k){const f=G.fight,h=act();if(!f||f.over!=='win'||!f.res||!f.res.loot)return;const L=f.res.loot[k];if(!L||L.open||!(f.res.n>0))return;
@@ -254,7 +263,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
  const fo=f.foe||{},me=f.me||{},fx=f.fx&&typeof f.fx==='object'?f.fx:null,k=int(f.k,0,FOES.length-1,0),ph=f.ph===2&&FOES[k].p2?2:1,F=foeOf({k,ph});
  const zs=Array.isArray(fo.z)?fo.z:[];
  const who=w=>typeof w==='string'&&/^(me|foe|z[0-3]|p[0-3]|a[0-2])$/.test(w)?w:'p0';
- return{adds:(Array.isArray(f.adds)?f.adds:[]).slice(0,3).filter(a=>a&&ADDS[a.t]).map(a=>{const mx=int(a.mx,1,999,1),v=int(a.v,0,mx,0);return{t:a.t,mx,v,done:!!a.done||v<=0,fled:a.fled?1:0,frz:a.frz?1:0,burn:int(a.burn,0,99,0),tg:int(a.tg,0,3,0)}}),
+ return{mod:FIELDS[f.mod]?f.mod:'',lair:f.lair?1:0,adds:(Array.isArray(f.adds)?f.adds:[]).slice(0,3).filter(a=>a&&ADDS[a.t]).map(a=>{const mx=int(a.mx,1,999,1),v=int(a.v,0,mx,0);return{t:a.t,mx,v,done:!!a.done||v<=0,fled:a.fled?1:0,frz:a.frz?1:0,burn:int(a.burn,0,99,0),tg:int(a.tg,0,3,0)}}),
   ph,talk:int(f.talk,0,9,0),cell:int(f.cell,0,W*H-1,0),k,round:int(f.round,1,999,1),over:f.over==='win'||f.over==='lose'?f.over:null,exh:cards(f.exh),np:int(f.np,1,4,1),
   fr:f.fr&&typeof f.fr==='object'?(()=>{const r=f.fr,o={};for(const k of ['gold','xp','hp'])if(r[k])o[k]=int(r[k],-20,20,0);if(typeof r.item==='string'&&(IT[r.item]||r.item==='c'||r.item==='r'))o.item=r.item;return o})():null,wkw:(Array.isArray(f.wkw)?f.wkw:[]).filter(k=>KW[k]),
   allies:(Array.isArray(f.allies)?f.allies:[]).slice(0,3).map(s=>String(s).slice(0,18)),ast:(Array.isArray(f.ast)?f.ast:[]).slice(0,3).map(s=>String(s).slice(0,18)),log:(Array.isArray(f.log)?f.log:[]).slice(0,4).map(s=>String(s).slice(0,200)),
@@ -263,7 +272,7 @@ function cleanFight(f){if(!f||typeof f!=='object')return null;
   zm:F.z.map((Z,j)=>int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z))),am:Math.max(.5,Math.min(4,+f.am||1)),el:f.el?1:0,tl:int(f.tl,1,20,1),
   foe:{z:F.z.map((Z,j)=>{const z=zs[j]||{},mx=int(Array.isArray(f.zm)?f.zm[j]:zMax(Z),1,999,zMax(Z)),v=int(z.v,0,mx,mx);return{v,done:!!z.done||v<=0,c:int(z.c,0,ULT_CD,0),tg:int(z.tg,0,3,0)}}),st:st(fo.st)},
   ...(()=>{const pi=(Array.isArray(f.pi)&&f.pi.length?f.pi:[-1]).slice(0,4).map(x=>int(x,-1,3,-1)),src=Array.isArray(f.ps)&&f.ps.length?f.ps:[me],n=Math.max(1,Math.min(pi.length,src.length));
-   return{pi:pi.slice(0,n),cur:int(f.cur,0,n-1,0),ps:src.slice(0,n).map(m=>{m=m&&typeof m==='object'?m:{};return{draw:cards(m.draw),hand:cards(m.hand),disc:cards(m.disc),energy:int(m.energy,0,30,0),block:int(m.block,0,999,0),st:st(m.st),dn:m.dn?1:0,redo:m.redo?1:0,ini:int(m.ini,0,999,0)}})}})(),
+   return{pi:pi.slice(0,n),cur:int(f.cur,0,n-1,0),ps:src.slice(0,n).map(m=>{m=m&&typeof m==='object'?m:{};return{draw:cards(m.draw),hand:cards(m.hand),disc:cards(m.disc),energy:int(m.energy,0,30,0),block:int(m.block,0,999,0),st:st(m.st),dn:m.dn?1:0,redo:m.redo?1:0,ini:int(m.ini,0,999,0),nt:m.nt?1:0}})}})(),
   fx:fx?{seq:int(fx.seq,0,1e6,0),card:CARDS[fx.card]?fx.card:null,tgt:who(fx.tgt),deal:!!fx.deal,en:!!fx.en,dealAt:int(fx.dealAt,0,9000,0),intro:!!fx.intro,
    ev:(Array.isArray(fx.ev)?fx.ev:[]).slice(0,40).filter(e=>e&&FX_T.includes(e.t)).map(e=>({t:e.t,who:who(e.who),v:int(e.v,0,999,0),b:int(e.b,0,999,0),d:int(e.d,0,9000,0),k:typeof e.k==='string'?e.k.slice(0,30):''}))}:null}}
 
@@ -279,13 +288,13 @@ const ST_X={weak:'бьёт на четверть слабее',vuln:'получ�
 const ST_R={weak:1,vuln:1};
 const stPills=o=>Object.keys(ST_N).map(k=>o[k]?`<span class="stp ${GOOD_ST.includes(k)?'g':'b'} s-${k}" title="${esc(ST_N[k]+': '+ST_X[k]+(ST_R[k]?'; раундов: '+o[k]:''))}">${ST_I[k]} ${ST_N[k]}${k==='keep'||k==='stun'?'':' '+o[k]}</span>`:'').join('');
 // расшифровка всех состояний в бою: у кого, что и на сколько
-function stListHTML(f){if(f.over)return'';const by={},put=(who,o)=>{for(const k of Object.keys(ST_X))if(o[k]){by[k]=by[k]||[];by[k].push(who+(k==='keep'||k==='stun'||k==='frz'?'':' '+o[k]))}};
+function stListHTML(f){if(f.over)return'';const W=FIELDS[f.mod],by={},put=(who,o)=>{for(const k of Object.keys(ST_X))if(o[k]){by[k]=by[k]||[];by[k].push(who+(k==='keep'||k==='stun'||k==='frz'?'':' '+o[k]))}};
  put(foeTitle(f),f.foe.st);(f.adds||[]).forEach(a=>{if(!a.done)put(ADDS[a.t].n,{burn:a.burn,frz:a.frz})});
  f.pi.forEach((_,p)=>{const m=f.ps[p];if(!m.dn)put(fhOf(f,p).name,m.st)});
- const rows=Object.keys(by).map(k=>{const c={};by[k].forEach(x=>c[x]=(c[x]||0)+1);
-  return`<li class="${GOOD_ST.includes(k)?'g':'b'}"><b>${ST_I[k]} ${k==='frz'?'скован':ST_N[k]}</b>: ${Object.keys(c).map(x=>esc(x)+(c[x]>1?' ×'+c[x]:'')).join(' · ')}<span class="mut"> — ${ST_X[k]}${ST_R[k]?' (число — сколько раундов осталось)':''}.</span></li>`});
+ const rows=(W?[`<li class="fld"><b>${W.i} ${W.n}</b><span class="mut"> — ${W.x}.</span></li>`]:[]).concat(Object.keys(by).map(k=>{const c={};by[k].forEach(x=>c[x]=(c[x]||0)+1);
+  return`<li class="${GOOD_ST.includes(k)?'g':'b'}"><b>${ST_I[k]} ${k==='frz'?'скован':ST_N[k]}</b>: ${Object.keys(c).map(x=>esc(x)+(c[x]>1?' ×'+c[x]:'')).join(' · ')}<span class="mut"> — ${ST_X[k]}${ST_R[k]?' (число — сколько раундов осталось)':''}.</span></li>`}));
  return rows.length?`<ul class="stlist small" aria-label="Состояния в бою">${rows.join('')}</ul>`:''}
-function cardFx(c,h,f){const d=heroD(c.d,h),p=[];c={...c,d};
+function cardFx(c,h,f){const d={...heroD(c.d,h)},p=[];if(f&&f.mod==='heat'&&d.burn)d.burn+=2;c={...c,d};
  if(d.dmg)p.push(cardDmg(c,f,h)+' урона'+(d.hits>1?' ×'+d.hits:'')+(c.aoe?' по всем врагам':d.rnd?' ×'+d.rnd+' по случайным врагам':d.chain?', молния бьёт до '+d.chain+' целей':''));
  if(d.all)p.push('всему отряду:');
  if(d.block)p.push(d.block+' брони');if(d.keep)p.push('броня останется на след. раунд');if(d.heal)p.push('лечение '+d.heal);
@@ -352,7 +361,7 @@ function fightHTML(){const f=G.fight,h=fh(f),me=ME(f),mine=myFight(),can=mine&&!
  const order=many?`<div class="porder small">${f.pi.map((_,p)=>{const x=fhOf(f,p),m=f.ps[p];return`<span class="${p===f.cur?'cur':m.dn||x.hp<=0?'dn':p<f.cur?'done':''}">${esc(x.name)}</span>`}).join(' → ')} → враг</div>`:'';
  const waitTxt=many?(fh(f).pid===NET.pid||!online()?'':'Ходит '+esc(h.name)+(online()&&!(NET.online||[]).includes(h.pid)?' — не в сети.':'. Ваша очередь — следом.')):'Сражается '+esc(h.name)+'.';
  return`<div class="fight"><div class="bf ${F.boss?'boss':''} ${f.ph===2?'ph2':''}" style="background-image:linear-gradient(180deg,rgba(6,12,15,.2),rgba(6,12,15,.1) 30%,rgba(6,12,15,.92) 78%),url('${foeArt(f)}')"><div class="bf-floor" aria-hidden="true"></div>
-  <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда и с числом героев в бою">${F.boss?'Финал':F.qb?'Босс':'Бой'}${f.el?' · матёрый':''} · раунд ${f.round} · угроза ${f.tl||1}${many?' · героев '+f.pi.length:''}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
+  <div class="bf-top"><span class="tag" title="Сила врагов растёт со средним уровнем отряда и с числом героев в бою">${F.boss?'Финал':F.qb?'Босс':'Бой'}${f.lair?' · логово':f.el?' · матёрый':''} · раунд ${f.round} · угроза ${f.tl||1}${many?' · героев '+f.pi.length:''}</span><b>${esc(foeTitle(f))}</b>${mine&&!f.over?'<button class="btn ghost flee" data-a="flee">Отступить</button>':''}</div>
   ${mini}${big}${f.over&&typeof fendHTML==='function'?fendHTML(f):''}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
   ${f.adds&&f.adds.length?`<div class="adds">${f.adds.map((a,i)=>addHTML(f,i,sel&&sel.tl.includes('a'+i),sel?sel.t==='a'+i:UI.aim==='a'+i&&!a.done)).join('')}</div>`:''}
@@ -395,6 +404,7 @@ function runFx(){const f=G&&G.fight;if(!f||!f.fx)return;const key=f.cell+':'+f.f
  if(fresh&&f.fx.intro){document.querySelector('#u-foe')?.classList.add('enter');document.querySelectorAll('.unit.me,.unit.pm').forEach(u=>u.classList.add('enter'));document.querySelectorAll('.zone').forEach((z,i)=>{z.style.animationDelay=(250+i*120)+'ms';z.classList.add('enter')})}
  // подпись: кто что сыграл или чей ход; на плоском поле — ещё и эффект заклинания
  const bf=document.querySelector('#sheet .bf'),cc=f.fx.card&&CARDS[f.fx.card];
+ if(bf&&f.fx.intro&&f.mod&&FIELDS[f.mod]&&fresh){const cap=document.createElement('div');cap.className='fcap fld';cap.innerHTML=`<small>Погода боя</small>${FIELDS[f.mod].i} ${FIELDS[f.mod].n}`;cap.style.animationDelay='1.2s';bf.appendChild(cap);setTimeout(()=>cap.remove(),3200)}
  if(bf&&(cc||f.fx.en)){const cap=document.createElement('div');cap.className='fcap '+(cc?'t-'+cc.t+(cc.fx?' fx-'+cc.fx:''):'en');
   cap.innerHTML=cc?(f.pi.length>1?`<small>${esc(fhOf(f,f.cur).name)}</small>`:'')+esc(cc.n):'Ход врага';bf.appendChild(cap);setTimeout(()=>cap.remove(),1700)}
  if(bf&&cc&&cc.fx&&!bf.classList.contains('b3d')){const sp=document.createElement('div');sp.className='spfx sp-'+cc.fx;bf.appendChild(sp);setTimeout(()=>sp.remove(),1600);

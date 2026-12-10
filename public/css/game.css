@@ -894,3 +894,8 @@ button.meter .ml{text-decoration:underline dotted}
 .stlist li.g{border-left-color:#3ad0c0;background:rgba(29,74,64,.35)}
 .stlist li b{color:#ffe6d8}.stlist li.g b{color:#d4fff3}
 .stp.s-burn{background:#5a2a0e;color:#ffd6a0}.stp.s-stun{background:#4d4316;color:#fff0b0}.stp.s-frz{background:#183a52;color:#d6f0ff}
+.fcap{animation-fill-mode:both}
+.fcap.fld{--cg:#9fc4ff;top:44%}
+.stlist li.fld{border-left-color:#9fc4ff;background:rgba(40,60,90,.35)}.stlist li.fld b{color:#dce8ff}
+.pop.storm{color:#cfe0ff}.pop.burn{color:#ffb04a}
+.b3d .unit.add{width:70px}.b3d .unit.add .usts{display:none}.b3d .unit.add .un{font-size:11px}

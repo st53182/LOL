@@ -296,12 +296,12 @@ const CARDS={
  // заклинания посвящённых (TITLES[..].sp): бьют сразу многих врагов или помогают всему отряду; fx — эффект на поле боя.
  // aoe — по всем врагам (зоны со здоровьем и подручные), chain — молния до N целей, rnd — N ударов по случайным врагам,
  // all — броня, лечение и ярость всему отряду, burn — горение, frz — подручные скованы льдом и пропускают удар.
- sp_blizzard:{n:'Снежная буря',c:2,t:'atk',fx:'frost',aoe:1,d:{dmg:3,weak:1,frz:1},title:'storm',img:'c_owlcloak'},
- sp_firewave:{n:'Огненная волна',c:2,t:'atk',fx:'fire',aoe:1,d:{dmg:3,burn:3},title:'storm',img:'c_sundisk'},
- sp_veil:{n:'Туманный покров',c:1,t:'def',fx:'mist',d:{block:5,heal:2,all:1},title:'priest',img:'rite_mist'},
- sp_wraiths:{n:'Призраки тумана',c:2,t:'atk',fx:'wraith',aoe:1,d:{dmg:3,weak:2},title:'priest',img:'c_mask'},
- sp_wolves:{n:'Духи-волки',c:2,t:'atk',fx:'spirit',d:{dmg:4,rnd:3,bleed:1},title:'hunter',img:'c_wolf'},
- sp_howl:{n:'Клич стаи',c:1,t:'def',fx:'roar',d:{block:4,fury:1,all:1},title:'hunter',img:'roar'},
+ sp_blizzard:{n:'Снежная буря',c:2,t:'atk',fx:'frost',aoe:1,d:{dmg:3,weak:1,frz:1},title:'storm'},
+ sp_firewave:{n:'Огненная волна',c:2,t:'atk',fx:'fire',aoe:1,d:{dmg:3,burn:3},title:'storm'},
+ sp_veil:{n:'Туманный покров',c:1,t:'def',fx:'mist',d:{block:5,heal:2,all:1},title:'priest'},
+ sp_wraiths:{n:'Призраки тумана',c:2,t:'atk',fx:'wraith',aoe:1,d:{dmg:3,weak:2},title:'priest'},
+ sp_wolves:{n:'Духи-волки',c:2,t:'atk',fx:'spirit',d:{dmg:4,rnd:3,bleed:1},title:'hunter'},
+ sp_howl:{n:'Клич стаи',c:1,t:'def',fx:'roar',d:{block:4,fury:1,all:1},title:'hunter'},
  c_lens:{n:'Сфокусировать свет',c:1,t:'skl',d:{vuln:3,en:1},it:'quartzlens'},
  c_chitin:{n:'Хитиновая стена',c:1,t:'def',d:{block:9,thorns:4},it:'scarabmail'},
  c_nacre:{n:'Перламутровый блеск',c:1,t:'def',d:{block:12,keep:1},it:'nacreshield'},
@@ -472,8 +472,8 @@ Object.assign(CARDS,{
  r_trap:{t:'skl',n:'Капкан',d:{stun:1,bleed:2},c:2,x:1,img:'reagent'},
  r_focus:{t:'skl',n:'Собраться',d:{draw:2,fury:1},c:1,img:'reckon'},
  r_last:{t:'atk',n:'Последний патрон',d:{dmg:12},c:2,x:1,img:'smash'},
- r_dynamite:{t:'atk',n:'Динамит',fx:'blast',aoe:1,d:{dmg:5,vuln:1},c:2,x:1,img:'c_flare'},
- r_kerosene:{t:'atk',n:'Бутылка керосина',fx:'fire',aoe:1,d:{dmg:2,burn:2},c:1,img:'reagent'},
+ r_dynamite:{t:'atk',n:'Динамит',fx:'blast',aoe:1,d:{dmg:5,vuln:1},c:2,x:1},
+ r_kerosene:{t:'atk',n:'Бутылка керосина',fx:'fire',aoe:1,d:{dmg:2,burn:2},c:1},
  r_sweep:{t:'atk',n:'Круговой взмах',fx:'sweep',aoe:1,d:{dmg:3},c:1,img:'hack'},
  r_spark:{t:'atk',n:'Разряд батареи',fx:'storm',d:{dmg:4,chain:2},c:1,img:'c_radio'}});
 const RWD=Object.keys(CARDS).filter(k=>/^r_/.test(k));

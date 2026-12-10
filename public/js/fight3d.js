@@ -12,7 +12,7 @@ function f3dLoad(){if(window.F3D)return Promise.resolve();if(!F3.load)F3.load=ne
  s.onload=()=>window.F3D?ok():no(new Error('нет F3D'));s.onerror=()=>no(new Error('не загрузилось'));document.head.appendChild(s)})
  .then(()=>{F3D.onfail=()=>f3dFail('контекст WebGL потерян')}).catch(f3dFail);return F3.load}
 // что видит сцена: кто в бою, чей ход, враг, его зоны
-function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(',')+'|'+(f.adds||[]).length,seq:f.fx?f.fx.seq:0,land:G.cur||'valley',cur:'p'+f.cur,over:f.over||'',
+function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(',')+'|'+(f.adds||[]).length,seq:f.fx?f.fx.seq:0,land:G.cur||'valley',field:f.mod||'',cur:'p'+f.cur,over:f.over||'',
  mode:F3.mode,
  heroes:f.pi.map((_,p)=>{const h=fhOf(f,p),m=f.ps[p];return{id:'p'+p,img:portraitSrc(h),fb:AP+'arch-'+h.arch+'.webp',col:col(h.color),dn:!!(m.dn||h.hp<=0),arch:h.arch,look:h.look||null}}),
  foe:{k:f.k,name:(FOES[f.k]&&FOES[f.k].name)||(DNG[f.k]&&DNG[f.k].t)||'',img:foeArt(f),fb:AP+'dng-0.webp',boss:!!F.boss,qb:!!F.qb,el:!!f.el,ph2:f.ph===2},

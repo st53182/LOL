@@ -209,6 +209,17 @@ function disposeTree(o) {
   });
 }
 
+/* ---------- погода боя: туман гуще, ночь темнее, в грозу вспыхивают молнии ---------- */
+function weather(w) {
+  if (S.field === w && S.wland === S.land) return; S.field = w; S.wland = S.land;
+  const L = S.L || LAND.valley; S.hemiBase = w === 'night' ? .6 : w === 'heat' ? 1.45 : 1.25; S.hemi.intensity = S.hemiBase;
+  S.moon.intensity = w === 'night' ? 1.1 : 2.1; S.scene.fog = new Fog(w === 'heat' ? '#6a4a2a' : L.fog, w === 'fog' ? 3 : 10, w === 'fog' ? 16 : 36);
+  if (w === 'heat') S.hemi.color.set('#ffd2a0'); else S.hemi.color.set(L.hs);
+}
+function skyBolt() {
+  const x = (Math.random() - .5) * 14, z = -8 - Math.random() * 6, a = new Vector3(x, 9, z), b = new Vector3(x + (Math.random() - .5) * 2, 0, z + 1);
+  bolt(a, b, '#dfe8ff', 260); S.hemi.intensity = 3; tw(350, k => { S.hemi.intensity = lerp(3, S.hemiBase || 1.25, k); });
+}
 /* ---------- окружение земли ---------- */
 const flat = (c, o) => new MeshStandardMaterial({ color: c, roughness: .92, metalness: .02, flatShading: true, ...(o || {}) });
 function buildEnv(land) {
@@ -400,6 +411,7 @@ function evOne(e, m) {
   const F = figOf(e.who, m), C = crysOf(e.who), red = '#ff5a3c';
   switch (e.t) {
     case 'dmg': {
+      if (e.k === 'storm') { const p = posOf(e.who, m); if (p) { bolt(p.clone().add(V.set(.4, 5, .3)), p, '#dfe8ff', 360); blink('#b8ccff', 12, 350, p); S.hemi.intensity = 3; tw(350, k => { S.hemi.intensity = lerp(3, S.hemiBase || 1.25, k); }); } }
       if (C) { crystalHit(C, '#ffd0a0'); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; if (!S.figs.foe.act) act(S.figs.foe, 'hit', 340); } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
       if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
       if (e.b > 0) S.spark.emit(chest(F), '#7ff0d4', 10, { sp: 1.6, life: .4, size: .07 });
@@ -547,7 +559,7 @@ const SPELL = {
   storm(A, m) {
     sigil(A, '#a8c4ff'); const L = uniq(hitsOf(m, ENEMY)); if (!L.length) return;
     let prev = L[0].p.clone().add(V.set(.6, 3.4, .4));
-    setTimeout(() => { S.hemi.intensity = 3.2; tw(300, k => { S.hemi.intensity = lerp(3.2, 1.25, k); }); }, Math.max(0, L[0].at - 60));
+    setTimeout(() => { S.hemi.intensity = 3.2; tw(300, k => { S.hemi.intensity = lerp(3.2, S.hemiBase || 1.25, k); }); }, Math.max(0, L[0].at - 60));
     L.forEach((x, i) => { const from = i ? L[i - 1].p : prev; setTimeout(() => { bolt(from, x.p, '#d8e6ff', 380); bolt(from, x.p, '#8fb0ff', 300); blink('#b8ccff', 12, 350, x.p); S.spark.emit(x.p, '#e8f0ff', 22, { sp: 2.6, life: .5, size: .07 }); shakeCam(.07); }, Math.max(0, x.at - 60)); });
   },
   // взрыв (динамит, метеорит): снаряд по дуге и вспышка с дымом
@@ -649,6 +661,7 @@ function update(t, dt) {
   if (curF) { S.lamp.position.x = lerp(S.lamp.position.x, curF.home.x - .3, dt * 3); S.lamp.position.z = lerp(S.lamp.position.z, curF.home.z + .6, dt * 3); }
   S.lamp.intensity = (S.won ? 11 : 9) * (S.reduce ? 1 : .88 + .08 * Math.sin(s * 13) + .05 * Math.sin(s * 31 + 1));
   S.flamp.color.set(S.ph2 ? '#ff2a10' : S.model && S.model.foe.boss ? '#ffb040' : '#ff5a3c'); S.flamp.intensity = foe && !foe.gone ? (S.ph2 ? 10 : 6) * (1 + .15 * Math.sin(s * 2)) : 0;
+  if (S.field === 'storm' && !S.reduce && Math.random() < dt / 5) skyBolt();
   if (S.wisps) for (const w of S.wisps) { w.position.x += w.userData.v * dt; if (w.position.x > 9) w.position.x = -9; if (w.position.x < -9) w.position.x = 9; }
   if (S.motes && !S.reduce) S.motes.rotation.y = s * .02;
   S.spark.update(dt); S.dust.update(dt);
@@ -706,6 +719,7 @@ const F3D = {
     if (S.cv.parentNode !== bf) bf.insertBefore(S.cv, bf.firstChild);
     size();
     if (S.land !== m.land) buildEnv(m.land);
+    weather(m.field || '');
     const mode = m.mode === 'model' ? 'model' : 'fig', fresh = m.fkey !== S.fkey || m.seq < S.seq || mode !== S.mode;
     if (fresh) { S.mode = mode; S.fill.intensity = mode === 'model' ? 1.1 : 0; S.fkey = m.fkey; S.played = null; S.ph2 = m.foe.ph2 ? 1 : 0; buildFight(m); if (S.ph2) S.figs.foe.sc = 1.12; }
     else if (S.mode === 'model' && !!m.foe.ph2 !== S.fph2) swapFoe(m);
