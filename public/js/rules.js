@@ -302,7 +302,7 @@ function choose(k){
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));x+=' '+T.back;log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else x+=' Возвращайтесь: '+T.g.t+' (буква '+QL[c.q]+').'}
   else x+=' Следующая цель: '+T.st[q.step].t+'.'}
  else if(ok&&o.final)G.over='win';
- else if(ok&&o.rite){const T=TITLES[o.rite];for(const[k,n]of Object.entries(T.need))for(let q=0;q<n;q++){const j=h.inv.indexOf(k);if(j>=0)h.inv.splice(j,1)}h.title=o.rite;if(o.rite==='storm')h.sta=staMax(h);chips.push({t:'Посвящение: '+T.n,c:'s'},{t:'Новая карта: '+CARDS[T.card].n,c:'s'});log(h.name+' проходит обряд и становится: '+T.n+'.')}
+ else if(ok&&o.rite){const T=TITLES[o.rite];for(const[k,n]of Object.entries(T.need))for(let q=0;q<n;q++){const j=h.inv.indexOf(k);if(j>=0)h.inv.splice(j,1)}h.title=o.rite;if(o.rite==='storm')h.sta=staMax(h);chips.push({t:'Посвящение: '+T.n,c:'s'},{t:'Новые карты: '+[T.card,...(T.sp||[])].map(id=>CARDS[id].n).join(', '),c:'s'});log(h.name+' проходит обряд и становится: '+T.n+'.')}
  else if(ok&&o.secret){secretWin(h,o.secret,chips);pgAdd(h,chips)}
  else if(ok&&o.repair){if(o.lock)return;vehRepair(h,o.repair)}
  else if(ok&&o.gkey){G.gr.done=1;c.done=true;pgAdd(h,chips);log(h.name+' разгадывает загадку Спящего и получает Ключ!')}

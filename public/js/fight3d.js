@@ -12,12 +12,13 @@ function f3dLoad(){if(window.F3D)return Promise.resolve();if(!F3.load)F3.load=ne
  s.onload=()=>window.F3D?ok():no(new Error('нет F3D'));s.onerror=()=>no(new Error('не загрузилось'));document.head.appendChild(s)})
  .then(()=>{F3D.onfail=()=>f3dFail('контекст WebGL потерян')}).catch(f3dFail);return F3.load}
 // что видит сцена: кто в бою, чей ход, враг, его зоны
-function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(','),seq:f.fx?f.fx.seq:0,land:G.cur||'valley',cur:'p'+f.cur,over:f.over||'',
+function f3dModel(f){const F=foeOf(f);return{fkey:f.cell+'|'+f.k+'|'+f.pi.join(',')+'|'+(f.adds||[]).length,seq:f.fx?f.fx.seq:0,land:G.cur||'valley',cur:'p'+f.cur,over:f.over||'',
  mode:F3.mode,
  heroes:f.pi.map((_,p)=>{const h=fhOf(f,p),m=f.ps[p];return{id:'p'+p,img:portraitSrc(h),fb:AP+'arch-'+h.arch+'.webp',col:col(h.color),dn:!!(m.dn||h.hp<=0),arch:h.arch,look:h.look||null}}),
  foe:{k:f.k,name:(FOES[f.k]&&FOES[f.k].name)||(DNG[f.k]&&DNG[f.k].t)||'',img:foeArt(f),fb:AP+'dng-0.webp',boss:!!F.boss,qb:!!F.qb,el:!!f.el,ph2:f.ph===2},
- zones:F.z.map((Z,j)=>({t:Z.t,done:!!(f.foe.z[j]&&f.foe.z[j].done)})),reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}}
-function f3dFx(f){const c=f.fx.card&&CARDS[f.fx.card];return{key:f.cell+':'+f.fx.seq,ev:f.fx.ev||[],card:!!c,ctype:c?c.t:'',tgt:f.fx.tgt==='me'?'p'+f.cur:(f.fx.tgt||''),
+ zones:F.z.map((Z,j)=>({t:Z.t,done:!!(f.foe.z[j]&&f.foe.z[j].done)})),
+ adds:(f.adds||[]).map((a,i)=>({id:'a'+i,img:AP+ADDS[a.t].art+'.webp',fb:AP+'dng-0.webp',done:!!a.done})),reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}}
+function f3dFx(f){const c=f.fx.card&&CARDS[f.fx.card];return{key:f.cell+':'+f.fx.seq,ev:f.fx.ev||[],card:!!c,ctype:c?c.t:'',spell:c&&c.fx||'',tgt:f.fx.tgt==='me'?'p'+f.cur:(f.fx.tgt||''),
  cur:'p'+f.cur,intro:!!f.fx.intro,lead:c?(UI.fly||myFight()?300:150):0,peace:!!(f.res&&f.res.peace)}}
 function f3dSync(){const f=G&&G.fight,bf=document.querySelector('#sheet .fight .bf');
  if(!f||!bf||!f3dUse()){if(window.F3D)F3D.detach();return}

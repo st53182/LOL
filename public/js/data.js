@@ -77,9 +77,9 @@ const ING_MAP={valley:['g_moss','g_resin','g_bone','g_iron','g_spore','g_glass']
 const RECIPES=[{out:'meteor',need:{g_iron:2,g_bone:1}},{out:'sporelamp',need:{g_spore:2,g_glass:1}},{out:'resinmail',need:{g_resin:2,g_moss:2}},{out:'starcharm',need:{g_glass:2,g_spore:1,g_iron:1}},{out:'potion',need:{g_moss:1,g_resin:1}},{out:'quartzlens',need:{g_quartz:2,g_glass:1}},{out:'scarabmail',need:{g_scarab:2,g_resin:1}},{out:'nacreshield',need:{g_nacre:2,g_iron:1}},{out:'kelpboots',need:{g_kelp:2,g_salt:1,g_quartz:1}}];
 // Тотемы и посвящения: обряд у тотема даёт герою путь навсегда — карту, умение на карте и постоянный дар.
 const TITLES={
- priest:{n:'Жрец Тумана',tot:'Тотем Тумана',x:'Столб из серого камня, обмотанный истлевшими лентами. Вокруг туман стоит неподвижно, как вода.',need:{g_spore:1,g_moss:1},s:'mind',sk:'lore',dc:7,card:'rite_mist',act:'Обряд исцеления',actd:'вы и товарищи рядом получаете +3 здоровья',pas:'Отдых лечит и товарищей рядом. В бою со Стражем зона «Сердце» закрыта.'},
- hunter:{n:'Охотник духов',tot:'Тотем Зверя',x:'Огромный череп неизвестного зверя на шесте. Под ним — кострище и кости, сложенные кругом.',need:{g_bone:2},s:'str',sk:'surv',dc:7,card:'spirit_hunt',act:'Выследить добычу',actd:'найти 2 ингредиента в округе',pas:'После боя можно взять на одну находку больше.'},
- storm:{n:'Заклинатель бури',tot:'Тотем Бури',x:'Железная мачта, оплавленная молниями. Воздух вокруг пахнет грозой, волосы встают дыбом.',need:{g_iron:1,g_glass:1},s:'cha',sk:'nav',dc:7,card:'storm_call',act:'Разогнать туман',actd:'туман рассеивается на 2 клетки вокруг',pas:'+1 к выносливости.'}};
+ priest:{n:'Жрец Тумана',tot:'Тотем Тумана',x:'Столб из серого камня, обмотанный истлевшими лентами. Вокруг туман стоит неподвижно, как вода.',need:{g_spore:1,g_moss:1},s:'mind',sk:'lore',dc:7,card:'rite_mist',sp:['sp_veil','sp_wraiths'],act:'Обряд исцеления',actd:'вы и товарищи рядом получаете +3 здоровья',pas:'Отдых лечит и товарищей рядом. В бою со Стражем зона «Сердце» закрыта.'},
+ hunter:{n:'Охотник духов',tot:'Тотем Зверя',x:'Огромный череп неизвестного зверя на шесте. Под ним — кострище и кости, сложенные кругом.',need:{g_bone:2},s:'str',sk:'surv',dc:7,card:'spirit_hunt',sp:['sp_wolves','sp_howl'],act:'Выследить добычу',actd:'найти 2 ингредиента в округе',pas:'После боя можно взять на одну находку больше.'},
+ storm:{n:'Заклинатель бури',tot:'Тотем Бури',x:'Железная мачта, оплавленная молниями. Воздух вокруг пахнет грозой, волосы встают дыбом.',need:{g_iron:1,g_glass:1},s:'cha',sk:'nav',dc:7,card:'storm_call',sp:['sp_blizzard','sp_firewave'],act:'Разогнать туман',actd:'туман рассеивается на 2 клетки вокруг',pas:'+1 к выносливости.'}};
 const TER=[{n:'Лес',c:'#2e6a4c'},{n:'Луга',c:'#6c8c3a'},{n:'Горы',c:'#6b6876'},{n:'Пустошь',c:'#9c7a50'},{n:'Болота',c:'#4c613e'},{n:'Озёра',c:'#2b6890'},{n:'Руины',c:'#76607a'},{n:'Барханы',c:'#c9a15a'},{n:'Море',c:'#1f5f80'}];
 // Постоянная карта каждой земли: местность по клеткам (6 столбцов × 8 рядов, сверху вниз) совпадает с её цельной картинкой map-<земля>.webp.
 // Каждую экспедицию меняются только события на клетках; лагерь и Врата всегда на своих местах.
@@ -286,13 +286,22 @@ const CARDS={
  c_sun:{n:'Луч солнца',c:1,t:'skl',d:{heal:3,vuln:2},it:'sunstone'},
  c_song:{n:'Песня раковины',c:1,t:'skl',d:{weak:2,regen:2},it:'shell'},
  c_mask:{n:'Лик из кости',c:1,t:'skl',d:{stun:1,weak:1},it:'bonemask'},
- c_meteor:{n:'Удар метеорита',c:1,t:'atk',d:{dmg:9,bleed:2},it:'meteor'},
+ c_meteor:{n:'Удар метеорита',c:1,t:'atk',fx:'blast',d:{dmg:9,bleed:2},it:'meteor'},
  c_spore:{n:'Облако спор',c:1,t:'skl',d:{vuln:2,weak:1,poison:3},it:'sporelamp'},
  c_resin:{n:'Смоляной щит',c:1,t:'def',d:{block:10,thorns:3,keep:1},it:'resinmail'},
  c_star:{n:'Звёздный свет',c:1,t:'skl',d:{heal:4,regen:2,draw:1},it:'starcharm'},
  rite_mist:{n:'Обряд тумана',c:1,t:'skl',d:{heal:3,regen:2,weak:1},title:'priest'},
  spirit_hunt:{n:'Охота духов',c:1,t:'atk',d:{dmg:7,bleed:2,fury:1},title:'hunter'},
- storm_call:{n:'Зов бури',c:2,t:'atk',d:{dmg:4,hits:2,stun:1},title:'storm'},
+ storm_call:{n:'Зов бури',c:2,t:'atk',fx:'storm',d:{dmg:4,chain:3,stun:1},title:'storm'},
+ // заклинания посвящённых (TITLES[..].sp): бьют сразу многих врагов или помогают всему отряду; fx — эффект на поле боя.
+ // aoe — по всем врагам (зоны со здоровьем и подручные), chain — молния до N целей, rnd — N ударов по случайным врагам,
+ // all — броня, лечение и ярость всему отряду, burn — горение, frz — подручные скованы льдом и пропускают удар.
+ sp_blizzard:{n:'Снежная буря',c:2,t:'atk',fx:'frost',aoe:1,d:{dmg:3,weak:1,frz:1},title:'storm',img:'c_owlcloak'},
+ sp_firewave:{n:'Огненная волна',c:2,t:'atk',fx:'fire',aoe:1,d:{dmg:3,burn:3},title:'storm',img:'c_sundisk'},
+ sp_veil:{n:'Туманный покров',c:1,t:'def',fx:'mist',d:{block:5,heal:2,all:1},title:'priest',img:'rite_mist'},
+ sp_wraiths:{n:'Призраки тумана',c:2,t:'atk',fx:'wraith',aoe:1,d:{dmg:3,weak:2},title:'priest',img:'c_mask'},
+ sp_wolves:{n:'Духи-волки',c:2,t:'atk',fx:'spirit',d:{dmg:4,rnd:3,bleed:1},title:'hunter',img:'c_wolf'},
+ sp_howl:{n:'Клич стаи',c:1,t:'def',fx:'roar',d:{block:4,fury:1,all:1},title:'hunter',img:'roar'},
  c_lens:{n:'Сфокусировать свет',c:1,t:'skl',d:{vuln:3,en:1},it:'quartzlens'},
  c_chitin:{n:'Хитиновая стена',c:1,t:'def',d:{block:9,thorns:4},it:'scarabmail'},
  c_nacre:{n:'Перламутровый блеск',c:1,t:'def',d:{block:12,keep:1},it:'nacreshield'},
@@ -336,6 +345,22 @@ const FOES=[
  {name:'Мертвец в лётном шлеме',art:'dlg-6',z:[{n:'Костяные руки',t:'atk',hp:12,act:{atk:5}},{n:'Истлевшая куртка',t:'def',hp:10,act:{atk:3}},{n:'Холод могилы',t:'skl',n2:2,act:{vuln:1},ult:{n:'Могильный холод сковывает',atk:6,vuln:2,sn:-1}}],p2:{name:'Пилот без шлема',x:'Шлем падает и катится по камням. Под ним пусто, но мертвец всё ещё стоит и всё ещё хочет домой.',z:[{n:'Пустая куртка',t:'atk',hp:10,act:{atk:4,hits:2}},{n:'Последний вылет',t:'skl',n2:2,act:{},ult:{n:'Последний вылет',atk:10,sn:-1}}]}},
  {name:'Голос из приёмника',art:'dlg-9',z:[{n:'Помехи',t:'atk',hp:10,act:{atk:3,hits:2}},{n:'Медный корпус',t:'def',hp:10,act:{atk:2}},{n:'Шёпот 1931',t:'skl',n2:3,act:{weak:1},ult:{n:'Голоса мёртвой экспедиции',sn:-2,weak:2}}]}];
 const BOSS=8;
+// Подручные: мелкие враги рядом с главным (f.adds). Каждый в ход врага бьёт одного героя; их бьют картами атаки,
+// а заклинания по площади задевают всех разом. Когда главный враг повержен, уцелевшие подручные разбегаются.
+const ADDS={
+ wolf:{n:'Туманный волк',art:'dng-0',hp:6,atk:2},
+ moss:{n:'Мшистый валун',art:'dng-1',hp:9,atk:2},
+ wasp:{n:'Стеклянная оса',art:'dng-2',hp:4,atk:1,hits:2},
+ drown:{n:'Утопленник',art:'dng-3',hp:7,atk:2,weak:1},
+ thug:{n:'Подручный',art:'dng-4',hp:7,atk:2},
+ larva:{n:'Молодой ползун',art:'dng-5',hp:6,atk:2},
+ shard:{n:'Ожившая глыба',art:'dng-6',hp:8,atk:3},
+ cloak:{n:'Безликий в плаще',art:'dng-7',hp:6,atk:2,vuln:1},
+ shade:{n:'Тень Колосса',art:'tile-gate',hp:8,atk:3},
+ dead:{n:'Мёртвый старатель',art:'dlg-6',hp:7,atk:2}};
+// какие подручные у какого врага и сколько: у одиночки на одного меньше (но хотя бы один), у трёх и больше героев — на одного больше, всего не больше трёх
+const FOE_ADDS={0:['wolf',2],1:['moss',1],2:['wasp',2],3:['drown',1],4:['thug',2],5:['larva',2],6:['shard',1],7:['cloak',2],8:['shade',2],
+ 9:['thug',1],10:['thug',1],11:['thug',1],13:['dead',1],15:['thug',2],17:['thug',2],18:['thug',2],19:['cloak',1],20:['thug',1],21:['cloak',2],22:['drown',1]};
 // дикие враги долины (для случайных опасностей): волки, хозяин моста, осы, утопленник, мародёры, страж руин, безликие
 const VDNG=[0,1,2,3,4,6,7];
 // Добыча с побеждённых врагов: свои трофеи у каждого и общий набор. После боя выпадают три, взять можно одну (Выживание 2+ — две).
@@ -446,8 +471,12 @@ Object.assign(CARDS,{
  r_breath:{t:'skl',n:'Второе дыхание',d:{heal:4,en:1},c:2,img:'inspire'},
  r_trap:{t:'skl',n:'Капкан',d:{stun:1,bleed:2},c:2,x:1,img:'reagent'},
  r_focus:{t:'skl',n:'Собраться',d:{draw:2,fury:1},c:1,img:'reckon'},
- r_last:{t:'atk',n:'Последний патрон',d:{dmg:12},c:2,x:1,img:'smash'}});
+ r_last:{t:'atk',n:'Последний патрон',d:{dmg:12},c:2,x:1,img:'smash'},
+ r_dynamite:{t:'atk',n:'Динамит',fx:'blast',aoe:1,d:{dmg:5,vuln:1},c:2,x:1,img:'c_flare'},
+ r_kerosene:{t:'atk',n:'Бутылка керосина',fx:'fire',aoe:1,d:{dmg:2,burn:2},c:1,img:'reagent'},
+ r_sweep:{t:'atk',n:'Круговой взмах',fx:'sweep',aoe:1,d:{dmg:3},c:1,img:'hack'},
+ r_spark:{t:'atk',n:'Разряд батареи',fx:'storm',d:{dmg:4,chain:2},c:1,img:'c_radio'}});
 const RWD=Object.keys(CARDS).filter(k=>/^r_/.test(k));
 // улучшенная версия любой карты, кроме карт вещей и подмоги: числа ×1,4
-{const K=['dmg','block','heal','poison','bleed','regen','thorns'];
+{const K=['dmg','block','heal','poison','bleed','regen','thorns','burn'];
  for(const [id,c] of Object.entries(CARDS)){if(c.it||c.ally||c.up)continue;const d={...c.d};K.forEach(k=>{if(d[k])d[k]=Math.ceil(d[k]*1.4)});if(d.if)d.if={...d.if};CARDS[id+'_up']={...c,n:c.n+' +',d,up:1,base:id,img:c.img||id}}}

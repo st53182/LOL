@@ -121,7 +121,7 @@ const hasNeed=(h,need)=>Object.entries(need).every(([k,n])=>h.inv.filter(x=>x===
 function totemEnc(i){const c=G.cells[i],T=TITLES[c.tk],h=act();
  let lock='';if(h.title)lock=h.title===c.tk?'вы уже '+T.n:'у вас уже посвящение: '+TITLES[h.title].n;else if(!hasNeed(h,T.need))lock='нужно принести: '+needText(T.need);
  return{tag:'Тотем · посвящение',col:TY.totem[2],title:T.tot,
-  text:T.x+' Тот, кто пройдёт обряд, станет: «'+T.n+'». Это навсегда: новая карта «'+CARDS[T.card].n+'», умение «'+T.act+'» ('+T.actd+') и дар: '+T.pas+' Подношение: '+needText(T.need)+'. Посвящение у героя может быть только одно.',
+  text:T.x+' Тот, кто пройдёт обряд, станет: «'+T.n+'». Это навсегда: карты «'+[T.card,...(T.sp||[])].map(id=>CARDS[id].n).join('», «')+'», умение «'+T.act+'» ('+T.actd+') и дар: '+T.pas+' Подношение: '+needText(T.need)+'. Посвящение у героя может быть только одно.',
   opts:[{l:'Пройти обряд',s:T.s,sk:T.sk,dc:T.dc,rite:c.tk,wd:0,fd:0,lock,win:{x:'Тотем принимает подношение. Мир на миг становится чётким, как в первый день творения, — и вы уже не тот, кем были.',r:{xp:3}},fail:{x:'Обряд сорвался: в глазах темнеет, подношение уцелело. Можно попробовать снова.',r:{hp:-2}}},{l:'Уйти',leave:1}]}}
 function titleAct(){const h=act(),T=h.title&&TITLES[h.title];if(!T)return;let msg='';
  if(h.title==='priest'){G.heroes.forEach(x=>{if(here(x)&&dist(x.pos,h.pos)<=1)x.hp=Math.min(hpMax(x),x.hp+3)});msg='проводит обряд исцеления: +3 здоровья всем рядом'}
@@ -144,7 +144,7 @@ function craftHTML(){const h=act(),mine=myTurn(),here=canCraftHere(h);
   return`<div class="item ${it.r?'r':''}">${aimg('item-'+r.out,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · '+bstr(it):'расходник: +'+it.use+' здоровья'}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»: '+cardFx(CARDS[it.card],h,null):''}</div><div class="chips">${need}</div></div>
   <button class="btn ${have&&here&&!dup?'pri':''}" data-a="craft" data-k="${k}" ${mine&&have&&here&&!dup?'':'disabled'}>${dup?'Уже есть':'Создать'}</button></div>`}).join('')}</div>
  <button class="btn" data-a="bag" style="width:100%">К вещам</button>`}
-function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3 class="h3">Посвящение</h3><div class="item r"><div><b>${esc(T.n)}</b><div class="small mut">Карта «${esc(CARDS[T.card].n)}». Умение на карте: ${esc(T.act)} — ${esc(T.actd)}. ${esc(T.pas)}</div></div></div>`}
+function titleHTML(h){const T=h.title&&TITLES[h.title];if(!T)return'';return`<h3 class="h3">Посвящение</h3><div class="item r"><div><b>${esc(T.n)}</b><div class="small mut">Карты: «${[T.card,...(T.sp||[])].map(id=>esc(CARDS[id].n)).join('», «')}» — всегда в колоде. Умение на карте: ${esc(T.act)} — ${esc(T.actd)}. ${esc(T.pas)}</div></div></div>`}
 
 /* ---------- номера мест, тихие и спящие клетки, скрытые бои ---------- */
 const num=i=>G.cells[i]&&G.cells[i].n||i+1;
