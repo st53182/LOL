@@ -149,8 +149,8 @@ if(TV.on){
 // Когда к комнате подключён телевизор, заставка «Что за туман» идёт на нём: сама, с голосом рассказчика, и сама закрывается.
 // Телефоны в это время её не показывают.
 {const base=introOpen;introOpen=function(tap){
- if(!UI.tv){if(tvSound()){toast('Заставка идёт на телевизоре');return}return base(tap)}
- if(IN.el)return;base(1);tvIntroGo()}}
+ if(!UI.tv){if(tvSound()){if(!tap)wsSend({t:'tvintro'});toast('Заставка идёт на телевизоре');return}return base(tap)}
+ if(IN.el)return;TV.introAt=Date.now();base(1);tvIntroGo()}}
 async function tvIntroGo(){const tok=++IN.tok;clearTimeout(IN.timer);if(!IN.el)return;introShow(0);
  const end=()=>{if(tok!==IN.tok)return;introShow(INTRO.length);IN.timer=setTimeout(()=>{if(tok===IN.tok)introClose()},4500)};
  const c=TV.audio&&window.tvCtx&&tvCtx(),C=await introCue();if(tok!==IN.tok)return;
@@ -163,7 +163,39 @@ async function tvIntroGo(){const tok=++IN.tok;clearTimeout(IN.timer);if(!IN.el)r
 if(TV.on){
  {const base=introClose;introClose=function(){if(IN.tvsrc)try{IN.tvsrc.stop()}catch(e){}IN.tvsrc=null;return base()}}
  // новая экспедиция в комнате — на экране заставка
- {const base=onMsg;onMsg=function(m){const had=!!(G&&!G.fin);const r=base(m);if(m&&m.t==='room'&&!had&&G&&!G.fin&&G.day===1&&G.turn===0&&(G.log||[]).length<8)try{introOpen()}catch(e){}return r}}
+ // хозяин нажал «Начать» — заставка сразу, пока сочиняется история; запасной признак — новая карта на первом ходу
+ {const base=onMsg;onMsg=function(m){if(m&&m.t==='tvintro'){try{introOpen()}catch(e){}return}const r=base(m);
+  if(m&&m.t==='room'&&G&&!G.fin){const fresh=G.seed!==TV.seed&&G.day===1&&G.turn===0;TV.seed=G.seed;if(fresh&&LS.get('tk.tvintro',null)!==G.seed){LS.set('tk.tvintro',G.seed);if(!(TV.introAt&&Date.now()-TV.introAt<240000))try{introOpen()}catch(e){}}}return r}}
  // звук включили, пока шла заставка без голоса — запускаем её с голосом заново
  {const base=window.tvUnlock;window.tvUnlock=function(){const first=!TV.audio;base();if(first&&IN.el&&IN.i<INTRO.length)tvIntroGo()}}
+}
+
+/* ---------- озвучка на телевизоре: дочитывать до конца ---------- */
+// Игрок на телефоне читает быстрее и выбирает вариант — на телевизоре чтение не обрывается: новый текст ждёт,
+// пока дочитается текущий (из продолжения той же сцены читается только новое). Кусок записи, который браузер
+// телевизора не смог разобрать, играет через запасной плеер, а не пропускается.
+if(TV.on){
+ TV.cur='';TV.next=null;
+ autoSpeak=function(){if(!VO.auto||!G||UI.scr!=='game'||UI.intro)return;const S=curSheet();if(!S||!AUTO_K.includes(S.kind))return;
+  const t=sheetText();if(!t||t.length<12)return;const key=S.kind+':'+t.length+':'+t.slice(0,80);if(key===VA.last)return;VA.last=key;
+  if(ttsBusy()){TV.next=t;return}tvSay(t)};
+ function tvSay(t){const prev=TV.cur;TV.cur=t;const only=prev&&t.startsWith(prev.slice(0,Math.min(prev.length,200)))&&t.length>prev.length?t.slice(prev.length):t;if(NET.tts)neural(only);else if(TTS_OK)browserSpeak(only)}
+ const VOX2={src:null};
+ neural=function(t){const tok=++VO.tok,parts=ttsChunks(t);VO.on=true;VO.load=true;render();if(typeof musSync==='function')musSync();
+  const ids=parts.map(()=>null),get=k=>ids[k]||(ids[k]=ttsId(parts[k]).catch(e=>{ids[k]=null;throw e}));
+  const done=()=>{if(tok!==VO.tok)return;VO.on=false;VO.load=false;render();if(typeof musSync==='function')musSync();
+   if(TV.next){const n=TV.next;TV.next=null;setTimeout(()=>tvSay(n),400)}};
+  const viaEl=(url,k)=>{const a=TV.voa;if(!a){play(k+1);return}a.onended=()=>play(k+1);a.onerror=()=>play(k+1);a.src=url;a.play().catch(()=>play(k+1))};
+  const play=async k=>{if(tok!==VO.tok)return;if(k>=parts.length){done();return}
+   let id=null;for(let n=0;n<2&&!id;n++)try{id=await get(k)}catch(e){if(tok!==VO.tok)return;console.warn('голос, кусок',k,e.message);await new Promise(r=>setTimeout(r,800))}
+   if(tok!==VO.tok)return;if(!id){if(k===0&&parts.length===1&&TTS_OK){VO.on=false;VO.load=false;browserSpeak(parts[0]);return}play(k+1);return}
+   if(k+1<parts.length)get(k+1).then(id2=>tvBuf('/api/tts/'+id2+'.mp3')).catch(()=>{});
+   const url='/api/tts/'+id+'.mp3';
+   try{await tvPlay2(url,()=>play(k+1));VO.load=false;render()}catch(e){console.warn('голос через Web Audio не вышел, запасной плеер',e&&e.message);viaEl(url,k)}};
+  play(0)};
+ function tvPlay2(url,onend){return tvBuf(url).then(b=>{const c=tvCtx();if(VOX2.src)try{VOX2.src.onended=null;VOX2.src.stop()}catch(e){}
+  const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);VOX2.src=s;s.onended=()=>{if(VOX2.src===s){VOX2.src=null;onend()}};s.start()})}
+ {const base=ttsStop;ttsStop=function(){if(VOX2.src)try{VOX2.src.onended=null;VOX2.src.stop()}catch(e){}VOX2.src=null;if(TV.voa){TV.voa.onended=null;TV.voa.pause()}TV.next=null;return base()}}
+ // запасной плеер голоса разрешаем тем же нажатием ОК
+ {const base=window.tvUnlock;window.tvUnlock=function(){if(!TV.voa){TV.voa=new Audio();TV.voa.src=SILENT;TV.voa.play().catch(()=>{})}return base()}}
 }

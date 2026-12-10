@@ -291,6 +291,8 @@ wss.on('connection', ws => {
     const me = room.players.find(p => p.pid === ws.pid);
     if (!me) return err('Вас нет в списке игроков.');
 
+    if (m.t === 'tvintro') { toWatchers(room, { t: 'tvintro' }); return; } // хозяин начал экспедицию: заставка — на телевизоре
+
     if (m.t === 'pairgo') {
       const c = clean(m.pair), tv = pairs.get(c);
       if (!tv || tv.readyState !== 1) return err('Телевизор с кодом ' + (c || '') + ' не найден. Проверьте цифры на экране телевизора.');
