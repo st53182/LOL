@@ -3,6 +3,8 @@
 // карту и чей ход, сцены, бой в 3D с эффектами. Играют телефоны: у экрана нет героя, он ничего не меняет,
 // не входит в список игроков и на нём не нажимаются кнопки игры. Сервер шлёт экрану те же обновления, что и игрокам.
 const TV={on:/^\/tv\/?$/.test(location.pathname)||/[?&]tv\b/.test(location.search),lock:null};
+// короткий адрес экрана для набора пультом (is.gd ведёт на /tv основного сайта)
+const tvAddr=()=>location.host==='lol-7wmi.onrender.com'?'is.gd/tumantv':location.host+'/tv';
 function tvCode(s){return String(s||'').replace(/\D/g,'').slice(0,4)}
 function tvGo(code){code=tvCode(code);if(code.length!==4){UI.tvErr='Код комнаты — четыре цифры.';render();return}
  NET.code=code;NET.room=null;G=null;UI.tvErr=null;UI.scr='tv';LS.set('tk.tvcode',code);
@@ -23,7 +25,7 @@ function tvLobbyHTML(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,
   <p class="tvw"><span class="spin" aria-hidden="true"></span> ${R.G&&R.G.fin?'Экспедиция закончилась. Когда хозяин начнёт новую, она появится здесь.':'Ждём, пока хозяин комнаты начнёт экспедицию на телефоне.'}</p>
   <p class="small mut"><button class="btn ghost" data-tv="other">Другая комната</button></p>`
   :NET.code&&!UI.tvErr?`<p class="tvw"><span class="spin" aria-hidden="true"></span> Подключаемся к комнате ${esc(NET.code)}…</p><p class="small mut">Если сервер спал, первое подключение займёт до минуты.</p><p><button class="btn ghost" data-tv="other">Другая комната</button></p>`:(UI.tvErr?`<p class="tverr">${esc(UI.tvErr)}</p>`:'')+pair;
- return`<div class="tvl"><div class="tvh"><span class="small">1978 · за стеной тумана</span><h1>Туманный Компас</h1><p>Экран стола · ${esc(host)}/tv</p></div>${lobby}</div>`}
+ return`<div class="tvl"><div class="tvh"><span class="small">1978 · за стеной тумана</span><h1>Туманный Компас</h1><p>Экран стола · ${esc(tvAddr())}</p></div>${lobby}</div>`}
 // просим у сервера код привязки (на каждое новое соединение — один раз)
 function tvPairReq(){if(NET.code)return;if(!NET.ws||NET.ws.readyState>1){connect();return}if(NET.ws.readyState===1&&UI.tvPairWs!==NET.ws){UI.tvPairWs=NET.ws;UI.tvPair=null;wsSend({t:'pair'})}}
 function renderTvLobby(){$('#app').innerHTML=tvLobbyHTML();tvPairReq();const i=$('#tvcode');if(i&&i.closest('details[open]')&&document.activeElement!==i)setTimeout(()=>i.focus(),50)}
@@ -56,7 +58,7 @@ if(TV.on){
 
 // на телефоне в комнате — как вывести игру на телевизор
 function tvHelpHTML(code,open){return`<details class="tvhelp"${open?' open':''}><summary>📺 Вывести на телевизор</summary>
- <p>Откройте в браузере телевизора адрес <b>${esc(location.host)}/tv</b> (один раз — потом из закладки). Телевизор покажет четыре цифры — введите их здесь:</p>
+ <p>Откройте в браузере телевизора адрес <b>${esc(tvAddr())}</b> (один раз — потом из закладки). Телевизор покажет четыре цифры — введите их здесь:</p>
  <div class="tvpairf"><input id="tvpairin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="код с экрана"><button class="btn pri" data-a="tvpair">Подключить</button></div>
  <p class="small mut">На телевизоре будет общий стол: карта, сцены и бои в 3D. Играете вы на телефонах, как обычно. Можно и наоборот — ввести на телевизоре код комнаты <b>${esc(code)}</b>.</p>
  <p class="small mut">На телевизорах с Google TV (например, TCL) браузер ставится из Google Play — подойдёт любой, например TV Bro. Можно и просто транслировать экран телефона: Chrome → ⋮ → «Трансляция».</p></details>`}
