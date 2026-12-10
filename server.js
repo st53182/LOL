@@ -163,7 +163,7 @@ const okPid = s => typeof s === 'string' && /^[a-z0-9]{6,40}$/i.test(s);
 const okHero = h => h && typeof h === 'object' && typeof h.id === 'string' && typeof h.name === 'string' && h.stats && typeof h.stats === 'object';
 
 function pub(room) {
-  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G, story: room.story || null };
+  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G, story: room.story || null, tv: room.watchers ? room.watchers.size : 0 };
 }
 function online(room) { return [...room.clients.keys()]; }
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -183,7 +183,7 @@ function broadcast(room, except) {
   toWatchers(room, msg);
 }
 function presence(room) {
-  const msg = { t: 'online', online: online(room) };
+  const msg = { t: 'online', online: online(room), tv: room.watchers ? room.watchers.size : 0 };
   for (const ws of room.clients.values()) send(ws, msg);
   toWatchers(room, msg);
 }
@@ -198,7 +198,7 @@ function attach(ws, room, pid) {
 function detach(ws) {
   const room = ws.room;
   if (!room) return;
-  if (ws.watch) { if (room.watchers) room.watchers.delete(ws); ws.room = null; return; }
+  if (ws.watch) { if (room.watchers) room.watchers.delete(ws); ws.room = null; presence(room); return; }
   if (room.clients.get(ws.pid) === ws) room.clients.delete(ws.pid);
   ws.room = null;
   presence(room);
@@ -226,6 +226,7 @@ async function watchRoom(ws, m, err) {
   if (ws.room && ws.room !== room) detach(ws);
   ws.watch = true; ws.room = room; ws.pid = null; room.watchers.add(ws); room.touched = Date.now();
   send(ws, { t: 'room', room: pub(room), online: online(room), watch: true });
+  presence(room); // телефоны узнают, что есть телевизор, и отдают ему звук
 }
 
 // вход в комнату: из памяти, из базы или из копии игрока (если сервер перезапускался)

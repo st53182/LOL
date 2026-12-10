@@ -45,3 +45,23 @@ function sfxFight(f){const key=f.cell+':'+f.fx.seq;if(SFX.seq===key)return;const
 for(const t of ['pointerdown','keydown'])document.addEventListener(t,()=>{if(SFX.on&&G&&G.fight){sfxCtx();sfxLoad()}else if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume().catch(()=>{})},{passive:true});
 A.sfx=function(){SFX.on=!SFX.on;LS.set('tk.sfx',SFX.on);if(SFX.on){sfxCtx();sfxLoad();setTimeout(()=>sfx('card',0,.7),250)}};
 {const base=sheetHTML;sheetHTML=function(S){const h=base(S);if(!S||S.kind!=='sound')return h;const b=`<button class="opt${SFX.on?' on':''}" data-a="sfx">${SFX.on?'Звуки боя включены':'Звуки боя выключены'}<span class="ch">удары, щиты, заклинания, рык врага</span></button>`;const i=h.indexOf('<div class="opts">');return i<0?h:h.slice(0,i+18)+b+h.slice(i+18)}}
+
+/* ---------- брань людей-противников ---------- */
+// Когда людям (мародёрам, подручным, контрабандистам, охране, шулеру, боксёру…) достаётся в бою, они ругаются — голосом и репликой
+// над фигуркой. Звери, мертвецы и безликие молчат. Голоса — scripts/gen-mat.js. Выключается в «Звук и вид».
+const MAT=['Сука!','Блядь!','Твою мать!','Ёб твою мать!','Ах ты ж сука!','Ну, блядь, держись!','Пиздец, больно!','Да ёб же ж ты!','Сучара!','Ну всё, тебе пиздец!','Ебать, больно!','Иди нахуй!'];
+const MAT_HUMAN=new Set([4,9,10,11,12,15,16,17,18,20]);
+const MATS={on:LS.get('tk.mat',true)!==false,last:0,a:null,prev:-1};
+function matWho(f,w){if(/^a\d$/.test(w))return f.adds&&f.adds[+w.slice(1)]&&f.adds[+w.slice(1)].t==='thug'?w:null;return MAT_HUMAN.has(f.k)?'foe':null}
+function foeCurse(v,i){if(!SFX.on)return;const a=MATS.a||(MATS.a=new Audio());a.src='/voice/mat-'+v+'-'+i+'.mp3';a.volume=.9;a.play().catch(()=>{})}
+function matBubble(who,txt,at){setTimeout(()=>{const u=document.getElementById('u-'+who);if(!u)return;const s=document.createElement('span');s.className='say';s.textContent=txt;u.appendChild(s);setTimeout(()=>s.remove(),1900)},at)}
+// после розыгрыша карты: если досталось человеку — иногда ругается (не чаще раза в 3 секунды)
+function matFight(f,lead){if(!MATS.on||!f.fx||!f.fx.card)return;const now=performance.now();if(now-MATS.last<3000)return;
+ const e=(f.fx.ev||[]).find(x=>x.t==='dmg'&&x.v>0&&/^(z|a)\d/.test(x.who)&&matWho(f,x.who));if(!e)return;
+ const big=(f.fx.ev||[]).filter(x=>x.t==='dmg'&&/^(z|a)\d/.test(x.who)).reduce((s,x)=>s+x.v,0)>=8;if(Math.random()>(big?.7:.4))return;
+ MATS.last=now;let i;do{i=Math.floor(Math.random()*MAT.length)}while(i===MATS.prev&&MAT.length>1);MATS.prev=i;
+ const who=matWho(f,e.who),v=who==='foe'?(f.k%2?'leonid':'nester'):(f.k%2?'nester':'leonid'),at=lead+(e.d||0)+260;
+ matBubble(who==='foe'?'foe':who,MAT[i],at);setTimeout(()=>foeCurse(v,i),at)}
+{const base=sfxFight;sfxFight=function(f){const key=f.cell+':'+f.fx.seq,fresh=SFX.seq!==key;base(f);if(fresh&&f.fx.card)try{matFight(f,UI.fly||myFight()?300:150)}catch(e){}}}
+A.mat=function(){MATS.on=!MATS.on;LS.set('tk.mat',MATS.on)};
+{const base=sheetHTML;sheetHTML=function(S){const h=base(S);if(!S||S.kind!=='sound')return h;const b=`<button class="opt${MATS.on?' on':''}" data-a="mat">${MATS.on?'Враги-люди ругаются':'Враги-люди не ругаются'}<span class="ch">${MATS.on?'мат голосом и репликой, когда им достаётся в бою':'без брани'}</span></button>`;const i=h.indexOf('<div class="opts">');return i<0?h:h.slice(0,i+18)+b+h.slice(i+18)}}

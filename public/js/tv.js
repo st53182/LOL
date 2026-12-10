@@ -72,3 +72,40 @@ if(typeof NORENDER!=='undefined')NORENDER.add('tvpair');
 document.addEventListener('keydown',ev=>{if(ev.target&&ev.target.id==='tvpairin'&&ev.key==='Enter'){ev.preventDefault();A.tvpair()}});
 // и в меню экспедиции, когда играете по сети
 {const base=sheetHTML;sheetHTML=function(S){const h=base(S);if(UI.tv||!S||S.kind!=='menu'||!online()||!NET.room)return h;const i=h.indexOf('</p>');return i<0?h+tvHelpHTML(NET.room.code):h.slice(0,i+4)+tvHelpHTML(NET.room.code)+h.slice(i+4)}}
+
+/* ---------- звук через телевизор ---------- */
+// Когда к комнате подключён телевизор, музыка, чтение сцен, крики врагов и звуки боя звучат на нём, а телефоны молчат.
+// Личный сигнал «Ваш ход» остаётся на телефоне. Выключить — «Звук и вид» → «Звук на телевизоре».
+NET.tv=0;
+const tvSound=()=>!UI.tv&&online()&&(NET.tv||0)>0&&LS.get('tk.tvsnd',true)!==false;
+{const base=onMsg;onMsg=function(m){const was=NET.tv||0;
+ if(m&&m.t==='room'&&m.room)NET.tv=+m.room.tv||0;else if(m&&m.t==='online'&&'tv' in m)NET.tv=+m.tv||0;
+ const r=base(m);
+ if(!UI.tv&&online()&&(NET.tv>0)!==(was>0)&&LS.get('tk.tvsnd',true)!==false){if(NET.tv>0){toast('Телевизор подключён — звук теперь на нём');if(typeof ttsStop==='function')ttsStop()}else toast('Телевизор отключился — звук снова на телефоне');if(typeof musSync==='function')musSync()}
+ return r}}
+for(const k of ['sfx','autoSpeak','foeSay','fanfare','foeCurse'])if(typeof window[k]==='function'){const base=window[k];window[k]=function(...a){return tvSound()?undefined:base(...a)}}
+if(typeof musSync==='function'){const base=musSync;musSync=function(){if(tvSound()){MUS.a.forEach(a=>{if(a&&!a.paused)musFade(a,0,600,()=>a.pause())});MUS.cur=null;return}return base()}}
+{const base=sheetHTML;sheetHTML=function(S){const h=base(S);if(UI.tv||!S||S.kind!=='sound')return h;const on=LS.get('tk.tvsnd',true)!==false;const b=`<button class="opt${on?' on':''}" data-a="tvsnd">${on?'Звук на телевизоре':'Звук на телефоне'}<span class="ch">${on?'когда к комнате подключён телевизор, весь звук игры идёт через него':'звук всегда на телефоне, даже с телевизором'}</span></button>`;const i=h.indexOf('<div class="opts">');return i<0?h:h.slice(0,i+18)+b+h.slice(i+18)}}
+A.tvsnd=function(){LS.set('tk.tvsnd',LS.get('tk.tvsnd',true)===false);if(typeof musSync==='function')musSync()};
+
+// на самом телевизоре: звук включается одним нажатием ОК на пульте (без нажатия браузер не даёт звучать)
+if(TV.on){
+ TV.audio=false;
+ const btn=document.createElement('button');btn.className='tvsnd';btn.dataset.tv='sound';btn.textContent='🔊 Нажмите ОК на пульте — включится звук';document.body.appendChild(btn);
+ const focusBtn=()=>{if(!TV.audio&&document.activeElement!==btn&&!(document.activeElement&&document.activeElement.id==='tvcode'))try{btn.focus({preventScroll:true})}catch(e){}};
+ setInterval(focusBtn,1500);setTimeout(focusBtn,300);
+ window.tvUnlock=function(){if(TV.audio)return;TV.audio=true;btn.remove();
+  try{musCtx()}catch(e){}try{sfxCtx();sfxLoad()}catch(e){}
+  try{if(!VO.a){VO.a=new Audio();VO.a.src=SILENT;VO.a.play().catch(()=>{})}if(!FV.a){FV.a=new Audio();FV.a.src=SILENT;FV.a.play().catch(()=>{})}}catch(e){}
+  SFX.on=true;MUS.on=true;try{VO.auto=true}catch(e){}if(typeof musSync==='function')musSync();toast('Звук включён');render()};
+ document.addEventListener('click',ev=>{if(ev.target.closest('[data-tv="sound"]'))tvUnlock()},true);
+ document.addEventListener('keydown',()=>tvUnlock(),true);
+}
+// событие на телевизоре: текст целиком на одном экране — картинка слева, текст справа, всё подгоняется по высоте
+function tvFit(){const sh=document.querySelector('#sheet .sh:not(.fsh)');if(!sh)return;let w=sh.querySelector(':scope > .tvfit');
+ if(!w){w=document.createElement('div');w.className='tvfit';while(sh.firstChild)w.appendChild(sh.firstChild);sh.appendChild(w)}
+ let k=1.25;for(let i=0;i<4;i++){w.style.transform='scale('+k+')';w.style.width=(100/k)+'%';const need=w.scrollHeight*k,have=sh.clientHeight-8;if(need<=have&&i)break;k=Math.max(.45,Math.min(1.25,k*have/Math.max(1,need)))}
+ w.style.transform='scale('+k+')';w.style.width=(100/k)+'%'}
+if(TV.on){const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
+ // на телевизоре карта видна целиком
+ UI.zoom='all'}
