@@ -8,7 +8,7 @@ import {
   DodecahedronGeometry, OctahedronGeometry, ConeGeometry, RingGeometry, IcosahedronGeometry, BoxGeometry,
   TorusGeometry, BufferGeometry, BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, MeshDepthMaterial,
   ShaderMaterial, CanvasTexture, SRGBColorSpace, RepeatWrapping, RGBADepthPacking, PCFShadowMap,
-  ACESFilmicToneMapping, AdditiveBlending, NormalBlending, Vector3, Vector2, Raycaster
+  ACESFilmicToneMapping, AdditiveBlending, NormalBlending, Vector3, Vector2, Raycaster, LineSegments, LineBasicMaterial
 } from 'three';
 import { buildHero, buildFoe } from './f3d-models.mjs';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -286,11 +286,43 @@ function disposeTree(o) {
 }
 
 /* ---------- погода боя: туман гуще, ночь темнее, в грозу вспыхивают молнии ---------- */
+// погода боя: у каждой свой слой поверх сцены — клубы тумана у земли, дождь, марево с пылью, светлячки ночью
 function weather(w) {
   if (S.field === w && S.wland === S.land) return; S.field = w; S.wland = S.land;
-  const L = S.L || LAND.valley; S.hemiBase = w === 'night' ? .6 : w === 'heat' ? 1.45 : 1.25; S.hemi.intensity = S.hemiBase;
-  S.moon.intensity = w === 'night' ? 1.1 : 2.1; S.scene.fog = new Fog(w === 'heat' ? '#6a4a2a' : L.fog, w === 'fog' ? 3 : 10, w === 'fog' ? 16 : 36);
-  if (w === 'heat') S.hemi.color.set('#ffd2a0'); else S.hemi.color.set(L.hs);
+  const L = S.L || LAND.valley;
+  if (S.wx) { S.scene.remove(S.wx); disposeTree(S.wx); } S.wx = null; S.rain = null; S.mist = null;
+  S.hemiBase = { night: .6, heat: 1.45, storm: .95, fog: 1.1 }[w] || 1.25; S.hemi.intensity = S.hemiBase;
+  S.moon.intensity = w === 'night' ? 1.1 : w === 'storm' ? 1.4 : 2.1;
+  S.scene.fog = new Fog(w === 'heat' ? '#7a5a36' : w === 'storm' ? '#283034' : L.fog, w === 'fog' ? 9 : w === 'storm' ? 8 : 10, w === 'fog' ? 30 : w === 'storm' ? 30 : 36);
+  S.hemi.color.set(w === 'heat' ? '#ffd2a0' : L.hs);
+  const g = new Group(); S.wx = g;
+  if (w === 'fog') {
+    const wt = wispTex(rng('fogwx')), R = rng('fog2'), c = L.fog === '#0d1113' ? '#36414a' : '#b9c6c4'; S.mist = [];
+    for (let i = 0; i < (S.reduce ? 10 : 22); i++) {
+      const sp = new Sprite(new SpriteMaterial({ map: wt, color: c, transparent: true, opacity: 0, depthWrite: false, fog: false })), wd = 4 + R() * 4.5, z = -4.5 + R() * 7;
+      sp.scale.set(wd, wd * .34, 1); sp.position.set(-8 + R() * 17, .12 + R() * .65, z); sp.userData = { v: (.08 + R() * .18) * (R() < .5 ? -1 : 1), o: z > 1.2 ? .07 : .12 + R() * .1, ph: R() * 6 }; sp.renderOrder = 7; g.add(sp); S.mist.push(sp);
+    }
+  }
+  if (w === 'storm') {
+    const N = S.reduce ? 120 : 420, pos = new Float32Array(N * 6);
+    for (let i = 0; i < N; i++) { const x = -9 + Math.random() * 19, y = Math.random() * 9, z = -6 + Math.random() * 10; pos.set([x, y, z, x - .06, y - .45, z], i * 6); }
+    const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(pos, 3));
+    S.rain = new LineSegments(geo, new LineBasicMaterial({ color: '#b8c8d8', transparent: true, opacity: .32, depthWrite: false })); S.rain.frustumCulled = false; g.add(S.rain);
+  }
+  S.scene.add(g);
+}
+function weatherTick(s, dt) {
+  if (S.mist) for (const sp of S.mist) { const u = sp.userData; sp.position.x += u.v * dt; if (sp.position.x > 9.5) sp.position.x = -9.5; if (sp.position.x < -9.5) sp.position.x = 9.5; sp.material.opacity = lerp(sp.material.opacity, u.o * (.75 + .25 * Math.sin(s * .5 + u.ph)), Math.min(1, dt * 1.2)); sp.material.rotation = Math.sin(s * .1 + u.ph) * .15; }
+  if (S.rain) {
+    const a = S.rain.geometry.attributes.position, P = a.array, n = P.length / 6, dy = 15 * dt, dx = 2 * dt;
+    for (let i = 0; i < n; i++) { const o = i * 6; P[o + 1] -= dy; P[o + 4] -= dy; P[o] -= dx; P[o + 3] -= dx;
+      if (P[o + 4] < 0) { if (Math.random() < .12) S.dust.emit(V.set(P[o + 3], .05, P[o + 5]), '#c8d8e8', 1, { sp: .6, g: -3, life: .25, size: .06, a: .5 }); const x = -9 + Math.random() * 19, z = -6 + Math.random() * 10, y = 8 + Math.random() * 2; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = x - .06; P[o + 4] = y - .45; P[o + 5] = z; } }
+    a.needsUpdate = true;
+  }
+  if (S.reduce) return;
+  if (S.field === 'storm' && Math.random() < dt / 5) skyBolt();
+  if (S.field === 'heat' && Math.random() < dt * 6) S.dust.emit(V.set(-7 + Math.random() * 15, .1 + Math.random() * .5, -4 + Math.random() * 7), '#d9b080', 1, { sp: .25, up: .25, g: .04, drag: .3, life: 3, size: .07, a: .45 });
+  if (S.field === 'night' && Math.random() < dt * 1.5) S.star.emit(V.set(-6 + Math.random() * 12, .3 + Math.random() * 1.4, -3 + Math.random() * 5), '#d8ff8a', 1, { sp: .25, g: .02, drag: .2, life: 3.2, size: .09, hdr: 1.3 });
 }
 function skyBolt() {
   const x = (Math.random() - .5) * 14, z = -8 - Math.random() * 6, a = new Vector3(x, 9, z), b = new Vector3(x + (Math.random() - .5) * 2, 0, z + 1);
@@ -733,7 +765,7 @@ function update(t, dt) {
   if (curF) { S.lamp.position.x = lerp(S.lamp.position.x, curF.home.x - .3, dt * 3); S.lamp.position.z = lerp(S.lamp.position.z, curF.home.z + .6, dt * 3); }
   S.lamp.intensity = (S.won ? 11 : 9) * (S.reduce ? 1 : .88 + .08 * Math.sin(s * 13) + .05 * Math.sin(s * 31 + 1));
   S.flamp.color.set(S.ph2 ? '#ff2a10' : S.model && S.model.foe.boss ? '#ffb040' : '#ff5a3c'); S.flamp.intensity = foe && !foe.gone ? (S.ph2 ? 10 : 6) * (1 + .15 * Math.sin(s * 2)) : 0;
-  if (S.field === 'storm' && !S.reduce && Math.random() < dt / 5) skyBolt();
+  weatherTick(s, dt);
   if (S.wisps) for (const w of S.wisps) { w.position.x += w.userData.v * dt; if (w.position.x > 9) w.position.x = -9; if (w.position.x < -9) w.position.x = 9; }
   if (S.motes && !S.reduce) S.motes.rotation.y = s * .02;
   for (const P of S.ps) P.update(dt);
