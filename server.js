@@ -103,6 +103,8 @@ const server = http.createServer((req, res) => {
     const now = Date.now(), a = (modIp.get(ip) || []).filter(t => now - t < 3600e3); if (a.length >= 6) throw new Error('слишком часто'); a.push(now); modIp.set(ip, a);
     return { id: await modules.add(b && b.seed, b && b.story) };
   });
+  // экран стола для телевизора: тот же index.html, страница сама переходит в режим зрителя
+  if (url.pathname === '/tv' || url.pathname === '/tv/') url.pathname = '/index.html';
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
   if (!p || p.endsWith('/') || p.endsWith('\\')) p += 'index.html';
   const file = path.join(PUB, p);
@@ -165,13 +167,18 @@ function pub(room) {
 }
 function online(room) { return [...room.clients.keys()]; }
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+// экраны-зрители (телевизор): получают то же, что игроки, но сами ничего не меняют и в список игроков не входят
+const MAX_WATCH = 3;
+function toWatchers(room, msg) { for (const w of room.watchers || []) send(w, msg); }
 function broadcast(room, except) {
   const msg = { t: 'room', room: pub(room), online: online(room) };
   for (const [pid, ws] of room.clients) if (pid !== except) send(ws, msg);
+  toWatchers(room, msg);
 }
 function presence(room) {
   const msg = { t: 'online', online: online(room) };
   for (const ws of room.clients.values()) send(ws, msg);
+  toWatchers(room, msg);
 }
 function attach(ws, room, pid) {
   const old = room.clients.get(pid);
@@ -184,6 +191,7 @@ function attach(ws, room, pid) {
 function detach(ws) {
   const room = ws.room;
   if (!room) return;
+  if (ws.watch) { if (room.watchers) room.watchers.delete(ws); ws.room = null; return; }
   if (room.clients.get(ws.pid) === ws) room.clients.delete(ws.pid);
   ws.room = null;
   presence(room);
@@ -195,6 +203,22 @@ function turnPush(room, was) {
   const g = room.G; if (!g || g.fin || !Array.isArray(g.heroes)) return;
   const h = g.heroes[g.turn]; if (!h || !h.pid || h.pid === was || room.clients.has(h.pid)) return;
   push.notify(h.pid, { title: 'Туманный Компас', body: 'Ваш ход, ' + String(h.name || '').slice(0, 18) + '. День ' + (+g.day || 1) + ', комната ' + room.code + '.', tag: 'tk-turn-' + room.code, url: '/' });
+}
+
+// экран стола: открыть комнату по коду только для просмотра
+async function watchRoom(ws, m, err) {
+  const code = clean(m.code);
+  let room = rooms.get(code);
+  if (!room) {
+    const d = await roomdb.load(code); room = rooms.get(code); if (ws.readyState !== 1) return;
+    if (!room && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
+  }
+  if (!room) return err('Комната ' + (code || '') + ' не найдена. Сначала создайте её на телефоне.');
+  room.watchers = room.watchers || new Set();
+  if (!room.watchers.has(ws) && room.watchers.size >= MAX_WATCH) return err('К этой комнате уже подключено ' + MAX_WATCH + ' экрана.');
+  if (ws.room && ws.room !== room) detach(ws);
+  ws.watch = true; ws.room = room; ws.pid = null; room.watchers.add(ws); room.touched = Date.now();
+  send(ws, { t: 'room', room: pub(room), online: online(room), watch: true });
 }
 
 // вход в комнату: из памяти, из базы или из копии игрока (если сервер перезапускался)
@@ -250,6 +274,8 @@ wss.on('connection', ws => {
     }
 
     if (m.t === 'join') { joinRoom(ws, m, err).catch(() => err('Не удалось войти в комнату.')); return; }
+    if (m.t === 'watch') { watchRoom(ws, m, err).catch(() => err('Не удалось открыть комнату.')); return; }
+    if (ws.watch) return; // экран только смотрит
 
     const room = ws.room;
     if (!room) return err('Вы не в комнате.');
@@ -310,6 +336,7 @@ wss.on('connection', ws => {
       if (!m.story || typeof m.story !== 'object' || !room.G || m.story.seed !== room.G.seed) return;
       room.story = m.story; room.touched = Date.now(); roomdb.save(room);
       for (const [pid, w] of room.clients) if (pid !== ws.pid) send(w, { t: 'story', story: room.story });
+      toWatchers(room, { t: 'story', story: room.story });
       return;
     }
 
@@ -345,7 +372,7 @@ setInterval(() => {
     ws.isAlive = false; ws.ping();
   }
   const now = Date.now();
-  for (const [code, room] of rooms) if (!room.clients.size && now - room.touched > ROOM_TTL) rooms.delete(code);
+  for (const [code, room] of rooms) if (!room.clients.size && !(room.watchers && room.watchers.size) && now - room.touched > ROOM_TTL) rooms.delete(code);
 }, 30000);
 
 server.listen(PORT, () => console.log('Туманный Компас: http://localhost:' + PORT));

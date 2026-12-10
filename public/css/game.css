@@ -926,3 +926,39 @@ button.meter .ml{text-decoration:underline dotted}
  .fight .fctl{position:static}.fight .fctl .btn.pri{min-height:42px;font-size:15px}
  .fight .flog{margin:4px 0}.fight .stsum{margin-top:0}
 }
+/* ---------- экран стола: телевизор ---------- */
+html.tv,html.tv body{overflow:hidden}
+.tvl{max-width:920px;margin:0 auto;padding:4vh 4vw;text-align:center}
+.tvh h1{font:700 clamp(36px,6vw,72px)/1 "Alegreya SC",serif;margin:6px 0}.tvh p{color:var(--mut);font-size:18px;margin:6px 0 24px}.tvh .small{letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.tvform{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.tvform label{font-size:22px}
+.tvform input{width:5.2em;font:700 44px/1 "Alegreya Sans",sans-serif;text-align:center;letter-spacing:.2em;padding:8px 10px;border-radius:14px;border:2px solid var(--sea);background:#0c1317;color:var(--ink)}
+.tvform input:focus{outline:4px solid #7ff0d4;outline-offset:2px}
+.tvform .btn{font-size:22px;min-height:60px;padding:8px 22px}
+html.tv [data-tv]:focus{outline:4px solid #7ff0d4;outline-offset:3px}
+.tverr{color:#ffb3a3;font-size:20px}
+.tvsteps{text-align:left;max-width:640px;margin:26px auto 0;font-size:19px;line-height:1.45;color:#d9d2bf}
+.tvk{font-size:26px}.tvk b{font:700 44px/1 "Alegreya SC",serif;color:var(--gold);letter-spacing:.1em}
+.tvp{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:18px 0}
+.tvpc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 16px;border-radius:14px;background:var(--panel2);border:2px solid var(--hc);min-width:150px}
+.tvpc b{font-size:20px}.tvpc span{font-size:14px;color:var(--mut)}
+.tvw{font-size:21px;display:flex;gap:12px;align-items:center;justify-content:center}
+.tvhelp{margin:10px 0 4px;padding:8px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.tvhelp summary{cursor:pointer;font-weight:700}.tvhelp p{margin:8px 0 0}
+/* игра на телевизоре: никаких кнопок, только картина */
+html.tv #gtop [data-a="menu"],html.tv #mapctl,html.tv .stats .btn,html.tv .ctl .btn,html.tv #peekw .btn,html.tv .rdbtn,html.tv .rd{display:none!important}
+html.tv .phb,html.tv .ctl .waitline{font-size:18px}
+html.tv .log li{font-size:16px}
+html.tv #sheet{background:rgba(3,7,9,.5)}
+html.tv #sheet .sh{width:min(980px,96%);max-height:96%;font-size:118%}
+html.tv #sheet .sh .btn,html.tv #sheet .opt{pointer-events:none}
+html.tv #sheet .sh.fsh{width:100%;max-height:100%;height:100%;border-radius:0;padding:8px 12px;border-top-width:0;font-size:100%;overflow:hidden}
+html.tv .fight{display:block!important}
+html.tv .fight>.bf,html.tv .fight>.bf.b3d{height:calc(100dvh - 64px)!important;position:relative;top:auto}
+html.tv .fight>.fbar,html.tv .fight>.fhand,html.tv .fight>.fctl,html.tv .fight>.ctl2,html.tv .fight>.cact,html.tv .fight .flee,html.tv .stsum,html.tv .stopen,html.tv .f3dseg,html.tv .bf .tip,html.tv .fres .loot,html.tv .fres .ctl2{display:none!important}
+html.tv .fight>.porder,html.tv .fight>.flog{font-size:18px;margin:6px 0 0;text-align:center}
+html.tv .fres{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:min(720px,90%);z-index:8;background:rgba(10,14,16,.9);border-radius:14px;padding:10px 16px}
+html.tv .bf .fcap{font-size:42px}.html.tv .bf .fcap small{font-size:20px}
+html.tv .b3d .unit{width:110px}html.tv .b3d .unit.foe{width:150px}html.tv .b3d .unit .un{font-size:14px}html.tv .b3d .unit .ubar{height:14px}html.tv .b3d .unit .ubar span{font-size:11px;line-height:14px}
+html.tv .zone .zh{font-size:16px}html.tv .zone .zi{font-size:15px}
+html.tv .fight{position:relative}
