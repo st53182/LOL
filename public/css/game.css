@@ -987,3 +987,4 @@ html.tv .game .dock .log li:nth-child(n+6){display:none}html.tv .game .dock .log
 .unit .say::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#f3ecdb}
 @keyframes say{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-8px)}}
 html.tv .unit .say{font-size:20px}
+html.tv .intro .inskip,html.tv .intro .inend .row{display:none!important}

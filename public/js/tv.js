@@ -40,7 +40,7 @@ if(TV.on){
   if(G&&!G.fin){UI.scr='game';return base()}
   if(UI.scr==='end'&&UI.end)return base();
   UI.scr='tv';renderTvLobby();renderSheet()}}
- for(const k of ['introOpen','showIntro','turnSignal','briefDue'])if(typeof window[k]==='function'){const base=window[k];window[k]=function(...a){return UI.tv?(k==='briefDue'?false:undefined):base(...a)}}
+ for(const k of ['showIntro','turnSignal','briefDue'])if(typeof window[k]==='function'){const base=window[k];window[k]=function(...a){return UI.tv?(k==='briefDue'?false:undefined):base(...a)}}
  {const base=onMsg;onMsg=function(m){if(UI.tv&&m&&m.t==='pair'){UI.tvPair=m.code;render();return}if(UI.tv&&m&&m.t==='error'){UI.tvErr=m.why||'Не удалось открыть комнату.';NET.code=null;render();return}const r=base(m);
   if(UI.tv&&m&&m.t==='room'&&NET.code){LS.set('tk.tvcode',NET.code);UI.tvErr=null}
   // телевизор не становится игроком этой комнаты и при обычном открытии сайта в неё не входит
@@ -119,6 +119,7 @@ if(TV.on){
  const cache=new Map();
  async function tvBuf(url){if(cache.has(url))return cache.get(url);const c=ctxOf();if(!c)throw new Error('нет звука');
   const p=fetch(url).then(r=>{if(!r.ok)throw new Error('нет записи');return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>c.decodeAudioData(a,ok,no)));cache.set(url,p);if(cache.size>40)cache.delete(cache.keys().next().value);p.catch(()=>cache.delete(url));return p}
+ window.tvBuf=tvBuf;window.tvCtx=ctxOf;
  // один голос за раз: новый останавливает прежний
  const VOX={src:null};
  function tvPlay(url,vol,slot,onend){return tvBuf(url).then(b=>{const c=ctxOf();if(slot&&slot.src)try{slot.src.onended=null;slot.src.stop()}catch(e){}
@@ -142,4 +143,27 @@ if(TV.on){
  {const base=tvUnlock;window.tvUnlock=function(){const first=!TV.audio;base();if(!first)return;try{for(const i of [0,1]){const a=musEl(i);if(a&&a.paused&&!a.src){a.src=SILENT;a.play().then(()=>a.pause()).catch(()=>{})}}}catch(e){}
   // сцена, которая уже на экране, читается сразу после включения звука
   try{VA.last='';autoSpeak()}catch(e){}}}
+}
+
+/* ---------- заставка экспедиции — на телевизоре ---------- */
+// Когда к комнате подключён телевизор, заставка «Что за туман» идёт на нём: сама, с голосом рассказчика, и сама закрывается.
+// Телефоны в это время её не показывают.
+{const base=introOpen;introOpen=function(tap){
+ if(!UI.tv){if(tvSound()){toast('Заставка идёт на телевизоре');return}return base(tap)}
+ if(IN.el)return;base(1);tvIntroGo()}}
+async function tvIntroGo(){const tok=++IN.tok;clearTimeout(IN.timer);if(!IN.el)return;introShow(0);
+ const end=()=>{if(tok!==IN.tok)return;introShow(INTRO.length);IN.timer=setTimeout(()=>{if(tok===IN.tok)introClose()},4500)};
+ const c=TV.audio&&window.tvCtx&&tvCtx(),C=await introCue();if(tok!==IN.tok)return;
+ if(c&&C&&Array.isArray(C.cues))try{const b=await tvBuf('/voice/intro.mp3');if(tok!==IN.tok)return;
+  const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);const t0=c.currentTime;s.start();IN.tvsrc=s;
+  const at=C.cues.map((x,k)=>k&&C.ends?Math.max(x-0.5,(C.ends[k-1]+x)/2):x);
+  const tick=()=>{if(tok!==IN.tok)return;const t=c.currentTime-t0;let k=0;while(k+1<at.length&&t>=at[k+1])k++;if(k>IN.i&&k<INTRO.length)introShow(k);if(t<b.duration+.5)setTimeout(tick,250);else end()};tick();return}catch(e){}
+ // без звука — сцены по времени субтитров
+ const step=()=>{if(tok!==IN.tok)return;if(IN.i+1>=INTRO.length){end();return}IN.timer=setTimeout(()=>{if(tok!==IN.tok)return;introShow(IN.i+1);step()},Math.max(5000,INTRO[IN.i].t.length*65))};step()}
+if(TV.on){
+ {const base=introClose;introClose=function(){if(IN.tvsrc)try{IN.tvsrc.stop()}catch(e){}IN.tvsrc=null;return base()}}
+ // новая экспедиция в комнате — на экране заставка
+ {const base=onMsg;onMsg=function(m){const had=!!(G&&!G.fin);const r=base(m);if(m&&m.t==='room'&&!had&&G&&!G.fin&&G.day===1&&G.turn===0&&(G.log||[]).length<8)try{introOpen()}catch(e){}return r}}
+ // звук включили, пока шла заставка без голоса — запускаем её с голосом заново
+ {const base=window.tvUnlock;window.tvUnlock=function(){const first=!TV.audio;base();if(first&&IN.el&&IN.i<INTRO.length)tvIntroGo()}}
 }
