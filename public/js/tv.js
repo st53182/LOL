@@ -14,13 +14,19 @@ function tvLobbyHTML(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,
  const form=`<div class="tvform"><label for="tvcode">Код комнаты</label><input id="tvcode" data-tv="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" value="${esc(UI.tvDraft||'')}" placeholder="1234"><button class="btn pri" data-tv="go">Показать игру</button></div>
   ${UI.tvErr?`<p class="tverr">${esc(UI.tvErr)}</p>`:''}
   <ol class="tvsteps"><li>На телефоне: «По сети» → создайте комнату или войдите в неё.</li><li>Код комнаты — четыре цифры крупно вверху экрана комнаты.</li><li>Введите его здесь пультом. Играть будете на телефонах, а здесь — общий стол: карта, сцены и бои.</li></ol>`;
+ const pair=`<div class="tvpair"><p>На телефоне откройте комнату и нажмите <b>«📺 Вывести на телевизор»</b>, затем введите этот код:</p>
+  <div class="tvpc2">${UI.tvPair?esc(UI.tvPair):'<span class="spin" aria-hidden="true"></span>'}</div>
+  <p class="small mut">Телевизор сам подключится к вашей комнате. В следующий раз он откроет её сразу.</p></div>
+  <details class="tvman"><summary data-tv="man">Ввести код комнаты пультом</summary>${form}</details>`;
  const lobby=R?`<p class="tvk">Комната <b>${esc(R.code)}</b> · экран подключён</p>
   <div class="tvp">${R.players.map(p=>`<div class="tvpc" style="--hc:${col(p.hero.color)}">${tok(p.hero)}<b>${esc(p.hero.name)}</b><span>${ARCH[p.hero.arch]?ARCH[p.hero.arch].n:''} · ${NET.online.includes(p.pid)?'в сети':'не в сети'}</span></div>`).join('')}</div>
   <p class="tvw"><span class="spin" aria-hidden="true"></span> ${R.G&&R.G.fin?'Экспедиция закончилась. Когда хозяин начнёт новую, она появится здесь.':'Ждём, пока хозяин комнаты начнёт экспедицию на телефоне.'}</p>
   <p class="small mut"><button class="btn ghost" data-tv="other">Другая комната</button></p>`
-  :NET.code&&!UI.tvErr?`<p class="tvw"><span class="spin" aria-hidden="true"></span> Подключаемся к комнате ${esc(NET.code)}…</p><p class="small mut">Если сервер спал, первое подключение займёт до минуты.</p><p><button class="btn ghost" data-tv="other">Другая комната</button></p>`:form;
+  :NET.code&&!UI.tvErr?`<p class="tvw"><span class="spin" aria-hidden="true"></span> Подключаемся к комнате ${esc(NET.code)}…</p><p class="small mut">Если сервер спал, первое подключение займёт до минуты.</p><p><button class="btn ghost" data-tv="other">Другая комната</button></p>`:(UI.tvErr?`<p class="tverr">${esc(UI.tvErr)}</p>`:'')+pair;
  return`<div class="tvl"><div class="tvh"><span class="small">1978 · за стеной тумана</span><h1>Туманный Компас</h1><p>Экран стола · ${esc(host)}/tv</p></div>${lobby}</div>`}
-function renderTvLobby(){$('#app').innerHTML=tvLobbyHTML();const i=$('#tvcode');if(i&&document.activeElement!==i)setTimeout(()=>i.focus(),50)}
+// просим у сервера код привязки (на каждое новое соединение — один раз)
+function tvPairReq(){if(NET.code)return;if(!NET.ws||NET.ws.readyState>1){connect();return}if(NET.ws.readyState===1&&UI.tvPairWs!==NET.ws){UI.tvPairWs=NET.ws;UI.tvPair=null;wsSend({t:'pair'})}}
+function renderTvLobby(){$('#app').innerHTML=tvLobbyHTML();tvPairReq();const i=$('#tvcode');if(i&&i.closest('details[open]')&&document.activeElement!==i)setTimeout(()=>i.focus(),50)}
 if(TV.on){
  UI.tv=1;document.documentElement.classList.add('tv');UI.mode='online';UI.scr='tv';UI.sheet=null;G=null;NET.room=null;NET.code=null;
  try{VO.auto=false}catch(e){}
@@ -33,14 +39,15 @@ if(TV.on){
   if(UI.scr==='end'&&UI.end)return base();
   UI.scr='tv';renderTvLobby();renderSheet()}}
  for(const k of ['introOpen','showIntro','turnSignal','briefDue'])if(typeof window[k]==='function'){const base=window[k];window[k]=function(...a){return UI.tv?(k==='briefDue'?false:undefined):base(...a)}}
- {const base=onMsg;onMsg=function(m){if(UI.tv&&m&&m.t==='error'){UI.tvErr=m.why||'Не удалось открыть комнату.';NET.code=null;render();return}const r=base(m);
+ {const base=onMsg;onMsg=function(m){if(UI.tv&&m&&m.t==='pair'){UI.tvPair=m.code;render();return}if(UI.tv&&m&&m.t==='error'){UI.tvErr=m.why||'Не удалось открыть комнату.';NET.code=null;render();return}const r=base(m);
+  if(UI.tv&&m&&m.t==='room'&&NET.code){LS.set('tk.tvcode',NET.code);UI.tvErr=null}
   // телевизор не становится игроком этой комнаты и при обычном открытии сайта в неё не входит
   if(UI.tv){LS.del('tk.net');LS.del('tk.snap')}return r}}
  // конец экспедиции: итоги пишут телефоны, экран просто возвращается к ожиданию
  {const base=handleFin;handleFin=function(...a){if(!UI.tv)return base(...a);UI.finSeen=G&&G.seed;UI.scr='tv';render()}}
  // кнопки игры на экране не работают (их нажимают на телефонах); свои кнопки экрана — data-tv
  document.addEventListener('click',ev=>{const t=ev.target.closest('[data-tv]');ev.stopPropagation();ev.preventDefault();if(!t)return;
-  const a=t.dataset.tv;if(a==='go'){const i=$('#tvcode');tvGo(i&&i.value)}else if(a==='other'){UI.tvErr=null;NET.code=null;NET.room=null;G=null;LS.del('tk.tvcode');if(NET.ws)try{NET.ws.close()}catch(e){}render()}},true);
+  const a=t.dataset.tv;if(a==='go'){const i=$('#tvcode');tvGo(i&&i.value)}else if(a==='man'){const d=t.closest('details');if(d){d.open=!d.open;if(d.open)setTimeout(()=>{const i=$('#tvcode');if(i)i.focus()},50)}}else if(a==='other'){UI.tvErr=null;UI.tvPair=null;UI.tvPairWs=null;NET.code=null;NET.room=null;G=null;LS.del('tk.tvcode');if(NET.ws)try{NET.ws.close()}catch(e){}render()}},true);
  document.addEventListener('keydown',ev=>{if(ev.target&&ev.target.id==='tvcode'){if(ev.key==='Enter'){ev.preventDefault();tvGo(ev.target.value)}return}
   if(ev.target&&ev.target.closest&&ev.target.closest('[data-tv]'))return;ev.stopPropagation()},true);
  document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='tvcode'){UI.tvDraft=tvCode(ev.target.value);if(UI.tvDraft.length===4)tvGo(UI.tvDraft)}},true);
@@ -48,7 +55,18 @@ if(TV.on){
  if(q&&NET_OK)setTimeout(()=>tvGo(q),0);else setTimeout(render,0)}
 
 // на телефоне в комнате — как вывести игру на телевизор
-function tvHelpHTML(code){return`<details class="tvhelp"><summary>📺 Вывести на телевизор</summary>
- <p>Откройте в браузере телевизора адрес <b>${esc(location.host)}/tv</b> и введите код комнаты <b>${esc(code)}</b>. На телевизоре будет общий стол: карта, сцены и бои в 3D. Играете вы на телефонах, как обычно.</p>
+function tvHelpHTML(code,open){return`<details class="tvhelp"${open?' open':''}><summary>📺 Вывести на телевизор</summary>
+ <p>Откройте в браузере телевизора адрес <b>${esc(location.host)}/tv</b> (один раз — потом из закладки). Телевизор покажет четыре цифры — введите их здесь:</p>
+ <div class="tvpairf"><input id="tvpairin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="код с экрана"><button class="btn pri" data-a="tvpair">Подключить</button></div>
+ <p class="small mut">На телевизоре будет общий стол: карта, сцены и бои в 3D. Играете вы на телефонах, как обычно. Можно и наоборот — ввести на телевизоре код комнаты <b>${esc(code)}</b>.</p>
  <p class="small mut">На телевизорах с Google TV (например, TCL) браузер ставится из Google Play — подойдёт любой, например TV Bro. Можно и просто транслировать экран телефона: Chrome → ⋮ → «Трансляция».</p></details>`}
 {const base=renderRoom;renderRoom=function(){base();if(UI.tv)return;const R=NET.room&&NET.room.code===NET.code?NET.room:null;if(!R)return;const c=$('#app .home .code');if(c)c.insertAdjacentHTML('afterend',tvHelpHTML(R.code))}}
+
+// телефон: подключить телевизор по коду с его экрана
+A.tvpair=function(){const i=document.getElementById('tvpairin'),v=tvCode(i&&i.value);if(v.length!==4){toast('Введите четыре цифры с экрана телевизора');return}
+ if(!connected()){toast('Нет связи с сервером');return}wsSend({t:'pairgo',pair:v});UI.tvPairSent=Date.now()};
+if(typeof NORENDER!=='undefined')NORENDER.add('tvpair');
+{const base=onMsg;onMsg=function(m){if(m&&m.t==='pairok'){toast('Телевизор подключён — смотрите на большой экран');const i=document.getElementById('tvpairin');if(i)i.value='';return}return base(m)}}
+document.addEventListener('keydown',ev=>{if(ev.target&&ev.target.id==='tvpairin'&&ev.key==='Enter'){ev.preventDefault();A.tvpair()}});
+// и в меню экспедиции, когда играете по сети
+{const base=sheetHTML;sheetHTML=function(S){const h=base(S);if(UI.tv||!S||S.kind!=='menu'||!online()||!NET.room)return h;const i=h.indexOf('</p>');return i<0?h+tvHelpHTML(NET.room.code):h.slice(0,i+4)+tvHelpHTML(NET.room.code)+h.slice(i+4)}}

@@ -169,6 +169,13 @@ function online(room) { return [...room.clients.keys()]; }
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 // экраны-зрители (телевизор): получают то же, что игроки, но сами ничего не меняют и в список игроков не входят
 const MAX_WATCH = 3;
+// привязка телевизора: экран получает короткий код, игрок вводит его на телефоне — и экран открывает его комнату
+const pairs = new Map(); // код -> ws экрана
+function newPair(ws) {
+  if (ws.pairCode && pairs.get(ws.pairCode) === ws) return ws.pairCode;
+  for (let n = 0; n < 50; n++) { const c = String(Math.floor(1000 + Math.random() * 9000)); if (!pairs.has(c)) { pairs.set(c, ws); ws.pairCode = c; return c; } }
+  return null;
+}
 function toWatchers(room, msg) { for (const w of room.watchers || []) send(w, msg); }
 function broadcast(room, except) {
   const msg = { t: 'room', room: pub(room), online: online(room) };
@@ -275,12 +282,21 @@ wss.on('connection', ws => {
 
     if (m.t === 'join') { joinRoom(ws, m, err).catch(() => err('Не удалось войти в комнату.')); return; }
     if (m.t === 'watch') { watchRoom(ws, m, err).catch(() => err('Не удалось открыть комнату.')); return; }
+    if (m.t === 'pair') { const c = newPair(ws); if (c) send(ws, { t: 'pair', code: c }); return; }
     if (ws.watch) return; // экран только смотрит
 
     const room = ws.room;
     if (!room) return err('Вы не в комнате.');
     const me = room.players.find(p => p.pid === ws.pid);
     if (!me) return err('Вас нет в списке игроков.');
+
+    if (m.t === 'pairgo') {
+      const c = clean(m.pair), tv = pairs.get(c);
+      if (!tv || tv.readyState !== 1) return err('Телевизор с кодом ' + (c || '') + ' не найден. Проверьте цифры на экране телевизора.');
+      pairs.delete(c); tv.pairCode = null;
+      watchRoom(tv, { code: room.code }, why => send(tv, { t: 'error', why, op: 'watch' })).then(() => send(ws, { t: 'pairok' })).catch(() => err('Не удалось подключить телевизор.'));
+      return;
+    }
 
     if (m.t === 'pick') {
       if (!okHero(m.hero)) return;
@@ -362,7 +378,7 @@ wss.on('connection', ws => {
       bump(room); broadcast(room);
     }
   });
-  ws.on('close', () => detach(ws));
+  ws.on('close', () => { if (ws.pairCode && pairs.get(ws.pairCode) === ws) pairs.delete(ws.pairCode); detach(ws); });
 });
 
 // Живы ли соединения, и уборка старых пустых комнат.

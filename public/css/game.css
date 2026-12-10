@@ -962,3 +962,7 @@ html.tv .bf .fcap{font-size:42px}.html.tv .bf .fcap small{font-size:20px}
 html.tv .b3d .unit{width:110px}html.tv .b3d .unit.foe{width:150px}html.tv .b3d .unit .un{font-size:14px}html.tv .b3d .unit .ubar{height:14px}html.tv .b3d .unit .ubar span{font-size:11px;line-height:14px}
 html.tv .zone .zh{font-size:16px}html.tv .zone .zi{font-size:15px}
 html.tv .fight{position:relative}
+.tvpair{margin-top:6px}.tvpair p{font-size:20px;margin:8px 0}
+.tvpc2{font:700 clamp(64px,12vw,120px)/1 "Alegreya SC",serif;letter-spacing:.18em;color:var(--gold);margin:10px 0;min-height:1em}
+.tvman{margin-top:22px;color:var(--mut)}.tvman summary{cursor:pointer;font-size:17px}.tvman .tvform{margin-top:14px}
+.tvpairf{display:flex;gap:8px;margin:8px 0}.tvpairf input{flex:1;min-width:0;font:700 22px/1 "Alegreya Sans",sans-serif;letter-spacing:.15em;text-align:center;padding:8px;border-radius:10px;border:1px solid var(--sea);background:#0c1317;color:var(--ink)}
