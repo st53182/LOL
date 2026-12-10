@@ -11,6 +11,10 @@ import {
   ACESFilmicToneMapping, AdditiveBlending, NormalBlending, Vector3, Vector2, Raycaster
 } from 'three';
 import { buildHero, buildFoe } from './f3d-models.mjs';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const now = () => performance.now();
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -43,6 +47,23 @@ const V = new Vector3(), V2 = new Vector3(), GRAY = new Color(.22, .22, .22), TC
 /* ---------- холсты и текстуры ---------- */
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 function ctex(c, rep) { const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(rep, rep); } return t; }
+// текстуры частиц: язык пламени, клуб дыма, искра-звёздочка (рисуются один раз на холсте)
+function flameTex() {
+  const c = cnv(64, 96), x = c.getContext('2d');
+  for (let i = 0; i < 7; i++) { const cy = 70 - i * 8, r = 26 - i * 3, g = x.createRadialGradient(32 + (Math.random() - .5) * 6, cy, 0, 32, cy, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.5, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 96); }
+  const t = new CanvasTexture(c); return t;
+}
+function smokeTex() {
+  const c = cnv(64, 64), x = c.getContext('2d'); const R = rng('smoke');
+  for (let i = 0; i < 14; i++) { const px = 16 + R() * 32, py = 16 + R() * 32, r = 8 + R() * 14, g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+  return new CanvasTexture(c);
+}
+function starTex() {
+  const c = cnv(64, 64), x = c.getContext('2d'); x.translate(32, 32);
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 14); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-32, -32, 64, 64);
+  for (const [w, l] of [[3, 31], [2, 20]]) for (let k = 0; k < (l > 25 ? 2 : 2); k++) { x.save(); x.rotate(k * Math.PI / 2 + (l > 25 ? 0 : Math.PI / 4)); const lg = x.createLinearGradient(-l, 0, l, 0); lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(.5, 'rgba(255,255,255,1)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = lg; x.fillRect(-l, -w / 2, l * 2, w); x.restore(); }
+  return new CanvasTexture(c);
+}
 let SOFT = null;
 function soft() {
   if (SOFT) return SOFT; const c = cnv(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -101,15 +122,16 @@ function maskTex(W, H) { const c = cnv(W, H), x = c.getContext('2d'); x.fillStyl
 const PVS = 'attribute vec4 rgba;attribute float size;varying vec4 vC;uniform float k;void main(){vC=rgba;vec4 mv=modelViewMatrix*vec4(position,1.0);gl_PointSize=size*k/max(.1,-mv.z);gl_Position=projectionMatrix*mv;}';
 const PFS = 'uniform sampler2D map;varying vec4 vC;void main(){float a=texture2D(map,gl_PointCoord).a*vC.a;if(a<.01)discard;gl_FragColor=vec4(vC.rgb,a);}';
 class PS {
-  constructor(n, blend) {
+  constructor(n, blend, map, hdr) {
+    this.hdr = hdr || 1;
     this.n = n; this.i = 0; this.p = []; for (let k = 0; k < n; k++) this.p.push({ l: 0 });
     this.pos = new Float32Array(n * 3).fill(-99); this.col = new Float32Array(n * 4); this.sz = new Float32Array(n);
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(this.pos, 3)); g.setAttribute('rgba', new BufferAttribute(this.col, 4)); g.setAttribute('size', new BufferAttribute(this.sz, 1));
-    this.m = new ShaderMaterial({ uniforms: { map: { value: soft() }, k: { value: 300 } }, vertexShader: PVS, fragmentShader: PFS, transparent: true, depthWrite: false, blending: blend });
+    this.m = new ShaderMaterial({ uniforms: { map: { value: map || soft() }, k: { value: 300 } }, vertexShader: PVS, fragmentShader: PFS, transparent: true, depthWrite: false, blending: blend });
     this.o = new Points(g, this.m); this.o.frustumCulled = false; this.o.renderOrder = 5; this.live = 0;
   }
   emit(at, c, cnt, o = {}) {
-    const C = srgb(c), q = S.reduce ? Math.ceil(cnt / 3) : cnt;
+    const C = srgb(c).multiplyScalar(o.hdr || this.hdr), q = S.reduce ? Math.ceil(cnt / 3) : cnt;
     for (let j = 0; j < q; j++) {
       const P = this.p[this.i]; this.i = (this.i + 1) % this.n;
       const a = Math.random() * 6.283, u = Math.random() * 2 - 1, r = Math.sqrt(1 - u * u), s = (o.sp == null ? 2 : o.sp) * (.35 + Math.random() * .65), R = o.r || .12;
@@ -159,7 +181,11 @@ function init() {
   // мягкий свет со стороны зрителя: у объёмных моделей видно лица и одежду (у фигурок-портретов выключен)
   S.fill = new DirectionalLight('#ffe6c8', 0); S.fill.position.set(1.5, 3.5, 7); sc.add(S.fill, S.fill.target);
   S.flamp = new PointLight('#ff5a3c', 6, 6, 1.3); S.flamp.position.set(FOE.x + .4, 2.4, FOE.z - 1.3); sc.add(S.flamp);
-  S.spark = new PS(520, AdditiveBlending); S.dust = new PS(260, NormalBlending); sc.add(S.spark.o, S.dust.o);
+  S.spark = new PS(520, AdditiveBlending, null, 1.5); S.dust = new PS(260, NormalBlending); sc.add(S.spark.o, S.dust.o);
+  S.fire = new PS(420, AdditiveBlending, flameTex(), 1.25); S.smoke = new PS(180, NormalBlending, smokeTex()); S.star = new PS(240, AdditiveBlending, starTex(), 1.9);
+  sc.add(S.fire.o, S.smoke.o, S.star.o); S.ps = [S.spark, S.dust, S.fire, S.smoke, S.star];
+  // свечение ярких эффектов (bloom); на слабом телефоне само выключится
+  try { S.comp = new EffectComposer(r); S.comp.addPass(new RenderPass(sc, cam)); S.bloom = new UnrealBloomPass(new Vector2(256, 256), .55, .45, .86); S.comp.addPass(S.bloom); S.comp.addPass(new OutputPass()); } catch (e) { S.comp = null; }
   S.fight = new Group(); sc.add(S.fight);
   // касание фигурки = касание её таблички (прикрыть товарища, выбрать себя целью)
   let down = null; cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -175,7 +201,7 @@ function init() {
 function size() {
   if (!S.bf) return; const W = Math.max(1, S.bf.clientWidth), H = Math.max(1, S.bf.clientHeight);
   if (W === S.W && H === S.H) return; S.W = W; S.H = H; S.r.setSize(W, H, false); S.cam.aspect = W / H; S.cam.updateProjectionMatrix();
-  const k = H * S.r.getPixelRatio() * .5 / Math.tan(S.cam.fov * Math.PI / 360); S.spark.m.uniforms.k.value = k; S.dust.m.uniforms.k.value = k;
+  const k = H * S.r.getPixelRatio() * .5 / Math.tan(S.cam.fov * Math.PI / 360); for (const P of S.ps) P.m.uniforms.k.value = k; if (S.comp) { S.comp.setPixelRatio(S.r.getPixelRatio()); S.comp.setSize(W, H); }
   frame();
 }
 // кадр: камера сама отходит и сдвигается, пока все фигурки и кристаллы не встанут между верхней строкой и зонами
@@ -413,14 +439,14 @@ function evOne(e, m) {
     case 'dmg': {
       if (e.k === 'storm') { const p = posOf(e.who, m); if (p) { bolt(p.clone().add(V.set(.4, 5, .3)), p, '#dfe8ff', 360); blink('#b8ccff', 12, 350, p); S.hemi.intensity = 3; tw(350, k => { S.hemi.intensity = lerp(3, S.hemiBase || 1.25, k); }); } }
       if (C) { crystalHit(C, '#ffd0a0'); if (S.figs.foe) { flash(S.figs.foe, red, .9); S.figs.foe.shk = .07; if (!S.figs.foe.act) act(S.figs.foe, 'hit', 340); } shakeCam(.04 + Math.min(.1, (e.v || 0) * .008)); break; }
-      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
+      if (!F) break; if (e.v > 0) { flash(F, red, 1); F.shk = .09; act(F, 'hit', 440); S.spark.emit(chest(F), '#ff7a4a', 22, { sp: 2.6, life: .5, size: .08 }); S.star.emit(chest(F), '#ffd0a0', 3, { sp: .6, life: .3, size: .35 }); S.dust.emit(chest(F, .3), '#3a1410', 6, { sp: .8, g: -1.5, life: .7, size: .22, a: .6 }); shakeCam(.06 + Math.min(.16, e.v * .012)); }
       if (e.b > 0) S.spark.emit(chest(F), '#7ff0d4', 10, { sp: 1.6, life: .4, size: .07 });
       break;
     }
     case 'blk': if (F) { bubble(F, '#5fe6d4'); flash(F, '#3ad0c0', .6); if (!F.act) act(F, 'def', 600); } break;
     case 'heal':
       if (C) { C.pulse = 1; S.spark.emit(C.m.position, '#8dff9a', 12, { sp: .6, up: 1.2, g: 0, life: .9, size: .07 }); break; }
-      if (F) { flash(F, '#7dff9a', .7); for (let i = 0; i < 3; i++) setTimeout(() => S.spark.emit(chest(F, .2), '#8dff9a', 8, { sp: .5, up: 1.6, g: 0, r: .6, life: 1, size: .08 }), i * 120); }
+      if (F) { flash(F, '#7dff9a', .7); for (let i = 0; i < 3; i++) setTimeout(() => { S.spark.emit(chest(F, .2), '#8dff9a', 8, { sp: .5, up: 1.6, g: 0, r: .6, life: 1, size: .08 }); S.star.emit(chest(F, .3), '#b8ffc0', 2, { sp: .4, up: 1.2, g: 0, r: .6, life: .9, size: .18 }); }, i * 120); }
       break;
     case 'st': {
       if (!F && !C) break; const k = String(e.k || ''), c = /яд/i.test(k) ? '#9be35a' : /кров/i.test(k) ? '#ff4a4a' : /оглуш|пропуск/i.test(k) ? '#ffe066' : /слаб|уязв/i.test(k) ? '#b48cff' : /усилен|брон/i.test(k) ? '#7ff0d4' : '#c8d8ff';
@@ -530,14 +556,14 @@ function icicles(p) {
   }
   g.position.set(p.x, 0, p.z); g.scale.set(1, .001, 1); S.scene.add(g);
   tw(260, k => g.scale.set(1, Math.max(.001, eback(k)), 1), () => setTimeout(() => {
-    S.spark.emit(V.set(p.x, .4, p.z), '#e8f8ff', 26, { sp: 2.2, up: 1, life: .7, size: .07 }); S.scene.remove(g); disposeTree(g);
+    S.spark.emit(V.set(p.x, .4, p.z), '#e8f8ff', 26, { sp: 2.2, up: 1, life: .7, size: .07 }); S.star.emit(V.set(p.x, .5, p.z), '#cfeeff', 10, { sp: 1.6, up: 1, life: .6, size: .16 }); S.scene.remove(g); disposeTree(g);
   }, 420));
 }
 const SPELL = {
   // снежная буря: снег над врагами, ветер, ледяные шипы под каждой целью
   frost(A, m) {
     sigil(A, '#bfe8ff'); const L = uniq(hitsOf(m, ENEMY)), c = centroid(L);
-    tw(1500, () => { for (let i = 0; i < 5; i++) S.spark.emit(V.set(c.x + (Math.random() - .5) * 4.2, 2.4 + Math.random() * .8, c.z + (Math.random() - .5) * 2.6), Math.random() < .5 ? '#ffffff' : '#bfe8ff', 1, { sp: .6, g: -1.2, drag: .5, life: 1.5, size: .09, r: .1 }); });
+    tw(1500, () => { for (let i = 0; i < 5; i++) S.star.emit(V.set(c.x + (Math.random() - .5) * 4.2, 2.4 + Math.random() * .8, c.z + (Math.random() - .5) * 2.6), Math.random() < .5 ? '#ffffff' : '#bfe8ff', 1, { sp: .6, g: -1.2, drag: .5, life: 1.5, size: .12, r: .1, hdr: 1.4 }); if (Math.random() < .25) S.smoke.emit(V.set(c.x + (Math.random() - .5) * 4, .6 + Math.random(), c.z + (Math.random() - .5) * 2), '#dcefff', 1, { sp: .9, g: 0, drag: .6, life: 1.4, size: .9, a: .25, grow: 1 }); });
     for (let i = 0; i < 3; i++) setTimeout(() => orb(chest(A, .8), c.clone().setY(1.6 + i * .2), '#dff4ff', 380), i * 90);
     L.forEach(x => setTimeout(() => { icicles(x.p); shock(x.p, '#bfe8ff', 1.3, 620); S.spark.emit(x.p, '#e8f8ff', 18, { sp: 2, life: .6, size: .08 }); }, Math.max(0, x.at - 120)));
     setTimeout(() => { blink('#9fd8ff', 9, 700, c.clone().setY(2)); shakeCam(.07); }, (L[0] ? L[0].at : 400) - 100);
@@ -549,10 +575,11 @@ const SPELL = {
     const fl = new PointLight('#ff7a2a', 0, 6, 1.2); fl.position.copy(a0).setY(.6); S.scene.add(fl); const T = (L[0] ? L[0].at : 420) + 80;
     tw(T + 300, k => {
       const P = V.copy(a0).lerp(a1, eio(k)); fl.position.set(P.x, .6, P.z); fl.intensity = 10 * Math.sin(k * Math.PI);
-      for (let i = 0; i < 9; i++) { const w = (Math.random() - .5) * 4.4; S.spark.emit(V2.copy(P).addScaledVector(side, w).setY(.12), Math.random() < .35 ? '#ffe08a' : Math.random() < .6 ? '#ff7a2a' : '#ff3a14', 1, { sp: .4, up: 2 + Math.random() * 1.4, g: .5, life: .55, size: .2, grow: .7, r: .2 }); }
-      if (Math.random() < .4) S.dust.emit(V2.copy(P).addScaledVector(side, (Math.random() - .5) * 4).setY(.5), '#2a1a10', 1, { sp: .3, up: 1, g: .3, life: 1.3, size: .45, a: .45, grow: 1 });
+      for (let i = 0; i < 8; i++) { const w = (Math.random() - .5) * 4.4; S.fire.emit(V2.copy(P).addScaledVector(side, w).setY(.18), Math.random() < .3 ? '#ffd27a' : Math.random() < .6 ? '#ff7a2a' : '#ff4a18', 1, { sp: .3, up: 1.8 + Math.random() * 1.2, g: .6, drag: 1.2, life: .55, size: .42, grow: -.4, r: .2 }); }
+      if (Math.random() < .5) S.spark.emit(V2.copy(P).addScaledVector(side, (Math.random() - .5) * 4).setY(.3), '#ffc060', 2, { sp: .6, up: 2.4, g: .3, life: .9, size: .05 });
+      if (Math.random() < .35) S.smoke.emit(V2.copy(P).addScaledVector(side, (Math.random() - .5) * 4).setY(.9), '#2a1a12', 1, { sp: .3, up: .9, g: .2, life: 1.6, size: .9, a: .5, grow: 1.2 });
     }, () => { S.scene.remove(fl); fl.dispose && fl.dispose(); });
-    L.forEach(x => setTimeout(() => { S.spark.emit(x.p, '#ffb04a', 22, { sp: 2, up: 1, life: .8, size: .1 }); for (let i = 0; i < 4; i++) setTimeout(() => S.spark.emit(x.p, '#ff7a2a', 4, { sp: .4, up: 1.4, g: .4, life: 1, size: .06 }), i * 150); }, x.at));
+    L.forEach(x => setTimeout(() => { S.spark.emit(x.p, '#ffb04a', 22, { sp: 2, up: 1, life: .8, size: .1 }); S.fire.emit(x.p, '#ff8a3a', 12, { sp: .8, up: 1.4, g: .4, life: .6, size: .5, grow: -.3 }); for (let i = 0; i < 4; i++) setTimeout(() => S.spark.emit(x.p, '#ff7a2a', 4, { sp: .4, up: 1.4, g: .4, life: 1, size: .06 }), i * 150); }, x.at));
     setTimeout(() => shakeCam(.06), T - 200);
   },
   // молния: удар с неба в первую цель и цепью дальше
@@ -560,14 +587,15 @@ const SPELL = {
     sigil(A, '#a8c4ff'); const L = uniq(hitsOf(m, ENEMY)); if (!L.length) return;
     let prev = L[0].p.clone().add(V.set(.6, 3.4, .4));
     setTimeout(() => { S.hemi.intensity = 3.2; tw(300, k => { S.hemi.intensity = lerp(3.2, S.hemiBase || 1.25, k); }); }, Math.max(0, L[0].at - 60));
-    L.forEach((x, i) => { const from = i ? L[i - 1].p : prev; setTimeout(() => { bolt(from, x.p, '#d8e6ff', 380); bolt(from, x.p, '#8fb0ff', 300); blink('#b8ccff', 12, 350, x.p); S.spark.emit(x.p, '#e8f0ff', 22, { sp: 2.6, life: .5, size: .07 }); shakeCam(.07); }, Math.max(0, x.at - 60)); });
+    L.forEach((x, i) => { const from = i ? L[i - 1].p : prev; setTimeout(() => { bolt(from, x.p, '#d8e6ff', 380); bolt(from, x.p, '#8fb0ff', 300); blink('#b8ccff', 12, 350, x.p); S.spark.emit(x.p, '#e8f0ff', 22, { sp: 2.6, life: .5, size: .07 }); S.star.emit(x.p, '#dfe8ff', 8, { sp: 1.2, life: .45, size: .3 }); shakeCam(.07); }, Math.max(0, x.at - 60)); });
   },
   // взрыв (динамит, метеорит): снаряд по дуге и вспышка с дымом
   blast(A, m) {
     hop(A); const L = uniq(hitsOf(m, ENEMY)), c = L.length > 1 ? centroid(L) : (L[0] ? L[0].p : centroid(L)), T = L[0] ? L[0].at : 420;
     orb(chest(A, .8), c, '#ffb04a', Math.max(220, T - 40), () => {
       S.spark.emit(c, '#fff0b0', 30, { sp: 4, life: .5, size: .12 }); S.spark.emit(c, '#ff7a2a', 50, { sp: 3, up: .6, life: .9, size: .1 });
-      S.dust.emit(c, '#1c1410', 26, { sp: 1.6, up: .7, g: .2, life: 1.8, size: .55, a: .7, grow: 1.4 });
+      S.fire.emit(c, '#ffb04a', 40, { sp: 2.2, up: .8, g: .3, drag: 2.2, life: .6, size: .7, grow: -.3 }); S.star.emit(c, '#fff3c0', 8, { sp: 1.4, life: .35, size: .6 });
+      S.smoke.emit(c, '#1c1410', 26, { sp: 1.3, up: 1, g: .25, life: 2.2, size: 1, a: .75, grow: 1.4 });
       shock(c, '#ffb04a', 3.2, 650); setTimeout(() => shock(c, '#ff5a2a', 2.2, 550), 90); blink('#ffa040', 16, 600, c.clone().setY(1.2)); shakeCam(.24);
     });
   },
@@ -579,17 +607,17 @@ const SPELL = {
   // духи-волки: призрачные огни прыгают по дуге к каждой цели
   spirit(A, m) {
     sigil(A, '#7ff7ff'); const L = hitsOf(m, ENEMY).filter(x => true);
-    L.filter((x, i, a) => a.findIndex(y => y.at === x.at) === i).forEach((x, i) => setTimeout(() => orb(chest(A, .5), x.p, '#9ff7ff', 300, () => { slash(x.p, '#7ff7ff', i % 2); S.spark.emit(x.p, '#c8ffff', 16, { sp: 2, life: .5, size: .08 }); }), Math.max(0, x.at - 300)));
+    L.filter((x, i, a) => a.findIndex(y => y.at === x.at) === i).forEach((x, i) => setTimeout(() => orb(chest(A, .5), x.p, '#9ff7ff', 300, () => { slash(x.p, '#7ff7ff', i % 2); S.spark.emit(x.p, '#c8ffff', 16, { sp: 2, life: .5, size: .08 }); S.star.emit(x.p, '#9ff7ff', 6, { sp: 1, life: .5, size: .3 }); }), Math.max(0, x.at - 300)));
   },
   // призраки тумана: лиловые огни летят ко всем врагам, оставляя дымку
   wraith(A, m) {
     sigil(A, '#b88bff'); const L = uniq(hitsOf(m, ENEMY));
-    L.forEach((x, i) => setTimeout(() => orb(chest(A, .9), x.p, '#c49bff', 340, () => { S.dust.emit(x.p, '#3a1a5a', 10, { sp: .8, up: .4, g: .1, life: 1.3, size: .4, a: .55, grow: 1 }); S.spark.emit(x.p, '#d8b8ff', 14, { sp: 1.6, life: .6, size: .08 }); }), Math.max(0, x.at - 340 + i * 20)));
+    L.forEach((x, i) => setTimeout(() => orb(chest(A, .9), x.p, '#c49bff', 340, () => { S.smoke.emit(x.p, '#5a2a8a', 10, { sp: .7, up: .5, g: .1, life: 1.5, size: .8, a: .55, grow: 1.2 }); S.star.emit(x.p, '#d8b8ff', 5, { sp: 1, life: .5, size: .25 }); S.spark.emit(x.p, '#d8b8ff', 14, { sp: 1.6, life: .6, size: .08 }); }), Math.max(0, x.at - 340 + i * 20)));
   },
   // туманный покров: столбы светлого тумана поднимаются вокруг каждого героя
   mist(A, m) {
     sigil(A, '#9effc0'); const L = uniq(hitsOf(m, HERO));
-    L.forEach(x => { const F = S.figs[x.who]; if (!F) return; setTimeout(() => { bubble(F, '#9effc0'); for (let i = 0; i < 5; i++) setTimeout(() => S.spark.emit(chest(F, .1), i % 2 ? '#e8fff0' : '#9effc0', 6, { sp: .4, up: 1.5, g: 0, r: .8, life: 1.1, size: .1 }), i * 110); S.dust.emit(V.set(F.home.x, .2, F.home.z), '#cfe8d8', 6, { sp: .5, up: .3, g: 0, life: 1.6, size: .6, a: .25, grow: 1.4 }); }, Math.max(0, x.at - 100)); });
+    L.forEach(x => { const F = S.figs[x.who]; if (!F) return; setTimeout(() => { bubble(F, '#9effc0'); for (let i = 0; i < 5; i++) setTimeout(() => S.spark.emit(chest(F, .1), i % 2 ? '#e8fff0' : '#9effc0', 6, { sp: .4, up: 1.5, g: 0, r: .8, life: 1.1, size: .1 }), i * 110); S.smoke.emit(V.set(F.home.x, .3, F.home.z), '#d8f2e0', 8, { sp: .5, up: .5, g: 0, life: 1.8, size: 1, a: .35, grow: 1.4 }); S.star.emit(chest(F, .6), '#b8ffd0', 6, { sp: .6, up: 1, g: 0, life: .9, size: .2 }); }, Math.max(0, x.at - 100)); });
   },
   // клич стаи: рык расходится кругом, у каждого героя вспыхивает ярость
   roar(A, m) {
@@ -664,7 +692,7 @@ function update(t, dt) {
   if (S.field === 'storm' && !S.reduce && Math.random() < dt / 5) skyBolt();
   if (S.wisps) for (const w of S.wisps) { w.position.x += w.userData.v * dt; if (w.position.x > 9) w.position.x = -9; if (w.position.x < -9) w.position.x = 9; }
   if (S.motes && !S.reduce) S.motes.rotation.y = s * .02;
-  S.spark.update(dt); S.dust.update(dt);
+  for (const P of S.ps) P.update(dt);
   // камера: медленно дышит, на ударах дрожит
   const sw = S.reduce ? 0 : 1, P = S.camPos, Tg = S.camTgt;
   S.cam.position.set(P.x + Math.sin(s * .17) * .22 * sw + S.ci.x, P.y + Math.sin(s * .11) * .08 * sw + S.ci.y, P.z + S.ci.z);
@@ -691,13 +719,15 @@ function place() {
   }
   for (const r of rs) r.E.el.style.transform = 'translate3d(' + Math.round(r.x) + 'px,' + Math.round(r.y) + 'px,0)';
 }
+function draw() { if (S.comp && !S.noBloom && !S.reduce) S.comp.render(); else S.r.render(S.scene, S.cam); }
 function loop() {
   S.raf = 0; if (!S.cv || !S.cv.isConnected || S.lost) return;
   S.raf = requestAnimationFrame(loop);
   const t = now(), dt = Math.min(.05, (t - (S.last || t)) / 1000); S.last = t;
-  stepTw(t); update(t, dt); S.r.render(S.scene, S.cam); place();
+  stepTw(t); update(t, dt); draw(); place();
   // слабый телефон: если кадры долго идут медленнее 30 в секунду, рисуем в меньшем разрешении
   S.avg = S.avg == null ? dt : S.avg * .97 + dt * .03; S.slowT = S.avg > .034 ? (S.slowT || 0) + dt : 0;
+  if (S.slowT > 2.5 && S.r.getPixelRatio() <= 1 && S.comp && !S.noBloom) { S.slowT = 0; S.avg = null; S.noBloom = true; }
   if (S.slowT > 2.5 && S.r.getPixelRatio() > 1) { S.slowT = 0; S.avg = null; S.r.setPixelRatio(Math.max(1, S.r.getPixelRatio() - .5)); S.W = S.H = 0; size(); }
 }
 
@@ -730,7 +760,7 @@ const F3D = {
     if (fresh || zH !== S.zH || S.fW !== S.W || S.fH !== S.H || S.crys.length !== S.fC) { S.zH = zH; S.fW = S.W; S.fH = S.H; S.fC = S.crys.length; frame(); }
     sync(m);
     if (!S.raf) { S.last = now(); S.raf = requestAnimationFrame(loop); }
-    update(now(), 0); S.r.render(S.scene, S.cam); place();
+    update(now(), 0); draw(); place();
     return true;
   },
   play(fx) {

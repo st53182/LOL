@@ -62,6 +62,7 @@ const A={
  cplay(){A.cgo(false)},cboost(){A.cgo(true)},
  cgo(b){if(!G.fight||!myFight()||!UI.csel)return;const s=curSel(G.fight);UI.csel=null;if(!s){render();return}flyFrom(document.querySelector('.card2.sel'));playCard(s.k,s.t,b)},
  ccancel(){UI.csel=null},
+ uinfo(d){UI.uinfo=d.w&&UI.uinfo!==d.w?d.w:null},stopen(){UI.stOpen=!UI.stOpen;LS.set('tk.stopen',UI.stOpen?1:0)},
  ztarget(d){if(!G.fight||!myFight())return;const z=d.z==='me'?'me':/^[pa]\d$/.test(d.z)?d.z:+d.z;const s=UI.csel&&curSel(G.fight);
   if(s){if(s.tl.includes(z))UI.csel.t=z}else if(z!=='me')UI.aim=UI.aim===z?null:z},
  endround(){if(myFight())endHero()},loot(d){if(myTurn())takeLoot(+d.k)},redo(){if(myFight())redoHand()},flee(){if(myFight()||myTurn())fleeFight()},fnext(){if(myTurn())fightNext()},ftalk(){if(myFight())talkFight()},fmore(){if(myTurn())fightNext(1)},fini(){if(myFight())iniFight()},

@@ -8,6 +8,7 @@
 const ARCH_ALLY={blade:'ally_blade',ranger:'ally_ranger',seer:'ally_seer',bard:'ally_bard'};
 // f.pi — номера героев в G.heroes (−1 — тот, чей ход: так читаются старые сохранения), f.ps — их руки и статусы
 const ME=f=>f.ps[f.cur];
+if(UI.stOpen==null)UI.stOpen=!!LS.get('tk.stopen',0);
 const fhOf=(f,p)=>{const i=f.pi[p];return i>=0&&G.heroes[i]?G.heroes[i]:act()};
 const fh=f=>fhOf(f,f.cur);
 const fAlive=f=>f.pi.map((_,p)=>p).filter(p=>!f.ps[p].dn&&fhOf(f,p).hp>0);
@@ -123,7 +124,7 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
  fl(f,'Снимите врагу здоровье: зоны атаки бьются уроном, зоны защиты продавливаются картами защиты. Приёмы сбивайте картами приёмов, пока не сработали.');if(f.adds)fl(f,'С врагом подручные: '+f.adds.length+' × «'+ADDS[f.adds[0].t].n+'». Их можно бить картами атаки, заклинания задевают всех. Когда главный враг падёт, подручные разбегутся.');if(F.p2)fl(f,'У этого врага две фазы.');
  if(n>1)fl(f,'В бою весь отряд: '+party.map(x=>x.name).join(', ')+'. Ходите по очереди, враг бьёт каждого, а приём — всех сразу.'+(trustOf()<=-2?' В отряде трещина: товарищи начинают ослабленными.':''));
  setFx(f,[],{deal:1,intro:1});
- G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;UI.aim=null;commit();render()}
+ G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;UI.aim=null;UI.uinfo=null;commit();render()}
 
 function addsFlee(f,ev,at){(f.adds||[]).forEach((a,i)=>{if(a.done)return;a.done=true;a.fled=1;if(ev)ev.push({t:'close',who:'a'+i,k:'flee',d:at})})}
 function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;addsFlee(f,ev,at);
@@ -143,7 +144,7 @@ function hurtZone(f,j,v,ev,at,kind){const z=f.foe.z[j],Z=foeOf(f).z[j];if(!z||z.
  ev.push({t:'dmg',who:'z'+j,v:l,b:0,k:kind||'',d:at});if(z.v<=0)closeZone(f,j,ev,at+180);return l}
 
 function cardDmg(c,f,h){const d=c.d;if(!d.dmg)return 0;let base=d.dmg;if(f&&f.mod==='storm'&&c.fx==='storm')base+=2;if(f&&f.mod==='night'&&c.t==='atk'&&ME(f)&&!ME(f).nt)base+=3;if(d.if&&d.if.dmg&&f&&f.foe.st[d.if.st]>0)base+=d.if.dmg;if(d.pst&&f)base+=d.pst*foeStatusCount(f);return atkVal(f,h,base)}
-function playCard(k,tg,boost){const f=G.fight;if(!f||f.over)return;const h=fh(f),me=ME(f);if(!(me.energy>0))return;const id=me.hand[k],c0=CARDS[id];if(!c0)return;
+function playCard(k,tg,boost){const f=G.fight;if(!f||f.over)return;UI.uinfo=null;const h=fh(f),me=ME(f);if(!(me.energy>0))return;const id=me.hand[k],c0=CARDS[id];if(!c0)return;
  boost=!!boost&&(h.sta||0)>=boostCost(c0);const c={...c0,d:{...heroD(boost?boostD(c0.d):c0.d,h)}};if(f.mod==='heat'&&c.d.burn)c.d.burn+=2;
  const tl=targetsOf(f,id);if(tl.length){if(!tl.includes(tg))tg=tl[0]}else tg=null;
  me.energy--;if(boost)h.sta-=boostCost(c0);me.hand.splice(k,1);if(c.x)f.exh.push(id);else me.disc.push(id);
@@ -287,13 +288,25 @@ const ST_X={weak:'бьёт на четверть слабее',vuln:'получ�
  keep:'броня не сгорает в конце раунда',frz:'скован льдом и пропустит следующий удар'};
 const ST_R={weak:1,vuln:1};
 const stPills=o=>Object.keys(ST_N).map(k=>o[k]?`<span class="stp ${GOOD_ST.includes(k)?'g':'b'} s-${k}" title="${esc(ST_N[k]+': '+ST_X[k]+(ST_R[k]?'; раундов: '+o[k]:''))}">${ST_I[k]} ${ST_N[k]}${k==='keep'||k==='stun'?'':' '+o[k]}</span>`:'').join('');
+// на бойце — только значки с числом; подробности — по нажатию на бойца
+const stIcons=o=>Object.keys(ST_I).map(k=>o[k]?`<span class="sti ${GOOD_ST.includes(k)?'g':'b'}" title="${esc((k==='frz'?'скован':ST_N[k])+': '+ST_X[k])}">${ST_I[k]}${k==='keep'||k==='stun'||k==='frz'?'':o[k]}</span>`:'').join('');
+const stRows=o=>Object.keys(ST_X).filter(k=>o[k]).map(k=>`<li class="${GOOD_ST.includes(k)?'g':'b'}"><b>${ST_I[k]} ${k==='frz'?'скован':ST_N[k]}${k==='keep'||k==='stun'||k==='frz'?'':' '+o[k]}</b> — ${ST_X[k]}${ST_R[k]?' (раундов: '+o[k]+')':''}.</li>`).join('');
+// карточка бойца: здоровье, что сделает в ход врага, его состояния с объяснением
+function uinfoHTML(f,w){if(!w||f.over)return'';let name='',hp='',act='',st={};
+ if(w==='foe'){const[v,m]=foeHp(f);name=foeTitle(f);hp=v+' из '+m;st=f.foe.st;act=foeOf(f).z.map((Z,j)=>f.foe.z[j].done?'':`<li><b>${esc(Z.n)}</b>: ${esc(zoneActText(f,j))}${Z.t!=='skl'&&f.pi.length>1&&f.ps[f.foe.z[j].tg]?' → '+esc(fhOf(f,f.foe.z[j].tg).name):''}</li>`).join('')}
+ else if(/^a\d$/.test(w)){const a=f.adds&&f.adds[+w.slice(1)];if(!a||a.done)return'';const A=ADDS[a.t],x=f.ps[a.tg]?fhOf(f,a.tg):null;name=A.n+' · подручный';hp=a.v+' из '+a.mx;st={burn:a.burn,frz:a.frz};
+  act=a.frz?'<li>Скован льдом — пропустит удар.</li>':`<li>Ударит на ${foeHit(f,A.atk)}${A.hits>1?' два раза':''}${x?' — '+esc(x.name):''}${A.weak?', ослабит':''}${A.vuln?', сделает уязвимым':''}.</li>`}
+ else if(/^p\d$/.test(w)){const p=+w.slice(1),x=fhOf(f,p),m=f.ps[p];if(!m)return'';name=x.name;hp=Math.max(0,x.hp)+' из '+hpMax(x)+(m.block?' · броня '+m.block:'');st=m.st;const n=incoming(f,p);act=n?`<li>В ход врага по нему придётся до ${n} урона (до брони).</li>`:'<li>В ход врага по нему никто не целится.</li>'}
+ const rows=stRows(st);
+ return`<div class="uinfo" data-a="uinfo" data-w="" role="dialog" aria-label="${esc(name)}"><div class="uih"><b>${esc(name)}</b><span>здоровье ${hp}</span><span class="uix">✕</span></div><ul>${act}${rows||'<li class="mut">Состояний нет.</li>'}</ul></div>`}
 // расшифровка всех состояний в бою: у кого, что и на сколько
-function stListHTML(f){if(f.over)return'';const W=FIELDS[f.mod],by={},put=(who,o)=>{for(const k of Object.keys(ST_X))if(o[k]){by[k]=by[k]||[];by[k].push(who+(k==='keep'||k==='stun'||k==='frz'?'':' '+o[k]))}};
+function stListHTML(f){if(f.over)return'';if(!UI.stOpen){const W=FIELDS[f.mod],ic=[];const all=[f.foe.st,...f.ps.map(m=>m.st),...(f.adds||[]).filter(a=>!a.done).map(a=>({burn:a.burn,frz:a.frz}))];for(const k of Object.keys(ST_I))if(all.some(o=>o[k]))ic.push(ST_I[k]);
+  return`<button class="stsum" data-a="stopen" aria-expanded="false">${W?`<b>${W.i} ${W.n}</b>`:''}${ic.length?`<span>Состояния: ${ic.join(' ')}</span>`:'<span class="mut">Состояний нет</span>'}<span class="mut">подробнее ▾</span></button>`}const W=FIELDS[f.mod],by={},put=(who,o)=>{for(const k of Object.keys(ST_X))if(o[k]){by[k]=by[k]||[];by[k].push(who+(k==='keep'||k==='stun'||k==='frz'?'':' '+o[k]))}};
  put(foeTitle(f),f.foe.st);(f.adds||[]).forEach(a=>{if(!a.done)put(ADDS[a.t].n,{burn:a.burn,frz:a.frz})});
  f.pi.forEach((_,p)=>{const m=f.ps[p];if(!m.dn)put(fhOf(f,p).name,m.st)});
  const rows=(W?[`<li class="fld"><b>${W.i} ${W.n}</b><span class="mut"> — ${W.x}.</span></li>`]:[]).concat(Object.keys(by).map(k=>{const c={};by[k].forEach(x=>c[x]=(c[x]||0)+1);
   return`<li class="${GOOD_ST.includes(k)?'g':'b'}"><b>${ST_I[k]} ${k==='frz'?'скован':ST_N[k]}</b>: ${Object.keys(c).map(x=>esc(x)+(c[x]>1?' ×'+c[x]:'')).join(' · ')}<span class="mut"> — ${ST_X[k]}${ST_R[k]?' (число — сколько раундов осталось)':''}.</span></li>`}));
- return rows.length?`<ul class="stlist small" aria-label="Состояния в бою">${rows.join('')}</ul>`:''}
+ return`<div class="stopen"><button class="stsum on" data-a="stopen" aria-expanded="true"><span>Погода, состояния, подсказки</span><span class="mut">свернуть ▴</span></button>${rows.length?`<ul class="stlist small" aria-label="Состояния в бою">${rows.join('')}</ul>`:''}<div class="zleg small"><span class="za">Атака — бейте уроном</span><span class="zd">Защита — давите картами защиты</span><span class="zs">Приём — сбивайте картами приёмов, пока не сработал</span></div><p class="small mut">Нажмите на бойца на поле — покажет, что с ним и что он сделает. Поверните телефон — бой разложится горизонтально.</p>${typeof f3dSwHTML==='function'?f3dSwHTML():''}</div>`}
 function cardFx(c,h,f){const d={...heroD(c.d,h)},p=[];if(f&&f.mod==='heat'&&d.burn)d.burn+=2;c={...c,d};
  if(d.dmg)p.push(cardDmg(c,f,h)+' урона'+(d.hits>1?' ×'+d.hits:'')+(c.aoe?' по всем врагам':d.rnd?' ×'+d.rnd+' по случайным врагам':d.chain?', молния бьёт до '+d.chain+' целей':''));
  if(d.all)p.push('всему отряду:');
@@ -326,13 +339,13 @@ function zoneHTML(f,j,tg,aim,click){const Z=foeOf(f).z[j],z=f.foe.z[j],mx=zMaxF(
 function addHTML(f,i,tg,aim){const a=f.adds[i],A=ADDS[a.t],w=Math.round(a.v/a.mx*100),many=f.pi.length>1,x=f.ps[a.tg]?fhOf(f,a.tg):null;
  const it=a.done?(a.fled?'сбежал':'повержен'):a.frz?'❄ скован':`<svg><use href="#i-danger"/></svg>${foeHit(f,A.atk)}${A.hits>1?'×'+A.hits:''}${many&&x?` <span class="ztg" style="--hc:${col(x.color)}">→ ${esc(x.name)}</span>`:''}`;
  const lab=`${A.n}, подручный: здоровье ${a.v} из ${a.mx}. ${a.done?(a.fled?'Сбежал.':'Повержен.'):a.frz?'Скован и пропустит удар.':'В ход врага ударит на '+foeHit(f,A.atk)+(A.hits>1?' два раза':'')+(many&&x?' — '+x.name:'')+'.'}`;
- return`<div class="unit add ${a.done?'dead':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-a${i}" style="--hc:#d0603e" ${tg?`data-a="ztarget" data-z="a${i}" role="button" tabindex="0"`:''} aria-label="${esc(lab)}${tg?'. Можно выбрать целью':''}${aim?'. Выбран целью':''}">
+ return`<div class="unit add ${a.done?'dead':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-a${i}" style="--hc:#d0603e" ${tg?`data-a="ztarget" data-z="a${i}" role="button" tabindex="0"`:a.done?'':`data-a="uinfo" data-w="a${i}" role="button" tabindex="0"`} aria-label="${esc(lab)}${tg?'. Можно выбрать целью':''}${aim?'. Выбран целью':''}">
   <div class="ti"><img src="${AP}${A.art}.webp" data-fb="${AP}dng-0.webp" alt="" decoding="async"></div><div class="un">${esc(A.n)}</div>
-  <div class="ubar"><i class="lag" data-w="${w}"></i><i class="now" style="width:${w}%"></i><span>${a.v}/${a.mx}</span></div><div class="ain">${it}</div>${a.burn&&!a.done?`<div class="usts">${stPills({burn:a.burn})}</div>`:''}</div>`}
+  <div class="ubar"><i class="lag" data-w="${w}"></i><i class="now" style="width:${w}%"></i><span>${a.v}/${a.mx}</span></div><div class="ain">${it}</div>${a.burn&&!a.done?`<div class="usts">${stIcons({burn:a.burn})}</div>`:''}</div>`}
 const incHTML=(f,p)=>{const n=incoming(f,p);return n>0?`<span class="uinc" title="Столько урона прилетит в ход врага, до брони">⚔ ${n}</span>`:''};
-function unitHTML(who,name,img,fb,st,col2,big,bar,extra,tg,aim){return`<div class="unit ${who} ${big?'big':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-${who}" style="--hc:${col2}" ${tg?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':''}>
+function unitHTML(who,name,img,fb,st,col2,big,bar,extra,tg,aim){return`<div class="unit ${who} ${big?'big':''} ${tg?'tgt':''} ${aim?'aim':''}" id="u-${who}" style="--hc:${col2}" ${tg?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':`data-a="uinfo" data-w="${who}" role="button" tabindex="0"`}>
  ${extra||''}<div class="ti"><img src="${esc(img)}"${fb?` data-fb="${fb}"`:''} alt="" decoding="async">${st.blk?`<span class="ublk"><svg><use href="#i-quest"/></svg>${st.blk}</span>`:''}</div>
- <div class="un">${esc(name)}</div>${bar||''}<div class="usts">${stPills(st)}</div></div>`}
+ <div class="un">${esc(name)}</div>${bar||''}<div class="usts">${stIcons(st)}</div></div>`}
 function curSel(f){const s=UI.csel;if(!s||!myFight()||f.over||ME(f).hand[s.k]!==s.id||!(ME(f).energy>0))return null;const tl=targetsOf(f,s.id);const t=tl.includes(s.t)?s.t:defTarget(f,s.id);return{...s,tl,t}}
 // панель выбранной карты: цель, «Сыграть», «Усилить»
 function cactHTML(f,h,sel){const c=CARDS[sel.id],n=boostCost(c),can=(h.sta||0)>=n,F=foeOf(f),b=heroD(c.d,h).block||0;
@@ -351,11 +364,11 @@ function fightHTML(){const f=G.fight,h=fh(f),me=ME(f),mine=myFight(),can=mine&&!
  const stun=f.foe.st.stun&&!f.over?'<div class="intent3 st"><svg><use href="#i-event"/></svg><b>оглушён</b></div>':'';
  const selC=sel&&CARDS[sel.id];
  // герой, чей сейчас ход в бою, — крупно; остальные участники — маленькими портретами (по ним тоже бьют, их можно прикрыть)
- const big=`<div class="unit me big2 ${me.dn?'down':''}" id="u-${uid(f.cur)}" style="--hc:${col(h.color)}" ${sel&&sel.tl.includes('me')?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':''}>
+ const big=`<div class="unit me big2 ${me.dn?'down':''}" id="u-${uid(f.cur)}" style="--hc:${col(h.color)}" ${sel&&sel.tl.includes('me')?'data-a="ztarget" data-z="me" role="button" tabindex="0" aria-label="Цель: вы сами"':`data-a="uinfo" data-w="${uid(f.cur)}" role="button" tabindex="0"`}>
   <div class="ti"><img src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="" decoding="async">${me.block?`<span class="ublk"><svg><use href="#i-quest"/></svg>${me.block}</span>`:''}</div>
-  <div class="un">${esc(h.name)}</div>${hpBar(h)}<div class="usts">${stPills(me.st)}</div>${me.dn?'':incHTML(f,f.cur)}</div>`;
+  <div class="un">${esc(h.name)}</div>${hpBar(h)}<div class="usts">${stIcons(me.st)}</div>${me.dn?'':incHTML(f,f.cur)}</div>`;
  const mini=many?`<div class="pmini">${f.pi.map((_,p)=>{if(p===f.cur)return'';const x=fhOf(f,p),m=f.ps[p],t='p'+p,tg=sel&&sel.tl.includes(t),aim=sel&&sel.t===t;
-   return`<div class="unit pm ${m.dn||x.hp<=0?'down':''} ${tg?'tgt':''} ${aim?'aim':''} ${online()&&!(NET.online||[]).includes(x.pid)?'off':''}" id="u-${t}" style="--hc:${col(x.color)}" ${tg?`data-a="ztarget" data-z="${t}" role="button" tabindex="0" aria-label="Прикрыть: ${esc(x.name)}"`:`aria-label="${esc(x.name)}: здоровье ${Math.max(0,x.hp)} из ${hpMax(x)}${m.block?', броня '+m.block:''}${m.dn?', выбыл':''}"`}>
+   return`<div class="unit pm ${m.dn||x.hp<=0?'down':''} ${tg?'tgt':''} ${aim?'aim':''} ${online()&&!(NET.online||[]).includes(x.pid)?'off':''}" id="u-${t}" style="--hc:${col(x.color)}" ${tg?`data-a="ztarget" data-z="${t}" role="button" tabindex="0" aria-label="Прикрыть: ${esc(x.name)}"`:`data-a="uinfo" data-w="${t}" role="button" tabindex="0" aria-label="${esc(x.name)}: здоровье ${Math.max(0,x.hp)} из ${hpMax(x)}${m.block?', броня '+m.block:''}${m.dn?', выбыл':''}"`}>
     <div class="ti"><img src="${esc(portraitSrc(x))}" data-fb="${AP}arch-${x.arch}.webp" alt="" decoding="async">${m.block?`<span class="ublk"><svg><use href="#i-quest"/></svg>${m.block}</span>`:''}</div>
     <div class="un">${esc(x.name)}</div>${hpBar(x)}${m.dn||x.hp<=0?'':incHTML(f,p)}</div>`}).join('')}</div>`:'';
  const order=many?`<div class="porder small">${f.pi.map((_,p)=>{const x=fhOf(f,p),m=f.ps[p];return`<span class="${p===f.cur?'cur':m.dn||x.hp<=0?'dn':p<f.cur?'done':''}">${esc(x.name)}</span>`}).join(' → ')} → враг</div>`:'';
@@ -365,9 +378,9 @@ function fightHTML(){const f=G.fight,h=fh(f),me=ME(f),mine=myFight(),can=mine&&!
   ${mini}${big}${f.over&&typeof fendHTML==='function'?fendHTML(f):''}
   ${unitHTML('foe',foeTitle(f),foeArt(f),'',f.foe.st,'#ff6b4a',1,foeBar,stun,false)}
   ${f.adds&&f.adds.length?`<div class="adds">${f.adds.map((a,i)=>addHTML(f,i,sel&&sel.tl.includes('a'+i),sel?sel.t==='a'+i:UI.aim==='a'+i&&!a.done)).join('')}</div>`:''}
-  ${mine&&!f.over?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}
+  ${mine&&!f.over&&!UI.uinfo?tipHTML(sel&&selC.t==='def'?'csel':'fight'):''}${uinfoHTML(f,UI.uinfo)}
   <div class="zones" style="--n:${F.z.length}">${F.z.map((Z,j)=>zoneHTML(f,j,sel&&sel.tl.includes(j),sel?sel.t===j:UI.aim===j&&!f.foe.z[j].done,can)).join('')}</div>
- </div>${stListHTML(f)}${typeof f3dSwHTML==='function'?f3dSwHTML():''}${f.over?'':order+`<div class="zleg small"><span class="za">Атака — бейте уроном</span><span class="zd">Защита — давите картами защиты</span><span class="zs">Приём — сбивайте картами приёмов, пока не сработал</span></div>`}
+ </div>${f.over?(typeof f3dSwHTML==='function'?f3dSwHTML():''):stListHTML(f)+order}
  ${f.over?`<div class="fres"><h3 class="h3">${f.over==='win'?(F.boss?'Врата открыты':f.res&&f.res.peace?'Мир':'Победа'):many?'Отряд без сил':'Вы без сил'}</h3><p class="small mut">${esc(f.log[0]||'')}</p><div class="chips">${(f.res?f.res.chips:[]).map(c=>`<span class="chip ${c.c}">${esc(c.t)}</span>`).join('')}</div>${f.over==='win'&&G.dko&&typeof dkOfferHTML==='function'?f.pi.map((_,p)=>dkOfferHTML(fhOf(f,p))).join(''):''}${f.over==='win'?lootHTML(f,own):''}
   ${own?`<div class="ctl2"><button class="btn pri" data-a="fnext">${F.boss&&f.over==='win'?'Завершить экспедицию':'Дальше'}</button>${f.over==='win'&&!F.boss&&(act().ini||0)>0?'<button class="btn" data-a="fmore">Ещё действие · −1 инициатива</button>':''}</div>`:`<p class="small mut">Ждём, пока ${esc(act().name)} продолжит.</p>`}</div>`
  :`<div class="fbar"><div class="en" aria-label="Розыгрышей осталось: ${me.energy}" title="Розыгрыши">${'<span></span>'.repeat(Math.min(me.energy,4))}<b>${me.energy}</b></div>
