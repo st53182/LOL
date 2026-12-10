@@ -45,6 +45,7 @@ function sparHTML(roster0,LG){const h=roster.find(x=>UI.sel.includes(x.id))||nul
  return`<p class="small mut">Один герой и один враг — сразу в бой, без карты и экспедиции. Чтобы проверить колоду и врагов: опыт, золото и раны в героя не записываются.</p>${roster0}
  <label class="small mut" for="sparsel" style="display:block;margin-top:10px">Враг</label>
  <select id="sparsel" style="width:100%;min-height:44px;margin-top:4px"><option value="" ${v===''?'selected':''}>Случайный враг</option>${groups}</select>
+ ${typeof f3dSwHTML==='function'?f3dSwHTML():''}
  <button class="btn pri hgo" data-a="spargo" ${v!==''?`data-k="${v}"`:''} ${LG||!h?'disabled':''}>${LG?'Сначала закончите текущую экспедицию':h?'В бой · '+esc(h.name):'Отметьте героя'}</button>
  ${L.length?`<div class="small mut" style="margin-top:10px"><b>Последние бои</b><ul class="sparlog">${L.map(r=>`<li>${(SPAR_RES[r.res]||SPAR_RES.quit)[0]} · ${esc(r.hero)} — ${esc(r.name)} · раундов ${r.rounds} · здоровье ${r.hp}/${r.max}</li>`).join('')}</ul></div>`:''}`}
 Object.assign(A,{spargo(d){if(localGame()){toast('Сначала закончите текущую экспедицию');return}UI.sheet=null;sparStart(d&&d.k!=null&&d.k!==''?+d.k:null)},

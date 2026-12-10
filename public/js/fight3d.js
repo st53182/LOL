@@ -1,8 +1,9 @@
 // Туманный Компас — бои в 3D. Сцена на WebGL (three.js, js/f3d.bundle.js) рисует поле, героев и врага, фонарь, туман, удары и щиты;
 // карты, зоны и вся логика боя прежние. Сцена грузится при первом бое. Вид боя выбирается в «Звук и вид»:
-// объёмные модели (model), фигурки-портреты на подставках (fig) или плоское поле (flat). Без WebGL — плоское поле.
-const F3M={model:'3D-модели',fig:'3D-фигурки',flat:'Плоское поле'};
-const F3={mode:F3M[LS.get('tk.f3m','')]?LS.get('tk.f3m',''):LS.get('tk.f3d',true)===false?'flat':'model',load:null,fail:false,gl:null};
+// фигурки-портреты на подставках (fig) или плоское поле (flat). Без WebGL — плоское поле.
+// Объёмные модели (mode 'model', src/f3d-models.mjs) в сцене остались, но в выбор не входят: до уровня художественных моделей им далеко.
+const F3M={fig:'3D-фигурки',flat:'Плоское поле'};
+const F3={mode:F3M[LS.get('tk.f3m','')]?LS.get('tk.f3m',''):LS.get('tk.f3d',true)===false?'flat':'fig',load:null,fail:false,gl:null};
 Object.defineProperty(F3,'on',{get(){return F3.mode!=='flat'}});
 function f3dOk(){if(F3.fail)return false;if(F3.gl==null){try{const c=document.createElement('canvas');F3.gl=!!(window.WebGLRenderingContext&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){F3.gl=false}}return F3.gl}
 const f3dUse=()=>F3.on&&f3dOk();
@@ -28,8 +29,10 @@ function f3dSync(){const f=G&&G.fight,bf=document.querySelector('#sheet .fight .
 {const base=renderSheet;renderSheet=function(...a){const r=base(...a);try{f3dSync()}catch(e){console.warn(e)}return r}}
 {const base=runFx;runFx=function(){const f=G&&G.fight;if(f&&f.fx&&window.F3D&&f3dUse()&&document.querySelector('#sheet .bf.b3d'))try{F3D.play(f3dFx(f))}catch(e){console.warn(e)}base()}}
 // вид боя: data-v — model, fig или flat; без значения — следующий по кругу
-A.f3d=function(d){const v=d&&F3M[d.v]?d.v:{model:'fig',fig:'flat',flat:'model'}[F3.mode];F3.mode=v;LS.set('tk.f3m',v);LS.set('tk.f3d',v!=='flat');
+A.f3d=function(d){const v=d&&F3M[d.v]?d.v:{fig:'flat',flat:'fig'}[F3.mode];F3.mode=v;LS.set('tk.f3m',v);LS.set('tk.f3d',v!=='flat');
  if(v==='flat'&&window.F3D)F3D.detach();toast(v==='flat'?'Бои на плоском поле':f3dOk()?'Вид боя: '+F3M[v]:'Этот браузер не умеет WebGL — бои останутся плоскими')};
-const F3D_TXT={model:'объёмные герои и враги: замах, удар, выстрел, защита, падение',fig:'портреты на подставках, как фигурки на столе',flat:'картинка врага и портреты, без 3D; легче для старого телефона'};
+const F3D_TXT={fig:'портреты на подставках, как фигурки на столе',flat:'картинка врага и портреты, без 3D; легче для старого телефона'};
+// короткий выбор вида прямо в бою и в пробном бою: три кнопки в ряд
+function f3dSwHTML(){if(!f3dOk())return'';return`<div class="f3dseg" role="group" aria-label="Вид боя"><span class="small mut">Вид боя</span>${Object.keys(F3M).map(k=>`<button class="${F3.mode===k?'on':''}" data-a="f3d" data-v="${k}" aria-pressed="${F3.mode===k}">${{fig:'3D-фигурки',flat:'Плоское поле'}[k]}</button>`).join('')}</div>`}
 function f3dOptHTML(){if(!f3dOk())return'<button class="opt" disabled>Бои в 3D недоступны<span class="ch">этот браузер не поддерживает WebGL — бои идут на плоском поле</span></button>';
  return`<div class="f3dsel"><b>Вид боя</b>${Object.keys(F3M).map(k=>`<button class="opt${F3.mode===k?' on':''}" data-a="f3d" data-v="${k}" aria-pressed="${F3.mode===k}">${F3M[k]}${F3.mode===k?' · выбран':''}<span class="ch">${F3D_TXT[k]}</span></button>`).join('')}</div>`}

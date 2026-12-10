@@ -827,3 +827,8 @@ button.meter .ml{text-decoration:underline dotted}
 .f3dsel .opt{flex-direction:column;align-items:flex-start;gap:2px}
 .f3dsel .opt .ch{white-space:normal;text-align:left}
 .f3dsel .opt .ch{width:100%;max-width:none}
+/* вид боя: модели, фигурки, плоский — в бою и в пробном бою */
+.f3dseg{display:flex;align-items:center;gap:4px;margin:8px 0 2px;flex-wrap:wrap}
+.f3dseg span{margin-right:4px}
+.f3dseg button{flex:1;min-height:36px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-size:14px}
+.f3dseg button.on{border-color:var(--sea);background:#16302f;color:#bff4ec}
