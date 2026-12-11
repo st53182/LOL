@@ -3,14 +3,16 @@
 // Проверки в сценах тоже растут: +1 к сложности за каждые два уровня отряда сверх первого — меньше, чем очко
 // характеристики за каждый уровень, поэтому в целом становится чуть легче. Но не всегда: примерно каждая пятая
 // встреча трудная (+1 к проверкам), и примерно каждый пятый враг матёрый (на 20% крепче, бьёт на 15% сильнее).
-DIFF.hpL=.2;DIFF.atkL=.11;
+// после переделки боя (рука сохраняется, добор карт, срыв приёмов) у отряда больше ответных ходов —
+// враги крепче примерно на четверть: бои дольше и напряжённее, а сила ударов прежняя
+DIFF.hp=1.6;DIFF.hpL=.24;DIFF.atkL=.11;
 const dcAdj=e=>(G?Math.floor((partyLvl()-1)/2):0)+(e&&e.hard?1:0);
 {const base=epStart;epStart=function(...a){base(...a);const e=G&&G.enc&&G.enc.e;
  if(e&&!e.plot&&!/^(dil|pl|gate|act|mid|end|urg)/.test(e.ep||'')&&Math.random()<.2)e.hard=1}}
 {const base=startFight;startFight=function(i,k){const resumed=!!(G.cells[i]&&G.cells[i].ez);base(i,k);const f=G.fight;
  if(!f||f.cell!==i||resumed)return;const F=foeOf(f);if(F.boss||F.qb||Math.random()>=(typeof ftOf==='function'&&ftOf()>=7?.35:.2))return;
  f.el=1;f.zm=f.zm.map((v,j)=>F.z[j].t==='skl'?v:Math.round(v*1.2));f.foe.z.forEach((z,j)=>{if(!z.done&&F.z[j].t!=='skl')z.v=Math.round(z.v*1.2)});
- f.am=+(f.am*1.15).toFixed(2);fl(f,'Матёрый противник: крепче и бьёт сильнее обычного.')}}
+ f.am=+(f.am*1.15).toFixed(2);fl(f,'Матёрый противник: крепче и бьёт сильнее обычного.');if(typeof staInit==='function')staInit(f)}}
 
 // ---------- боссы поручений ----------
 // Появляются, только если поручение довести до схватки: напасть у цели или проиграть разговор. У каждого две фазы,
@@ -67,7 +69,7 @@ function markLair(cs,start){if(cs.some(c=>c.lair))return;let ds=cs.map((c,i)=>c.
 {const base=startFight;startFight=function(i,k){const c=G.cells[i],resumed=!!(c&&c.ez);base(i,k);const f=G.fight;if(!f||f.cell!==i||!c||!c.lair)return;const F=foeOf(f);
  f.lair=1;if(!f.el){f.el=1;f.zm=f.zm.map((v,j)=>F.z[j].t==='skl'?v:Math.round(v*1.2));if(!resumed)f.foe.z.forEach((z,j)=>{if(!z.done&&F.z[j].t!=='skl')z.v=Math.round(z.v*1.2)});f.am=+(f.am*1.15).toFixed(2)}
  if(f.adds&&f.adds.length&&f.adds.length<3){const a=f.adds[0];f.adds.push({...a,v:a.mx,done:false,frz:0,burn:0});rollTg(f)}
- f.fr={...(f.fr||{}),gold:((f.fr&&f.fr.gold)||0)+4,item:'r'};fl(f,'Логово! Враг матёрый, подручных больше — зато добыча богаче: золото и редкая вещь.')}}
+ f.fr={...(f.fr||{}),gold:((f.fr&&f.fr.gold)||0)+4,item:'r'};if(typeof staInit==='function')staInit(f);fl(f,'Логово! Враг матёрый, подручных больше — зато добыча богаче: золото и редкая вещь.')}}
 // ---------- бродячие враги ----------
 // Долина плотно занята заданиями и сюжетом, свободных клеток под бои нет. Поэтому каждое утро из тумана выходит дикий
 // враг этой земли и встаёт на открытую пустую или уже пройденную клетку (c.roam). Его видно на карте; зайдёте — бой.

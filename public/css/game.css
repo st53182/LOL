@@ -1007,3 +1007,30 @@ html.tv .bf .sti{font-size:14px;padding:3px 6px}
 html.tv .zones .zone{min-height:98px}html.tv .zone .ubar{height:16px}
 html.tv .pop{font-size:36px}html.tv .pop.stt{font-size:18px}
 html.tv .bf-top b{font-size:26px}html.tv .bf-top .tag{font-size:15px}
+/* приём врага и стойка — над полем */
+.ulw{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:calc(100% - 16px);pointer-events:auto}
+.ulb,.stn{padding:4px 10px;border-radius:10px;background:rgba(10,14,16,.86);border:1px solid #6b5a2a;color:#ffe8b0;font-size:13px;line-height:1.25;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.ulb.calm{border-color:#3a4a52;color:#cfd8dc}
+.ulb.now{border-color:#ff5a3c;color:#ffd6cc;animation:ulpulse 1.2s ease-in-out infinite}
+@keyframes ulpulse{50%{box-shadow:0 0 0 3px rgba(255,90,60,.35),0 4px 12px rgba(0,0,0,.45)}}
+.ulbar{position:relative;display:block;height:14px;margin-top:3px;border-radius:7px;background:#2b2418;overflow:hidden;min-width:150px}
+.ulbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#f2c14e,#ffe08a);transition:width .4s}
+.ulbar span{position:relative;font-size:11px;font-weight:800;color:#1a1408;line-height:14px}
+.stn{border-color:#5a3a6a;color:#f0dcff}
+html.tv .ulb,html.tv .stn{font-size:17px}
+@media(max-width:400px){.ulb,.stn{font-size:12px;padding:3px 8px}}
+.pmini{top:40px}
+/* крупные надписи об особых действиях врага */
+.fcap.big{top:46%;font-size:30px;animation-duration:2.1s}
+.fcap.big small{font-size:14px}
+.fcap.ult{--cg:#ff2a10;color:#ffe0d6;font-size:34px}
+.fcap.warn{--cg:#ffb020;color:#fff0c8}
+.fcap.brk{--cg:#7ff0d4;color:#e0fff8}
+.fcap.stc{--cg:#c48bff;color:#f3e6ff;font-size:26px;top:56%}
+html.tv .fcap.big{font-size:44px}html.tv .fcap.ult{font-size:52px}
+.ulbar span{color:#fff6e0;text-shadow:0 1px 2px #000,0 0 3px #000}
+.b3d .ulw{top:38px}
+.b3d .ulw{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px;width:calc(100% - 16px)}
+.b3d .ulb,.b3d .stn{font-size:12px;padding:2px 8px;line-height:1.2}
+.b3d .ulbar{height:12px;margin-top:2px}.b3d .ulbar span{font-size:10px;line-height:12px}
+.b3d .stn .mut{display:none}

@@ -262,7 +262,7 @@ function frame() {
   for (const id in S.figs) { const F = S.figs[id], hw = F.o.w * .56, x = F.home.x, z = F.home.z, h = F.o.h + .14; pts.push([x - hw, 0, z + .3], [x + hw, 0, z + .3], [x - hw, h, z], [x + hw, h, z]); }
   for (const c of S.crys) pts.push([c.home.x - .2, c.home.y + .32, c.home.z], [c.home.x + .2, c.home.y - .32, c.home.z]);
   if (!pts.length) pts.push([-2.4, 0, 2], [-2.4, 1.3, 2], [2.4, 2.2, -1.5], [2.4, 0, -1.5]);
-  const top = 46 + 36, bot = Math.max(top + 90, S.H - (S.zH || 96) - 4);
+  const uw = S.bf && S.bf.querySelector('.ulw'), top = 46 + 36 + (uw ? uw.offsetHeight : 0), bot = Math.max(top + 90, S.H - (S.zH || 96) - 4);
   const sx0 = -1 + 16 / S.W, sx1 = 1 - 16 / S.W, sy1 = 1 - 2 * top / S.H, sy0 = 1 - 2 * bot / S.H;
   const R = new Vector3(), U = new Vector3();
   for (let it = 0; it < 10; it++) {
@@ -778,7 +778,8 @@ function update(t, dt) {
 }
 // таблички с именем и здоровьем висят над фигурками
 function place() {
-  const W = S.W, H = S.H, top = 42, bot = H - (S.zH || 96) - 6, rs = [];
+  // подписи держатся ниже плашек приёма и стойки врага
+  const uw = S.bf && S.bf.querySelector('.ulw'), W = S.W, H = S.H, top = 42 + (uw ? uw.offsetHeight + 6 : 0), bot = H - (S.zH || 96) - 6, rs = [];
   for (const id in S.els) {
     const E = S.els[id], F = S.figs[id]; if (!F || !E.el.isConnected) continue;
     F.pivot.localToWorld(V.set(0, F.o.h + .06, 0)); V.project(S.cam);

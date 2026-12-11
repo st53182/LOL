@@ -30,9 +30,12 @@ function sfxFight(f){const key=f.cell+':'+f.fx.seq;if(SFX.seq===key)return;const
  if(!SFX.on)return;sfxLoad();if(first&&!f.fx.card&&!f.fx.en)return;
  const ev=f.fx.ev||[],cc=f.fx.card&&CARDS[f.fx.card],lead=cc?(UI.fly||myFight()?300:150):0,hit=ev.find(e=>e.t==='dmg'&&/^(z|a)\d/.test(e.who));
  if(cc)sfxCard(cc,lead,hit?hit.d:0);
+ if(f.fx.stc&&typeof STANCES!=='undefined'&&STANCES[f.fx.stc])sfx(f.fx.stc==='rage'?'roar':f.fx.stc==='guard'?'shield':'buff',(f.fx.dealAt||0),.6,.9);
  for(const e of ev){const t=lead+(e.d||0);
   if(e.t==='lunge')sfx(/^a/.test(e.who)?'foe':'foe',t+120,/^a/.test(e.who)?.6:.85,/^a/.test(e.who)?1.15:.95);
   else if(e.t==='ult')sfx('ult',t,1);
+  else if(e.t==='st'&&/^готовит/.test(e.k||'')){sfx('ult',t+300,.55,1.3);sfx('debuff',t+350,.6)}
+  else if(e.t==='st'&&e.k==='приём сорван!'){sfx('break',t,.95);sfx('stun',t+120,.7)}
   else if(e.t==='dmg'&&e.k==='storm')sfx('storm',t-60,.8);
   else if(e.t==='dmg'&&/^p\d/.test(e.who)&&e.v>0)sfx('hit',t,.55,.85);
   else if(e.t==='dmg'&&(e.k==='burn'||e.k==='poison')&&!cc)sfx(e.k==='burn'?'fire':'poison',t,.45,1.2);

@@ -232,32 +232,32 @@ const LOOKN={sex:'Пол',age:'Возраст',skin:'Кожа',hair:'Волос�
 // if:{st,dmg|draw|block} — бонус, если на враге есть статус; pst — +урон за каждый статус на враге.
 const CARDS={
  strike:{n:'Удар',c:1,t:'atk',d:{dmg:5}},
- guard:{n:'Укрыться',c:1,t:'def',d:{block:5}},
- feint:{n:'Обманный манёвр',c:1,t:'skl',d:{weak:1},art:'parley'},
+ guard:{n:'Укрыться',c:1,t:'def',be:1,d:{block:5}},
+ feint:{n:'Обманный манёвр',c:1,t:'skl',d:{weak:1,draw:1},art:'parley'},
  // Проводник
- smash:{n:'Сокрушить',c:2,t:'atk',d:{dmg:10,if:{st:'weak',dmg:5}}},
- roar:{n:'Боевой рык',c:1,t:'skl',d:{block:5,weak:2}},
- hack:{n:'Рубящий взмах',c:1,t:'atk',d:{dmg:4,bleed:3}},
+ smash:{n:'Сокрушить',c:2,t:'atk',be:1,d:{dmg:10,if:{st:'weak',dmg:5}}},
+ roar:{n:'Боевой рык',c:1,t:'skl',d:{block:5,weak:2,draw:1}},
+ hack:{n:'Рубящий взмах',c:1,t:'atk',d:{dmg:4,bleed:3,draw:1}},
  fury:{n:'Охотничий азарт',c:1,t:'skl',x:1,d:{fury:3,block:4}},
  // Пилот
  dash:{n:'Рывок',c:0,t:'atk',d:{dmg:4,en:1}},
  dodge:{n:'Уклониться',c:1,t:'def',d:{block:8}},
- loop:{n:'Петля над целью',c:2,t:'atk',d:{dmg:4,hits:2,vuln:1}},
+ loop:{n:'Петля над целью',c:2,t:'atk',be:1,d:{dmg:4,hits:2,vuln:1}},
  boost:{n:'Форсаж',c:0,t:'skl',x:1,d:{en:2,draw:1}},
  // Учёный
  weakspot:{n:'Найти слабость',c:1,t:'skl',d:{vuln:2,en:1}},
  reckon:{n:'Расчёт',c:0,t:'skl',d:{en:1,draw:1}},
- reagent:{n:'Едкий реагент',c:1,t:'atk',d:{dmg:3,poison:5}},
+ reagent:{n:'Едкий реагент',c:1,t:'atk',be:1,d:{dmg:3,poison:5}},
  analysis:{n:'Сводка данных',c:1,t:'def',d:{block:8,if:{st:'vuln',draw:2}}},
  // Репортёр
  flash:{n:'Вспышка камеры',c:1,t:'skl',x:1,d:{stun:1,vuln:1}},
- talk:{n:'Заговорить зубы',c:1,t:'skl',d:{weak:2,block:4}},
- scoop:{n:'Сенсация',c:1,t:'atk',d:{dmg:4,pst:4}},
+ talk:{n:'Заговорить зубы',c:1,t:'skl',d:{weak:2,block:4,draw:1}},
+ scoop:{n:'Сенсация',c:1,t:'atk',be:1,d:{dmg:4,pst:4}},
  inspire:{n:'Вдохновение',c:1,t:'def',d:{regen:3,block:3}},
  parley:{n:'Переговоры',c:1,t:'skl',x:1,d:{weak:2,vuln:1}},
  // карты вещей
  c_compass:{n:'Сверить курс',c:0,t:'skl',d:{draw:2},it:'compass'},
- c_rope:{n:'Захлестнуть',c:1,t:'atk',d:{dmg:4,weak:1},it:'rope'},
+ c_rope:{n:'Захлестнуть',c:1,t:'atk',d:{dmg:4,weak:1,draw:1},it:'rope'},
  c_fang:{n:'Ярость зверя',c:1,t:'atk',d:{dmg:6,fury:1},it:'fang'},
  c_flute:{n:'Мелодия',c:1,t:'skl',d:{heal:3,regen:2},it:'flute'},
  c_lantern:{n:'Ослепить светом',c:1,t:'atk',d:{dmg:3,vuln:1,weak:1},it:'lantern'},
@@ -291,7 +291,7 @@ const CARDS={
  c_resin:{n:'Смоляной щит',c:1,t:'def',d:{block:10,thorns:3,keep:1},it:'resinmail'},
  c_star:{n:'Звёздный свет',c:1,t:'skl',d:{heal:4,regen:2,draw:1},it:'starcharm'},
  rite_mist:{n:'Обряд тумана',c:1,t:'skl',d:{heal:3,regen:2,weak:1},title:'priest'},
- spirit_hunt:{n:'Охота духов',c:1,t:'atk',d:{dmg:7,bleed:2,fury:1},title:'hunter'},
+ spirit_hunt:{n:'Охота духов',c:1,t:'atk',be:1,d:{dmg:7,bleed:2,fury:1},title:'hunter'},
  storm_call:{n:'Зов бури',c:2,t:'atk',fx:'storm',d:{dmg:4,chain:3,stun:1},title:'storm'},
  // заклинания посвящённых (TITLES[..].sp): бьют сразу многих врагов или помогают всему отряду; fx — эффект на поле боя.
  // aoe — по всем врагам (зоны со здоровьем и подручные), chain — молния до N целей, rnd — N ударов по случайным врагам,
@@ -451,9 +451,9 @@ ARCH.keeper={n:'Хранитель',d:'Бывший смотритель мая�
 ARCH_SK.keeper={surv:1,med:1};
 Object.assign(CARDS,{
  k_ward:{n:'Свет фонаря',c:1,t:'def',d:{block:6,regen:1}},
- k_vigil:{n:'Бессонный дозор',c:1,t:'def',d:{block:5,keep:1}},
+ k_vigil:{n:'Бессонный дозор',c:1,t:'def',d:{block:5,keep:1,draw:1}},
  k_flash:{n:'Вспышка маяка',c:1,t:'skl',x:1,d:{stun:1,weak:1}},
- k_steady:{n:'Твёрдая рука',c:0,t:'atk',d:{dmg:5,draw:1}},
+ k_steady:{n:'Твёрдая рука',c:1,t:'atk',be:1,d:{dmg:5,draw:1}},
  ally_keeper:{n:'Фонарь рядом',c:0,t:'def',d:{block:4,regen:1},ally:'keeper'},
  c_deep:{n:'Тепло глубины',c:1,t:'def',d:{block:6,heal:3,regen:1},it:'deepheart'}});
 ARCH_CARDS.keeper=['k_ward','k_vigil','k_flash','k_steady'];
@@ -467,7 +467,7 @@ Object.assign(CARDS,{
  r_cover:{t:'def',n:'Прикрыть отход',d:{block:6,draw:1},c:1,img:'dodge'},
  r_flare:{t:'skl',n:'Осветительная шашка',d:{vuln:2,weak:1},c:1,img:'flash'},
  r_lull:{t:'skl',n:'Колыбельная тумана',d:{weak:3},c:1,x:1,img:'talk'},
- r_pick:{t:'atk',n:'Удар киркой',d:{dmg:7,bleed:1},c:1,img:'hack'},
+ r_pick:{t:'atk',n:'Удар киркой',be:1,d:{dmg:7,bleed:1},c:1,img:'hack'},
  r_breath:{t:'skl',n:'Второе дыхание',d:{heal:4,en:1},c:2,img:'inspire'},
  r_trap:{t:'skl',n:'Капкан',d:{stun:1,bleed:2},c:2,x:1,img:'reagent'},
  r_focus:{t:'skl',n:'Собраться',d:{draw:2,fury:1},c:1,img:'reckon'},
