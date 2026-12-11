@@ -18,7 +18,7 @@ function notebookHTML(){const h=act(),here=G.cur||'valley',R=(G.rum||[]).filter(
  const rum=R.length?R.map(r=>{const c=(r.m===here?G.cells:G.maps[r.m].cells)[r.i],[hx,hy]=xy(h.pos),[cx,cy]=xy(r.i),d=dist(h.pos,r.i);
    return`<div class="rum"><b>Место ${c.n}${r.m!==here?' · '+esc(mapName(r.m)):''}</b> <span class="small mut">${r.m===here?(d?d+' '+(d===1?'шаг':d<5?'шага':'шагов')+' '+DIRN(cx-hx,cy-hy):'вы здесь'):'в другой земле'}</span><p class="small">${esc(RUM_SRC[r.s%RUM_SRC.length])} ${esc(RUM_T[r.k]||'там что-то есть')}.</p></div>`}).join('')
   :'<p class="small mut">Пока ни одного слуха. Новый приходит каждое утро.</p>';
- const kws=[...new Set([...(G.kw||[]),...G.heroes.flatMap(x=>x.kw||[])])].filter(k=>KW[k]&&!/^gq\d+_/.test(k));
+ const kws=[...new Set([...(G.kw||[]),...G.heroes.flatMap(x=>x.kw||[])])].filter(k=>KW[k]&&!/^(gq|jq)\d+_/.test(k));
  const kw=kws.length?kws.map(k=>`<div class="rum"><b>✦ ${esc(KW[k])}</b>${typeof KW_MEAN!=='undefined'&&KW_MEAN[k]?`<p class="small">${esc(KW_MEAN[k])}</p>`:''}</div>`).join('')+'<p class="small mut">Кодовые слова открывают особые варианты (✦) в сценах, где они к месту.</p>':'<p class="small mut">Кодовых слов пока нет: они появляются после важных встреч.</p>';
  const gq=typeof gqJournal==='function'?gqJournal():'';
  return`<div class="tag">Блокнот отряда · день ${G.day}</div><h2>Слухи и заметки</h2>

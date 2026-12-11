@@ -107,8 +107,7 @@ function tvFit(){const sh=document.querySelector('#sheet .sh:not(.fsh)');if(!sh)
  let k=1.25;for(let i=0;i<4;i++){w.style.transform='scale('+k+')';w.style.width=(100/k)+'%';const need=w.scrollHeight*k,have=sh.clientHeight-8;if(need<=have&&i)break;k=Math.max(.45,Math.min(1.25,k*have/Math.max(1,need)))}
  w.style.transform='scale('+k+')';w.style.width=(100/k)+'%'}
 if(TV.on){const base=renderSheet;renderSheet=function(...a){
-  // игрок на телефоне закрыл сцену — окно на экране закрывается, а рассказчик дочитывает
-  const ts=ttsStop;ttsStop=()=>{};let r;try{r=base(...a)}finally{ttsStop=ts}try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
+  const r=base(...a);try{tvFit()}catch(e){}return r};window.addEventListener('resize',()=>{try{tvFit()}catch(e){}});
  // на телевизоре карта видна целиком
  UI.zoom='all'}
 
@@ -172,15 +171,16 @@ if(TV.on){
  {const base=window.tvUnlock;window.tvUnlock=function(){const first=!TV.audio;base();if(first&&IN.el&&IN.i<INTRO.length)tvIntroGo()}}
 }
 
-/* ---------- озвучка на телевизоре: дочитывать до конца ---------- */
-// Игрок на телефоне читает быстрее и выбирает вариант — на телевизоре чтение не обрывается: новый текст ждёт,
-// пока дочитается текущий (из продолжения той же сцены читается только новое). Кусок записи, который браузер
+/* ---------- озвучка на телевизоре идёт за игрой ---------- */
+// Игрок на телефоне выбрал вариант — рассказчик сразу читает результат (из продолжения той же сцены — только новое);
+// сцену закрыли — голос замолкает. Кусок записи, который браузер
 // телевизора не смог разобрать, играет через запасной плеер, а не пропускается.
 if(TV.on){
  TV.cur='';TV.next=null;
  autoSpeak=function(){if(!VO.auto||!G||UI.scr!=='game'||UI.intro)return;const S=curSheet();if(!S||!AUTO_K.includes(S.kind))return;
   const t=sheetText();if(!t||t.length<12)return;const key=S.kind+':'+t.length+':'+t.slice(0,80);if(key===VA.last)return;VA.last=key;
-  if(ttsBusy()){TV.next=t;return}tvSay(t)};
+  // игрок на телефоне выбрал вариант — рассказчик сразу переходит к новому тексту (из продолжения сцены — только новое)
+  if(ttsBusy())ttsStop();tvSay(t)};
  function tvSay(t){const prev=TV.cur;TV.cur=t;const only=prev&&t.startsWith(prev.slice(0,Math.min(prev.length,200)))&&t.length>prev.length?t.slice(prev.length):t;if(NET.tts)neural(only);else if(TTS_OK)browserSpeak(only)}
  const VOX2={src:null};
  neural=function(t){const tok=++VO.tok,parts=ttsChunks(t);VO.on=true;VO.load=true;render();if(typeof musSync==='function')musSync();
@@ -209,6 +209,6 @@ if(TV.on){
   if(b&&mine&&b!==mine&&LS.get('tk.upd',null)!==b){LS.set('tk.upd',b);if(UI.tv)setTimeout(()=>location.reload(),1500);else toast('Игра обновилась — обновите страницу, чтобы получить новую версию')}return}return base(m)}}
 
 /* ---------- бой на телевизоре — плоское поле ---------- */
-// На экране стола бой — фишки (портреты на подставках) в облегчённом режиме: без свечения, меньше частиц.
+// На экране стола бой всегда на плоском поле (картинка врага, крупные портреты, зоны), без 3D-сцены.
 // На телефонах — как выбрано в настройках.
-if(TV.on){F3.mode='fig'}
+if(TV.on){F3.mode='flat';try{if(window.F3D)F3D.detach()}catch(e){}}

@@ -9,7 +9,7 @@ const A={
  del(){if(!UI.sheet.d){UI.sheet.d=1;return}roster=roster.filter(x=>x.id!==UI.sheet.id);UI.sel=UI.sel.filter(x=>x!==UI.sheet.id);saveR();UI.sheet=null},
  start(){if(online())return;const ids=UI.sel.filter(id=>roster.some(h=>h.id===id));if(ids.length&&!G){introOpen();newGame(ids)}},
  len(d){if(LENS[d.v]){UI.len=d.v;LS.set('tk.len',d.v)}},
- mail(){UI.sheet={kind:'mail'}},base(){UI.sheet={kind:'base'}},build(d){build(d.k,d.id)},sortie(){sortieStart()},ftinfo(){UI.sheet={kind:'fog'}},notebook(){UI.sheet={kind:'notebook'}},weekly(){UI.sheet={kind:'weekly'};wkLoad()},wkgo(){weeklyStart()},ftfire(){ftFire()},dkpick(d){dkPick(d.h,d.c||null)},deck(d){UI.sheet={kind:'deck',id:d.id};if(typeof dkFit==='function')dkFit(dkHero(d.id))},dkrm(d){dkOut(d.h,d.c)},dkout(d){dkOut(d.h,d.c)},dkin(d){dkIn(d.h,d.c)},dkup(d){dkUpgrade(d.h,d.c)},splash(){splashGo()},wform(d){UI.wf=d.v==='reg'?'reg':'log';UI.aerr=''},guest(){LS.set('tk.guest',1);UI.wf='';UI.scr='home'},htab(d){if(['solo','net','sortie','spar'].includes(d.v)){UI.htab=d.v;LS.set('tk.htab',d.v)}},sel1(d){if(localGame())return;const rw=roster.find(x=>x.id===d.id);if(rw&&rw.watch){toast(rw.name+' стоит на часах у Врат');return}UI.sel=UI.sel[0]===d.id?[]:[d.id]},postcard(){postcardShare()},
+ mail(){UI.sheet={kind:'mail'}},base(){UI.sheet={kind:'base'}},build(d){build(d.k,d.id)},sortie(){sortieStart()},ftinfo(){UI.sheet={kind:'fog'}},notebook(){UI.sheet={kind:'notebook'}},weekly(){UI.sheet={kind:'weekly'};wkLoad()},wkgo(){weeklyStart()},ftfire(){ftFire()},dkpick(d){dkPick(d.h,d.c||null)},deck(d){UI.sheet={kind:'deck',id:d.id};const h=dkHero(d.id);if(typeof dkFit==='function'&&typeof deckEdit==='function'&&deckEdit(h))dkFit(h)},dkrm(d){dkOut(d.h,d.c)},dkout(d){dkOut(d.h,d.c)},dkin(d){dkIn(d.h,d.c)},dkup(d){dkUpgrade(d.h,d.c)},splash(){splashGo()},wform(d){UI.wf=d.v==='reg'?'reg':'log';UI.aerr=''},guest(){LS.set('tk.guest',1);UI.wf='';UI.scr='home'},htab(d){if(['solo','net','sortie','spar'].includes(d.v)){UI.htab=d.v;LS.set('tk.htab',d.v)}},sel1(d){if(localGame())return;const rw=roster.find(x=>x.id===d.id);if(rw&&rw.watch){toast(rw.name+' стоит на часах у Врат');return}UI.sel=UI.sel[0]===d.id?[]:[d.id]},postcard(){postcardShare()},
  joint(d){const k=encKey();UI.jt=UI.jt&&UI.jt.k===k&&UI.jt.id===d.id?null:{k,id:d.id}},role(){roleAct()},duogo(){duoGo()},duomv(d){duoMove(d.v)},duokey(){UI.duoKey=!UI.duoKey},duoleave(){duoLeave()},rescue(d){rescueGo(d.k)},note(){noteSend()},noteok(d){noteSeen(d.id)},
  talk(d){UI.sheet={kind:'talk',k:d.k}},mind(){UI.sheet={kind:'mind'}},talksend(d){talkSend(d.k)},mic(){micToggle()},
  tal(d){talPick(d.id,d.t)},atlas(){UI.sheet={kind:'atlas'}},boon(d){UI.boon=d.v;LS.set('tk.boon',d.v)},comp0(d){UI.comp0=d.v;LS.set('tk.comp0',d.v)},
@@ -72,6 +72,7 @@ const A={
  zoom(){UI.zoom=UI.zoom==='all'?'near':'all'},cam(){camera(true)},
  hideenc(){UI.hideEnc=encKey()},showenc(){UI.hideEnc=null;UI.hideFight=null;UI.hideTev=null},
  bag(){UI.sheet={kind:'bag'}},
+ mybag(){const me=G&&G.heroes.find(x=>x.pid===NET.pid);if(me)UI.sheet={kind:'bag',hid:me.id}},
  eq(d){gearDo(h=>equip(h,+d.k))},
  look(d){const h=roster.find(x=>x.id===UI.sheet.id);if(!h)return;const l=cleanLook(h.look)||randomLook();
   if(d.k==='ex'){l.ex=l.ex.includes(d.v)?l.ex.filter(x=>x!==d.v):[...l.ex,d.v].slice(-3)}else l[d.k]=d.v;h.look=cleanLook(l);saveR();syncPick(h)},
