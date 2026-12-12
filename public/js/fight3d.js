@@ -37,3 +37,8 @@ const F3D_TXT={fig:'портреты на подставках, как фигу�
 function f3dSwHTML(){if(!f3dOk())return'';return`<div class="f3dseg" role="group" aria-label="Вид боя"><span class="small mut">Вид боя</span>${Object.keys(F3M).map(k=>`<button class="${F3.mode===k?'on':''}" data-a="f3d" data-v="${k}" aria-pressed="${F3.mode===k}">${{fig:'3D-фигурки',flat:'Плоское поле'}[k]}</button>`).join('')}</div>`}
 function f3dOptHTML(){if(!f3dOk())return'<button class="opt" disabled>Бои в 3D недоступны<span class="ch">этот браузер не поддерживает WebGL — бои идут на плоском поле</span></button>';
  return`<div class="f3dsel"><b>Вид боя</b>${Object.keys(F3M).map(k=>`<button class="opt${F3.mode===k?' on':''}" data-a="f3d" data-v="${k}" aria-pressed="${F3.mode===k}">${F3M[k]}${F3.mode===k?' · выбран':''}<span class="ch">${F3D_TXT[k]}</span></button>`).join('')}</div>`}
+// Решение: бои везде на плоском поле — на телефонах, планшетах и телевизоре. 3D-сцена в коде остаётся, но не грузится и не выбирается.
+F3.mode='flat';
+A.f3d=function(){F3.mode='flat'};
+f3dSwHTML=function(){return''};
+f3dOptHTML=function(){return''};
