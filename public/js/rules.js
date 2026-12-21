@@ -231,7 +231,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  if(h.title&&!TITLES[h.title])delete h.title;h.played=Array.isArray(h.played)?h.played.filter(x=>typeof x==='string'&&/^[a-f0-9]{12}$/.test(x)).slice(-100):[];if('sta' in h)h.sta=int(h.sta,0,20,0);
  h.dk=cleanDk(h.dk);if(!h.dk)delete h.dk;delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
  h.scars=int(h.scars,0,3,0);if(typeof cleanTal==='function'){h.tal=cleanTal(h);if(h.bd)h.bd=cleanBd(h.bd)}if(h.cmp)h.cmp=cleanCmp(h.cmp);if(h.chron)h.chron=cleanChron(h.chron);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
- if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
+ if(!['combo','even','heavy'].includes(h.b2s))delete h.b2s;if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}
  return h}
 function cleanG(g){if(!g||typeof g!=='object'||!Array.isArray(g.cells)||g.cells.length!==W*H)return null;if(typeof midBuild==='function'){g.mid=midBuild(g.mid);if(!g.mid)delete g.mid}

@@ -12,7 +12,7 @@ const act=()=>G.heroes[G.turn];
 const connected=()=>NET.status==='ok'&&!!NET.room;
 const myTurn=()=>!online()||(connected()&&act().pid===NET.pid);
 const isHost=()=>online()&&NET.room&&NET.room.host===NET.pid;
-const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,kw:(h.kw||[]).slice(),scars:h.scars||0,tal:(h.tal||[]).slice(),bd:h.bd||undefined,pl:h.pl||0,watch:h.watch?1:0,lock:h.lock&&h.lock.length?h.lock.slice():undefined,asl:h.asl?1:undefined,cmp:h.cmp||undefined,chron:h.chron||undefined,title:h.title||undefined,played:(h.played||[]).slice(-100),look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins,dk:h.dk||undefined});
+const strip=h=>({id:h.id,name:h.name,arch:h.arch,color:h.color,stats:{...h.stats},lvl:h.lvl,xp:h.xp,pts:h.pts,gold:h.gold,inv:h.inv.slice(),eq:{...(h.eq||{})},sk:{...(h.sk||{})},skx:{...(h.skx||{})},spts:h.spts||0,kw:(h.kw||[]).slice(),scars:h.scars||0,tal:(h.tal||[]).slice(),bd:h.bd||undefined,pl:h.pl||0,watch:h.watch?1:0,lock:h.lock&&h.lock.length?h.lock.slice():undefined,asl:h.asl?1:undefined,cmp:h.cmp||undefined,chron:h.chron||undefined,title:h.title||undefined,played:(h.played||[]).slice(-100),look:h.look||null,ph:h.ph||null,runs:h.runs,wins:h.wins,dk:h.dk||undefined,b2s:(LS.get('tk.b2s',{})||{})[h.id]||h.b2s||undefined});
 const myHero=()=>roster.find(h=>h.id===UI.myHero)||roster.find(h=>UI.sel.includes(h.id))||roster[0];
 function saveSnap(){if(NET.room)LS.set('tk.snap',NET.room)}
 function commit(start){

@@ -39,7 +39,9 @@ const B2RULE={
  sleep:{b:7,i:'😴',n:'Чуткий сон',x:'во сне бьёт слабее, но если за ход нанести ему слишком много урона, проснётся и ударит вдвое сильнее',h:'Бейте понемногу и кладите раны: они его не будят. Будите, только когда сможете закрыться.'}};
 // Кошмар: босс, которого без подготовки не пройти. Завеса гасит всё, кроме слабого места; без защиты от его стихии он бьёт куда больнее;
 // правил два — своё и чужое (r2). NEED — сколько защиты нужно
-const B2THR={h:[0,.88,1.05,1.3,1.35],d:[0,.9,1.03,1.17,1.17]};
+// обитатели лабиринта крепче одиночных врагов из «Пробного боя», чтобы к хозяину приходили потрёпанными
+const B2DUN={h:1.15,d:1.35};
+const B2THR={h:[0,.82,1.05,1.3,1.35],d:[0,.84,1.03,1.17,1.17]};
 const B2NM={veil:.35,bare:1.5,NEED:.25,PHP:1.05,PDMG:.52,r2:{root:'forge',arch:'watch',salt:'root',hive:'arch',watch:'salt',ice:'hive',forge:'ice',sleep:'arch'}};
 const b2is=(E,x)=>!!E&&(E.rule===x||E.r2===x);
 const b2rk=k=>{const b=k>=DB0?Math.floor((k-DB0)/DHOUR.length):-1;return Object.keys(B2RULE).find(x=>B2RULE[x].b===b)||''};
@@ -92,7 +94,10 @@ function b2eff(B,i,id,bst){const U=B.hs[i],c=b2card(id),o={...c},Y=U.sty;if(o.dm
  if(b2is(B.es[0],'arch')&&U.cat.includes(CARDS[id].base||id)){o.old=1;for(const k of ['dmg','sh','wound','heal'])if(o[k])o[k]=Math.max(1,Math.round(o[k]*.67))}
  if(U.dd>=B2STY[Y].dr&&o.draw)o.draw=0;if(U.de&&o.en)o.en=0;return o}
 
+// случайность боя идёт из его зерна: любой телефон, повторив те же действия, получит то же самое
+const b2rnd=B=>()=>{B.sd=(B.sd+0x6D2B79F5)|0;let t=Math.imul(B.sd^B.sd>>>15,1|B.sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* ---------- враги ---------- */
+// o — условия лабиринта: th угроза, dep глубина, el матёрый, str «Старшие», swarm «Выводок»
 const b2st0=()=>({wound:0,weak:0,vuln:0,stun:0,regen:0});
 function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),def=z.filter(Z=>Z.t==='def'),M=[];const mk=Z=>({i:'hit',n:Z.n,v:Math.max(3,Math.round(Z.act.atk*(Z.act.hits||1)*q.d)),weak:Z.act.weak||0,vuln:Z.act.vuln||0});
  const H=hit.map(mk);if(!H.length)H.push({i:'hit',n:def[0]?def[0].n:'Удар',v:Math.max(3,Math.round(5*q.d)),weak:0,vuln:0});
@@ -101,17 +106,18 @@ function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),de
  // первый ход мягче: враг прикрывается и бьёт вполсилы — есть время осмотреться
  M.push(D[0]||{...H[0],v:Math.round(H[0].v*.6)},H[0],q.n>1?{...(H[1]||H[0]),all:1,v:Math.round((H[1]||H[0]).v*.72)}:H[1]||H[0]);if(U)M.push({i:'wind',n:U.n},U);if(D[1])M.push(D[1]);return M}
 const b2hpOf=F=>(F.z||[]).filter(Z=>Z.t!=='skl').reduce((a,Z)=>a+Z.hp,0);
-function b2foes(k,L,n){const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.boss||F.qb),G4=thrK(k)===4?B2NM:B2,q={h:B2.FHP*(1+B2.FHPL*(L-1))*(1+G4.PHP*(n-1)),d:B2.FDMG*(1+B2.FDMGL*(L-1))*(1+G4.PDMG*(n-1))*(boss?B2.BDMG:1),n},A=addsOf(k),art=F.art||'dng-'+k,nm=F.name||(DNG[k]&&DNG[k].t)||'Враг';
- const rule=b2rk(k),[el,wk,rs]=b2fel(k),th=thrK(k),nmr=th===4?1:0,r2=nmr?B2NM.r2[rule]:'',is=x=>rule===x||r2===x;if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}
+function b2foes(k,L,n,o){o=o||{};const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.boss||F.qb),G4=thrK(k)===4?B2NM:B2,q={h:B2.FHP*(1+B2.FHPL*(L-1))*(1+G4.PHP*(n-1)),d:B2.FDMG*(1+B2.FDMGL*(L-1))*(1+G4.PDMG*(n-1))*(boss?B2.BDMG:1),n},A=addsOf(k),art=F.art||'dng-'+k,nm=F.name||(DNG[k]&&DNG[k].t)||'Враг';
+ const rule=b2rk(k),[el,wk,rs]=b2fel(k),hk=thrK(k),th=hk||o.th||0,nmr=hk===4?1:0,r2=nmr?B2NM.r2[rule]:'',is=x=>rule===x||r2===x;if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}if(o.dep&&!hk){q.h*=B2DUN.h;q.d*=B2DUN.d}
+ {const m=(o.str?1.15:1)*(1+Math.max(0,(o.dep||0)-7)*.04);q.h*=m*(o.el?1.25:1);q.d*=m*(o.el?1.15:1)}
  const U=x=>({sh:0,st:b2st0(),pow:0,mi:0,tg:0,dn:0,im:0,el,wk,rs,...x,max:x.hp});
  const hp=Math.max(12,Math.round((Math.max(25,b2hpOf(F))+(F.p2?b2hpOf(F.p2)*.8:0))*q.h*(boss?B2.BHP:1)*(A&&!boss?.85:1))),mv=b2moves(F,q);if(is('salt'))mv.forEach(m=>{if(m.sh)m.sh=Math.round(m.sh*1.5)});
  // у босса одна длинная полоса: на двух третях и на трети зовёт приспешников, на трети ещё и меняет повадки
- const es=[U({name:nm,art,hp,mv,boss:boss?1:0,rule,r2,nm:nmr,ph:0,...(F.p2?{p2:{n:F.p2.name,mv:b2moves(F.p2,q)}}:{})})];
+ const es=[U({name:nm,art,hp,mv,boss:boss?1:0,el1:o.el?1:0,rule,r2,nm:nmr,ph:0,...(F.p2?{p2:{n:F.p2.name,mv:b2moves(F.p2,q)}}:{})})];
  if(A){const a=ADDS[A[0]],v=Math.max(2,Math.round(a.atk*(a.hits||1)*q.d*(boss?.5:.6))),T={name:a.n,art:a.art,hp:Math.max(5,Math.round(a.hp*q.h*(boss?.7:.8))),add:1,mv:[{i:'hit',n:'Удар',v,weak:a.weak||0,vuln:a.vuln||0}]};
-  if(boss)es[0].sm={...T,el,wk,rs};for(let i=0;i<(boss?(is('root')||is('hive')?(n>2?2:1):0):Math.min(2,n<2?1:A[1]));i++)es.push(U(T))}
+  if(boss)es[0].sm={...T,el,wk,rs};for(let i=0;i<(boss?(is('root')||is('hive')?(n>2?2:1):0)+(o.swarm?1:0):Math.min(2,n<2?1:A[1])+(o.swarm?1:0));i++)es.push(U(T))}
  const M=es[0];if(is('hive'))M.gd=es.length-1;if(is('forge')){M.ht=0;M.hk=Math.max(1,Math.round(Math.max(...mv.map(m=>m.v||0))*.09))}if(is('sleep')){M.hurt=0;M.th=Math.round(M.max*.11)}return es}
 const b2sumMax=B=>B.hs.length>2?3:2;
-function b2summon(B,n,ev){const T=B.es[0].sm;if(!T)return;for(let q=0;q<n;q++){if(b2live(B.es).length-1>=b2sumMax(B))return;const al=b2live(B.hs),E={sh:0,st:b2st0(),pow:0,mi:0,dn:0,im:0,...JSON.parse(JSON.stringify(T)),max:T.hp,tg:al[Math.floor(Math.random()*al.length)]||0},j=B.es.findIndex((x,i)=>i&&x.dn);
+function b2summon(B,n,ev){const T=B.es[0].sm;if(!T)return;for(let q=0;q<n;q++){if(b2live(B.es).length-1>=b2sumMax(B))return;const al=b2live(B.hs),R=b2rnd(B),E={sh:0,st:b2st0(),pow:0,mi:0,dn:0,im:0,...JSON.parse(JSON.stringify(T)),max:T.hp,tg:al[Math.floor(R()*al.length)]||0},j=B.es.findIndex((x,i)=>i&&x.dn);
   if(j>0)B.es[j]=E;else B.es.push(E);ev.push({w:'e'+(j>0?j:B.es.length-1),t:'come'})}b2gd(B)}
 // гвардия роя: сколько ос прикрывает королеву
 const b2gd=B=>{const M=B.es[0];if(b2is(M,'hive'))M.gd=b2live(B.es).filter(i=>i&&B.es[i].hp>0).length};
@@ -119,17 +125,17 @@ const b2gd=B=>{const M=B.es[0];if(b2is(M,'hive'))M.gd=b2live(B.es).filter(i=>i&&
 /* ---------- ход боя ---------- */
 // сила героя: уровень, улучшенные карты и артефакты. d — надбавка сложности
 const b2pow=h=>(h.lvl||1)+Math.min(14,((h.dk&&h.dk.u)||[]).length)*.3+eqList(h).filter(id=>IT[id].r).length*.35;
-function b2new(list,k,d,sty){const L=Math.max(1,Math.round(list.reduce((a,h)=>a+b2pow(h),0)/list.length)+(d||0)),B={k,L,r:0,ph:'me',cur:0,seq:0,
+function b2new(list,k,d,sty,o){const L=Math.max(1,Math.round(list.reduce((a,h)=>a+b2pow(h),0)/list.length)+(d||0)),B={k,L,r:0,ph:'me',cur:0,seq:0,sd:Math.floor(Math.random()*4294967296)|0,
  mod:Math.random()<.6?['storm','fog','heat','night'][Math.floor(Math.random()*4)]:'',
- hs:list.map(h=>{const hp=hpMax(h)*B2.HP,g=b2gear(h);return{id:h.id,name:h.name,arch:h.arch,color:h.color,hp,max:hp,sh:0,st:b2st0(),pow:0,en:0,pl:0,dn:0,hold:0,sty:B2STY[sty&&sty[h.id]]?sty[h.id]:'even',ini:B2.INI+((sty&&sty[h.id]||'even')==='even'?1:0),fz:[],cat:[],wel:g.wel,res:g.res,dd:0,de:0,ic:0,nh:0,fr:0,b:Object.fromEntries(ST.map(s=>[s,Math.max(0,eff(h,s)-2)])),draw:shuffle(b2deck(h)),hand:[],disc:[]}}),es:b2foes(k,L,list.length)};
+ hs:list.map(h=>{const hp=hpMax(h)*B2.HP,g=b2gear(h);return{id:h.id,name:h.name,arch:h.arch,color:h.color,hp,max:hp,sh:0,st:b2st0(),pow:0,en:0,pl:0,dn:0,hold:0,sty:B2STY[sty&&sty[h.id]]?sty[h.id]:'even',ini:B2.INI+((sty&&sty[h.id]||'even')==='even'?1:0),fz:[],cat:[],wel:g.wel,res:g.res,dd:0,de:0,ic:0,nh:0,fr:0,b:Object.fromEntries(ST.map(s=>[s,Math.max(0,eff(h,s)-2)])),draw:shuffle(b2deck(h)),hand:[],disc:[]}}),es:b2foes(k,L,list.length,o)};
  b2round(B);return B}
 const b2live=a=>a.map((u,i)=>u.dn?-1:i).filter(i=>i>=0);
-function b2take(U,n){for(let q=0;q<n&&U.hand.length<B2.HMAX;q++){if(!U.draw.length){if(!U.disc.length)return;U.draw=shuffle(U.disc);U.disc=[]}U.hand.push(U.draw.pop())}}
+function b2take(U,n,R){for(let q=0;q<n&&U.hand.length<B2.HMAX;q++){if(!U.draw.length){if(!U.disc.length)return;U.draw=shuffle(U.disc,R);U.disc=[]}U.hand.push(U.draw.pop())}}
 const b2en=r=>Math.min(B2.ENM,B2.EN0+r-1);
-function b2round(B){B.r++;B.ph='me';if(b2is(B.es[0],'sleep'))B.es[0].hurt=0;for(const U of B.hs){if(U.dn)continue;if(!U.hold)U.sh=0;U.hold=0;U.pl=0;U.dd=U.de=U.ic=U.nh=U.fr=0;U.en=b2en(B.r)+(b2is(B.es[0],'ice')&&!B.es[0].dn?0:Math.min(B2STY[U.sty].carry,U.en));b2take(U,Math.max(0,B2.HAND-U.hand.length));
+function b2round(B){B.r++;B.ph='me';if(b2is(B.es[0],'sleep'))B.es[0].hurt=0;for(const U of B.hs){if(U.dn)continue;if(!U.hold)U.sh=0;U.hold=0;U.pl=0;U.dd=U.de=U.ic=U.nh=U.fr=0;U.en=b2en(B.r)+(b2is(B.es[0],'ice')&&!B.es[0].dn?0:Math.min(B2STY[U.sty].carry,U.en));b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(B));U.end=0;
   // стужа: самые дорогие карты в руке замерзают на этот ход
   U.fz=b2is(B.es[0],'ice')&&!B.es[0].dn&&B.r>1?U.hand.map((id,q)=>q).sort((a,b)=>b2card(U.hand[b]).c-b2card(U.hand[a]).c).slice(0,B.es[0].ph>1?2:1):[]}
- const al=b2live(B.hs);B.es.forEach(E=>{if(!E.dn)E.tg=al[Math.floor(Math.random()*al.length)]});if(B.hs[B.cur].dn)B.cur=al[0]}
+ const al=b2live(B.hs),R=b2rnd(B);B.es.forEach(E=>{if(!E.dn)E.tg=al[Math.floor(R()*al.length)]});if(B.hs[B.cur].dn)B.cur=al[0]}
 const b2mv=E=>E.mv[E.mi%E.mv.length];
 // сколько ударит с поправками: слабость бьющего, уязвимость цели
 // el — стихия удара: у героя её несёт карта, у врага она своя
@@ -156,7 +162,7 @@ function b2play(B,i,ci,t,bst){const ev=[];if(!b2can(B,i,ci))return ev;const U=B.
   b2add(E,'wound',c.wound?Math.max(1,b2elm(E,c.wound,c.el)):0,ev,w);if(E.ht>0&&(c.weak||(c.el==='cold'&&(c.dmg||c.wound)))){const n=Math.min(2,E.ht);E.ht-=n;E.pow=Math.max(0,E.pow-n*E.hk);ev.push({w,t:'cool',v:n})}b2add(E,'weak',c.weak,ev,w);b2add(E,'vuln',c.vuln,ev,w);if(c.stun){if(E.im)ev.push({w,t:'immune'});else b2add(E,'stun',1,ev,w)}}
  const A=c.all?b2live(B.hs):[c.ally&&B.hs[t]&&!B.hs[t].dn?t:i];
  for(const j of A){const H=B.hs[j],w='h'+j;if(c.sh){H.sh+=c.sh;ev.push({w,t:'sh',v:c.sh})}if(c.heal){const b=H.hp;H.hp=Math.min(H.max,H.hp+c.heal);ev.push({w,t:'heal',v:H.hp-b})}b2add(H,'regen',c.regen,ev,w);if(c.pow){H.pow+=c.pow;ev.push({w,t:'pow',v:c.pow})}if(c.hold)H.hold=1}
- U.cat.push(CARDS[id].base||id);if(c.dmg)U.nh=1;U.pl++;if(U.sty==='combo'&&b2card(id).c===1)U.fr=1;if(c.en){U.en+=c.en;U.de=1;ev.push({w:'h'+i,t:'en',v:c.en})}if(c.draw){b2take(U,c.draw);U.dd++}
+ U.cat.push(CARDS[id].base||id);if(c.dmg)U.nh=1;U.pl++;if(U.sty==='combo'&&b2card(id).c===1)U.fr=1;if(c.en){U.en+=c.en;U.de=1;ev.push({w:'h'+i,t:'en',v:c.en})}if(c.draw){b2take(U,c.draw,b2rnd(B));U.dd++}
  b2dead(B,ev);const M=B.es[0];if(B.ph==='me'&&b2is(M,'watch')&&U.pl>2&&!M.dn&&!M.st.stun){ev.push({w:'e0',t:'gaze'});b2hit(M,U,b2gaze(M),ev,'h'+i)}
  b2lost(B);return ev}
 const b2gaze=M=>Math.max(2,Math.round(Math.max(...M.mv.map(m=>m.v||0))*.35));
@@ -173,12 +179,14 @@ function b2act(B,i){const ev=[],E=B.es[i],al=b2live(B.hs);if(!E||E.dn||!al.lengt
  if(b2is(E,'forge')){E.ht++;E.pow+=E.hk;ev.push({w,t:'hot'})}
  b2lost(B);return ev}
 // конец раунда: раны, лечение, счётчики. То, что враг наложил в этом раунде, начинает убывать со следующего
-function b2tick(B){const ev=[],M0=B.es[0],L0=b2live(B.es);if(B.mod==='storm'&&L0.length){const j=L0[Math.floor(Math.random()*L0.length)],E=B.es[j],v=Math.min(E.hp,3+Math.round(B.L*.6));E.hp-=v;ev.push({w:'e'+j,t:'dmg',v,b:0,st:1})}
+function b2tick(B){const ev=[],M0=B.es[0],L0=b2live(B.es);if(B.mod==='storm'&&L0.length){const j=L0[Math.floor(b2rnd(B)()*L0.length)],E=B.es[j],v=Math.min(E.hp,3+Math.round(B.L*.6));E.hp-=v;ev.push({w:'e'+j,t:'dmg',v,b:0,st:1})}
  if(b2is(M0,'root')&&!M0.dn&&M0.hp>0){const a=B.es.filter((E,i)=>i&&!E.dn&&E.hp>0).length,b=M0.hp;if(a){M0.hp=Math.min(M0.max,M0.hp+a*b2root(M0));ev.push({w:'e0',t:'heal',v:M0.hp-b})}}
  if(b2is(M0,'hive')&&!M0.dn&&B.r%4===0)b2summon(B,1,ev);
  const one=(U,w)=>{if(U.dn)return;const s=U.st;if(s.wound){const l=Math.min(U.hp,s.wound);U.hp-=l;s.wound--;ev.push({w,t:'dmg',v:l,b:0,wd:1})}if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
   if(s.weak&&!U.fw)s.weak--;if(s.vuln&&!U.fv)s.vuln--;U.fw=U.fv=0};
  B.es.forEach((E,i)=>one(E,'e'+i));b2dead(B,ev);if(B.ph==='win')return ev;B.hs.forEach((H,i)=>one(H,'h'+i));b2lost(B);return ev}
+// весь ход врага разом: так считает тот, кто закончил ход, а экран показывает его по шагам
+function b2foeAll(B){B.ph='foe';for(let i=0;i<B.es.length&&B.ph==='foe';i++)b2act(B,i);if(B.ph==='foe')b2tick(B);if(B.ph==='foe')b2round(B)}
 const b2root=M=>Math.max(2,Math.round(M.max*.05));
 // намерение словами и числом: что сделает враг и кого заденет
 function b2int(B,i){const E=B.es[i],M=b2mv(E),many=B.hs.length>1;if(E.st.stun)return{i:'stun',s:'Оглушён: пропустит ход'};if(M.i==='wind'){const U=E.mv[(E.mi+1)%E.mv.length];return{i:'wind',n:M.n,s:'Готовит «'+M.n+'» — сработает через ход'+(U.v?': удар '+b2val(E,null,U.v)+(many?' каждому':''):'')}}

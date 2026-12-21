@@ -153,11 +153,13 @@ function dunOil(){const D=G&&G.dun;if(!dunMine())return;const h=dunHs(D).filter(
 function dunQuit(){const D=G&&G.dun;if(!dunMine()||D.ev)return;if(D.p!==D.st0||D.fl>0){toast('Выйти можно только через вход первого яруса или пройдя лабиринт');return}if(!UI.dq){UI.dq=1;render();return}UI.dq=0;dunEnd('out','Вы выбираетесь наружу. Лабиринт никуда не денется, а вот вы могли.')}
 
 /* ---------- бои ---------- */
-function dunFight(k,o){const D=G.dun,h=act(),c=G.cells[h.pos];D.fg={k,el:o.el?1:0,amb:o.amb?1:0,hunt:o.hunt?1:0,cd:c.done?1:0};delete c.ez;D.ev=null;G.ph={s:'act',noX:0};startFight(h.pos,k);const f=G.fight;if(!f)return;
+function dunFight(k,o){const D=G.dun,h=act(),c=G.cells[h.pos];D.fg={k,el:o.el?1:0,amb:o.amb?1:0,hunt:o.hunt?1:0,cd:c.done?1:0};delete c.ez;D.ev=null;G.ph={s:'act',noX:0};
+ // обычный бой собираем молча: отправим и покажем уже новый (battle-dun.js)
+ {const c0=commit,r0=render;commit=render=()=>{};try{startFight(h.pos,k)}finally{commit=c0;render=r0}}const f=G.fight;if(!f)return;
  const F=foeOf(f);
  if(o.el&&!f.el){f.el=1;f.zm=f.zm.map((v,j)=>F.z[j].t==='skl'?v:Math.round(v*1.2));f.foe.z.forEach((z,j)=>{z.v=f.zm[j]});f.am=+(f.am*1.12).toFixed(2);if(f.ul)f.ul.need=ulNeed(f)}
  if(dmod(D,'swarm')&&f.adds&&f.adds.length&&f.adds.length<3){const a=f.adds[0];f.adds.push({...a,v:a.mx,done:false,frz:0,burn:0});rollTg(f)}
- f.ps.forEach(m=>{m.st.fury+=D.bo.f;m.block+=D.bo.b;m.st.regen+=D.bo.r;if(o.amb)m.st.vuln+=1});if(o.amb)fl(f,'Вас застали врасплох: первый раунд отряд уязвим.');commit();render()}
+ f.ps.forEach(m=>{m.st.fury+=D.bo.f;m.block+=D.bo.b;m.st.regen+=D.bo.r;if(o.amb)m.st.vuln+=1});if(o.amb)fl(f,'Вас застали врасплох: первый раунд отряд уязвим.');b2join(f,D);commit();render()}
 {const base=foeScale;foeScale=function(){const s=base(),D=G&&G.dun;if(!D)return s;const m=1+.06*(D.d-1),st=dmod(D,'strong')?1.15:1;return{...s,h:s.h*m*st,a:s.a*(1+.03*(D.d-1))*st}}}
 {const base=winFight;winFight=function(f,h,ev,at){base(f,h,ev,at);const D=G&&G.dun;if(!D||!D.fg)return;G.cells[f.cell].done=!!D.fg.cd;
  if(dmod(D,'strong')&&f.res&&f.res.chips){dunHs(D).forEach(x=>gainXP(x,2,[]));f.res.chips.push({t:'Старшие: ещё +2 опыта каждому',c:'g'})}}}
