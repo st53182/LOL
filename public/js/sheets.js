@@ -119,7 +119,7 @@ function sheetHTML(S){
   <div class="acts"><button class="btn" data-a="close">Отмена</button><button class="btn pri" data-a="save">Создать героя</button></div>`}
  return''}
 function renderSheet(){const el=$('#sheet'),S=curSheet();if(!S){if(typeof ttsStop==='function')ttsStop();el.className='';el.innerHTML='';return}
- const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':S.kind==='night'?'#7f8fc0':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':''}" data-k="${esc(S.kind+':'+(S.id||S.k||S.hid||''))}" role="dialog" aria-modal="true" style="--tg:${tg}">${typeof rdBtn==='function'&&['enc','page','night','intro','tev','brief'].includes(S.kind)?rdBtn():''}${sheetHTML(S)}</div>`}
+ const tg=S.kind==='tev'?TEV_K[TEV[G.tev.i].k][1]:S.kind==='fight'?'var(--coral)':S.kind==='enc'?col(G.enc.e.col):S.kind==='gen'||S.kind==='intro'||S.kind==='journal'||S.kind==='page'?'var(--gold)':S.kind==='night'?'#7f8fc0':'var(--sea)';el.className='on';el.innerHTML=`<div class="sh ${S.kind==='fight'?'fsh':S.kind==='b2'?'fsh b2sh':''}" data-k="${esc(S.kind+':'+(S.id||S.k||S.hid||''))}" role="dialog" aria-modal="true" style="--tg:${tg}">${typeof rdBtn==='function'&&['enc','page','night','intro','tev','brief'].includes(S.kind)?rdBtn():''}${sheetHTML(S)}</div>`}
 // окно находки: новая вещь крупно, что она даёт и её карта в бою
 function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const it=IT[g.id],hs=(G&&G.heroes)||roster,h=hs.find(x=>x.id===g.hid);
  const c=it.card&&CARDS[it.card],mine=h&&G&&act()===h&&myTurn(),inBag=h&&h.inv.includes(g.id);
