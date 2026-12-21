@@ -1187,3 +1187,6 @@ html.tv .bf .unit.add.pet,html.tv .du .adds .unit.add{width:220px;grid-template-
 .bf .pmini .unit.add.pet{position:relative;left:auto;bottom:auto;top:auto;width:62px;display:block;padding:0;border:0;background:none;text-align:center}.bf .pmini .unit.add.pet .ti{width:42px;height:54px;margin:0 auto;border-width:2px}.pmini .unit.add.pet .un{white-space:nowrap;overflow:hidden;font-size:11px}.pmini .unit.add.pet .ubar{height:12px;margin:0}.pmini .unit.add.pet .ain{justify-content:center}html.tv .bf .pmini .unit.add.pet{width:104px;top:auto;left:auto}html.tv .bf .pmini .unit.add.pet .ti{width:76px;height:96px}
 html.tv .b2.du .bf:not(.b3d) .adds .unit.add{bottom:auto;top:auto}
 .dulo .card2{opacity:1;filter:none}.dulo .dkc{width:168px}
+/* лавка карт */
+.shopf{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin:12px 0 0}.shopf button{font-size:13px;padding:4px 2px}.shoph{margin-top:10px}
+.shopg .card2{opacity:1;filter:none}
