@@ -33,7 +33,7 @@ function duView(D,me){return{d:1,id:D.id,k:0,L:D.L,r:Math.max(1,D.u[me].tn),ph:D
 const duTn=U=>{U.tn++;if(U.tn===2){U.ini=U.i0;U.i0=0}if(U.tn>DU.HOT)U.pow++};
 // начало хода: щит спадает, заряд и карты приходят; второй в свой первый ход получает лишний заряд.
 // Инициатива открывается со второго хода: иначе усиленная карта сносит полздоровья до первого ответа
-function duTurn(D){const U=D.u[D.cur];duTn(U);if(!U.hold)U.sh=0;U.hold=0;U.pl=U.dd=U.de=U.ic=U.nh=U.fr=U.thr=U.trp=U.ec=0;for(const x of D.u)if(x!==U)x.sl=x.sl===1?1:0;if(U.sl===1)U.sl=2;else U.sl=0;U.fz=[];U.en=Math.max(0,b2en(U.tn)+Math.min(B2STY[U.sty].carry,U.en)+(U.tn===1&&D.cur!==D.first?DU.SEC:0)+(U.nx||0));U.nx=0;
+function duTurn(D){const U=D.u[D.cur];duTn(U);if(!U.hold)U.sh=0;U.hold=0;U.pl=U.dd=U.de=U.ic=U.nh=U.fr=U.thr=U.trp=U.ec=U.rf=0;U.h1=U.h0||U.hp;U.h0=U.hp;for(const x of D.u)if(x!==U)x.sl=x.sl===1?1:0;if(U.sl===1)U.sl=2;else U.sl=0;U.fz=[];U.en=Math.max(0,b2en(U.tn)+Math.min(B2STY[U.sty].carry,U.en)+(U.tn===1&&D.cur!==D.first?DU.SEC:0)+(U.nx||0));U.nx=0;
  b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(D));
  // соперник сковал руку: самые дорогие карты замерзают на этот ход
  if(U.nfz){U.fz=U.hand.map((_,q)=>q).sort((a,b)=>b2card(U.hand[b]).c-b2card(U.hand[a]).c).slice(0,U.nfz);U.nfz=0}}
@@ -44,7 +44,7 @@ function duTick(D,U,w,pw,ev){const s=U.st,lose=(v,x)=>{const l=Math.min(U.hp,v);
  lose(s.wound,{wd:1});if(s.wound)s.wound--;if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
  if(D.mod==='storm')lose(duStorm(D),{st:1});lose(duDry(U),{fog:1});if(s.weak)s.weak--;if(s.vuln)s.vuln--;if(U.im)U.im--;
  if(P&&!P.dn){const q=P.st;if(q.wound){const l=Math.min(P.hp,q.wound);P.hp-=l;q.wound--;ev.push({w:pw,t:'dmg',v:l,b:0,wd:1});if(P.hp<=0){P.dn=1;ev.push({w:pw,t:'dead'})}}if(q.weak)q.weak--;if(q.vuln)q.vuln--}
- b2bomb(U,ev,w);b2saved(U,ev,w);if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'})}return U.dn}
+ b2bomb(U,ev,w);b2doom(U,ev,w);b2saved(U,ev,w);if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'})}return U.dn}
 function duPass(D){for(const x of D.u)if(x.pet&&x.pet.dn){x.lp=x.pet;delete x.pet}const c=D.cur,U=D.u[c],E=D.u[1-c],B=duView(D,c),ev=b2petAct(B);if(B.ph==='win'){duOver(D,c,'hp');return ev}
  if(duTick(D,U,'h0','m0',ev)){duOver(D,1-c,'hp');return ev}
  // оглушённый пропускает ход целиком: щит при нём остаётся, но раны и туман своё берут
@@ -121,7 +121,7 @@ function duSrc(h,base){const m={},put=(L,t)=>{for(const id of L)if(!m[id])m[id]=
  for(const id of eqList(h))if(IT[id].r&&IT[id].card)put([IT[id].card],'артефакт «'+IT[id].n+'»');put(setCards(h),'комплект вещей');if(h.title&&TITLES[h.title])put([TITLES[h.title].card,...(TITLES[h.title].sp||[])],'посвящение');put(dkOf(h).a,'найдена или куплена');return m}
 const duRoot=id=>CARDS[id]&&CARDS[id].base||id;
 // вся моя колода в этой дуэли — список с пометкой, откуда карта
-function duDeckHTML(U){const h=roster.find(x=>x.id===U.id);if(!h)return'';const m=duSrc(h,U.bd),n=dkCnt([...U.hand,...U.draw,...U.disc]),g={};for(const id in n){const s=m[duRoot(id)]||'другое';(g[s]=g[s]||[]).push(esc(CARDS[id].n)+(n[id]>1?' ×'+n[id]:''))}
+function duDeckHTML(U){const h=roster.find(x=>x.id===U.id);if(!h)return'';const m=duSrc(h,U.bd),n=dkCnt([...U.hand,...U.draw,...U.disc]),g={};for(const id in n){const s=m[duRoot(id)]||'украдены у соперника';(g[s]=g[s]||[]).push(esc(CARDS[id].n)+(n[id]>1?' ×'+n[id]:''))}
  return`<div class="b2gl">${Object.keys(g).map(s=>b2g(s[0].toUpperCase()+esc(s.slice(1)),g[s].join(', '))).join('')}</div>`}
 function duField(S,P){const B=S.B,D=duD(),U=B.hs[0],E=B.es[0],over=B.ph==='win'||B.ph==='lose',mine=!S.w&&B.ph==='me',off=p=>!(NET.online||[]).includes(p),act=B.ph==='me'?U:E,nm=(H,me)=>me&&!S.w?'Вы':esc(H.name),z=(H,me)=>{const on=!over&&H===act;return`<div class="zone b2z ${on?'z-def':'z-skl nx'}" data-a="duinfo" data-w="${me?'h0':'e0'}" role="button" tabindex="0"><span class="zh">${on?'▶ ':''}${nm(H,me)}${off(H.pid)?' · не в сети':''}</span><span class="zi">⚡ ${H.en} · 🃏 ${H.hand.length} · ♦ ${H.ini} <small>${B2STY[H.sty].i} ${B2STY[H.sty].n}</small></span></div>`};
  return`<div class="bf" style="background-image:linear-gradient(180deg,rgba(6,12,15,.35),rgba(6,12,15,.2) 30%,rgba(6,12,15,.9) 80%),url('${AP}${DU_BG[(D.L+D.id.charCodeAt(D.id.length-1))%DU_BG.length]}.webp')"><div class="bf-floor" aria-hidden="true"></div>
@@ -138,7 +138,7 @@ function duInfo(S,w){const B=S.B,D=duD();if(w==='mod')return D.mod?`<div class="
  return`<div class="b2t"><b>${esc(V.name)}</b> · ${ARCH[V.arch].n} · стиль «${B2STY[V.sty].n}»<div class="b2gl">${b2g('Удары',V.wel?B2EL[V.wel][0]+' стальные карты бьют: '+B2EL[V.wel][1]:'обычная сталь, стихии — у отдельных карт')}${b2g('Защита',r||'от стихий нет')}${b2g('Карты','в руке '+V.hand.length+', в колоде '+V.draw.length+', в сбросе '+V.disc.length)}${V.sh?b2g('🛡 Щит '+V.sh,'принимает урон, спадает в начале следующего хода владельца'):''}${V.pow?b2g('💪 +'+V.pow,'столько прибавляется к каждому удару'):''}${b2sx(V)}${st}</div>${w==='h0'&&!S.w?'<p class="small" style="margin:8px 0 2px"><b>Ваша колода в этой дуэли: '+(V.bd?'базовая':'своя')+'</b></p>'+duDeckHTML(V):V.bd?'<p class="small mut">Играет базовой колодой.</p>':''}</div>`}
 function duSay(S,P){const B=S.B,U=B.hs[0],E=B.es[0],D=duD(),mine=B.ph==='me'&&!S.w;
  if(S.info)return duInfo(S,S.info);if(S.w)return'<p class="b2t">Вы смотрите дуэль. Карты в руках скрыты.</p>';
- if(S.sel!=null&&U.hand[S.sel]){const hr=roster.find(x=>x.id===U.id),from=hr&&duSrc(hr,U.bd)[duRoot(U.hand[S.sel])];if(mine)return b2say(B,S,P).replace('<div class="b2gl">',(from?'<p class="small mut" style="margin:4px 0">Откуда карта: '+esc(from)+'</p>':'')+'<div class="b2gl">');const c=b2eff(B,0,U.hand[S.sel]);return`<div class="b2t"><b>${esc(c.n)}</b> · цена ${c.c} · ${esc(b2words(c))}<div class="b2gl">${b2gloss(c)}</div></div>`}
+ if(S.sel!=null&&U.hand[S.sel]){const hr=roster.find(x=>x.id===U.id),from=hr&&(duSrc(hr,U.bd)[duRoot(U.hand[S.sel])]||'украдена у соперника в этой дуэли');if(mine)return b2say(B,S,P).replace('<div class="b2gl">',(from?'<p class="small mut" style="margin:4px 0">Откуда карта: '+esc(from)+'</p>':'')+'<div class="b2gl">');const c=b2eff(B,0,U.hand[S.sel]);return`<div class="b2t"><b>${esc(c.n)}</b> · цена ${c.c} · ${esc(b2words(c))}<div class="b2gl">${b2gloss(c)}</div></div>`}
  const off=!(NET.online||[]).includes(E.pid);
  if(!mine)return`<p class="b2t">${off?esc(E.name)+' не в сети. Дуэль подождёт: когда соперник вернётся, она продолжится с этого места.':'Ходит '+esc(E.name)+'. Пока можно рассмотреть свои карты и нажать на соперника.'}</p>${off?`<button class="btn" data-a="duoff">${S.q2?'Точно закончить?':'Закончить без победителя'}</button>`:''}`;
  const free=U.hand.some((_,q)=>b2can(B,0,q)),car=Math.min(B2STY[U.sty].carry,U.en),nd=duDry(U);

@@ -1204,3 +1204,10 @@ html.tv .b2.du .bf:not(.b3d) .adds .unit.add{bottom:auto;top:auto}
 .b2fx .k-x{white-space:normal;text-align:center}
 /* у подручного теперь подписаны и удар, и рана, и цель: переносим на вторую строку */
 .bf .adds .unit.add .ain{white-space:normal;line-height:1.2}
+/* легендарные карты: золотая переливающаяся рамка */
+@keyframes legshine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+.card2.leg,.b2c.leg{position:relative;box-shadow:0 0 0 2px #f2c14e,0 0 18px rgba(242,193,78,.55)}
+.card2.leg::before,.b2c.leg::before{content:"";position:absolute;inset:-3px;border-radius:inherit;padding:3px;background:linear-gradient(90deg,#f2c14e,#fff3c4,#c98a1c,#ffe08a,#f2c14e);background-size:200% 100%;animation:legshine 3s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:3}
+.card2 .lgt{display:block;font:700 11px/1 "Alegreya SC",serif;letter-spacing:.04em;color:#a8700e;text-transform:uppercase}
+.dkleg{margin:0 0 8px;padding:8px 10px;border-radius:10px;text-align:center;font-weight:700;color:#1d1405;background:linear-gradient(90deg,#f2c14e,#ffe9a8,#f2c14e)}
+@media (prefers-reduced-motion:reduce){.card2.leg::before,.b2c.leg::before{animation:none}}

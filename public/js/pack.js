@@ -307,6 +307,24 @@ for(const ln of PACK_NEW.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|')
  for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/)))(o.pb=o.pb||{})[m[1]]=+m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  if(o.pb)C.pb=1;CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};PACK_CD2.push(id);RWD.push(id)}
 
+/* ---------- легендарные карты ---------- */
+// Не продаются, не попадают в обычные награды и в добычу дуэли. Выпадают с малым шансом после побед над боссами поручений
+// и хозяевами глубоких лабиринтов (dkOffer в deck.js). У героя каждая — в одном экземпляре.
+const PACK_LEG=`
+L_swap|Обмен душ|skl|wraith|c3 x swp|two glowing souls, one pale blue and one blood red, swapping places between a wounded explorer and a giant monster
+L_rewind|Отмотать время|def|spirit|c2 x rwd|a cracked brass pocket watch spinning backwards in midair, an explorer's wounds closing in a swirl of golden light
+L_thief|Ловкость рук|skl||c1 pick draw1|a gloved hand stealing a glowing playing card right out of a monster's clawed hand
+L_heart|Сердце Колосса|skl|spirit|c4 x chp sh10|a giant glowing stone heart beating inside ancient ruins, an explorer touching it as green light flows into them
+L_chain|Цепная реакция|skl|storm|c2 spr|green poison and red blood chains branching from one monster to a whole pack, glowing like lightning
+L_grave|Зов павших|skl|wraith|c3 rz|a fallen beast rising again from the ground wrapped in green spectral fog, an explorer raising a lantern
+L_doom|Приговор|skl|wraith|c2 dm3 dmp.25|a huge spectral hourglass appearing above a terrified monster, sand almost run out
+L_mirror|Зеркальный щит|def||c2 sh4 rf|a monster's claw striking a tall silver mirror shield and the blow bouncing back at the monster
+L_boomer|Бумеранг|atk||c1 dmg8 bmr gw3|a carved bone boomerang spinning through fog, hitting a beast and flying back to the thrower's hand`;
+const LEG=[];
+for(const ln of PACK_LEG.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,b2:o,leg:1};if(fx)C.fx=fx;
+ for(const w of x.split(' ')){let m;if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};LEG.push(id);PACK_CD2.push(id)}
+
 /* ---------- карты вызова ---------- */
 // Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
 // имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина, gr — удар растёт каждый ход). Правила — в battle.js

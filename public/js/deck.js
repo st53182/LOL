@@ -2,13 +2,17 @@
 // После победы каждый герой, бывший в бою, выбирает 1 карту из 3 в свою колоду (или отказывается).
 // На привале (и между экспедициями) колоду можно пересобрать: бесплатно переложить карты между колодой и запасом
 // (в колоде от DK_MIN до DK_MAX карт) и улучшить карту за золото. Колода живёт в h.dk и переходит из экспедиции в экспедицию.
-const DK_UP=4,DK_MAXA=40,DK_MIN=8;
+// найденных карт и запаса у героя сколько угодно: в бой всё равно идёт не больше DK_MAX
+const DK_UP=4,DK_MAXA=Infinity,DK_MIN=8;
 const dkOf=h=>{h.dk=h.dk&&typeof h.dk==='object'?h.dk:{};for(const k of ['a','r','u'])if(!Array.isArray(h.dk[k]))h.dk[k]=[];return dkFix(h.dk,h.arch)};
 // пул наград: находки и карты всех призваний (своё призвание чуть реже)
 function dkPool(h){const pets=deckOf(h).some(id=>CARDS[id].pet),own=new Set(ARCH_CARDS[h.arch]||[]),cnt={};deckOf(h).forEach(id=>cnt[id]=(cnt[id]||0)+1);
  const all=[...RWD,...RWD,...Object.values(ARCH_CARDS).flat()].filter(id=>CARDS[id]&&!CARDS[id].it&&(pets||!CARDS[id].pb)&&(cnt[id]||0)<2&&!(own.has(id)&&Math.random()<.5));return[...new Set(shuffle(all))].slice(0,3)}
-function dkOffer(f){if(!G||G.spar)return;G.dko=G.dko&&typeof G.dko==='object'?G.dko:{};
- (f.pi||[-1]).forEach((_,p)=>{const h=fhOf(f,p);if(!h||(dkOf(h).a.length>=DK_MAXA))return;const o=dkPool(h);if(o.length)G.dko[h.id]=o})}
+// легендарная карта: шанс за победу — над боссом поручения, над хозяином лабиринта (по угрозе) и над обычным врагом на большой глубине
+const LEG_CH=f=>{const F=foeOf(f),th=thrK(f.k),dep=G&&G.dun?G.dun.d:0;return F.qb?.2:th>=4?.25:th>=3?.12:dep>=7?.04:0};
+const legOf=h=>{const own=new Set(dkOf(h).a.map(x=>CARDS[x]&&CARDS[x].base||x));return LEG.filter(id=>!own.has(id))};
+function dkOffer(f){if(!G||G.spar)return;G.dko=G.dko&&typeof G.dko==='object'?G.dko:{};const ch=LEG_CH(f);
+ (f.pi||[-1]).forEach((_,p)=>{const h=fhOf(f,p);if(!h||(dkOf(h).a.length>=DK_MAXA))return;const o=dkPool(h),L=legOf(h);if(ch&&L.length&&Math.random()<ch)o[0]=L[Math.floor(Math.random()*L.length)];if(o.length)G.dko[h.id]=o})}
 const dkMine=h=>!online()||h.pid===NET.pid;
 // выбрать карту (или null — отказаться); товарищ по сети отправляет выбор ходящему
 function dkPick(hid,card){const h=G&&G.heroes.find(x=>x.id===hid),o=G&&G.dko&&G.dko[hid];if(!h||!o)return;if(card&&!o.includes(card))return;
@@ -20,7 +24,8 @@ function dkDo(h,card){const o=G.dko&&G.dko[h.id];if(!o)return;if(card&&o.include
 function dkFull(h){const{core,ex}=deckParts(h);return core.length+ex.length>=DK_MAX}
 function dkApply(pid,card){const h=G.heroes.find(x=>x.pid===pid);if(!h||!G.dko||!G.dko[h.id])return;dkDo(h,card==='skip'?null:card)}
 function dkOfferHTML(h){const o=G&&G.dko&&G.dko[h.id];if(!o)return'';const mine=dkMine(h),sent=UI.dkSent&&UI.dkSent[h.id];
- return`<div class="dko"><b>${esc(h.name)}: новая карта в колоду</b><span class="small mut"> — выберите одну из трёх${dkFull(h)?'; колода полна, карта ляжет в запас':''}</span>
+ const lg=o.some(id=>CARDS[id]&&CARDS[id].leg);
+ return`<div class="dko">${lg?'<p class="dkleg">✦ Легендарная карта! Такие не продаются и выпадают редко ✦</p>':''}<b>${esc(h.name)}: новая карта в колоду</b><span class="small mut"> — выберите одну из трёх${dkFull(h)?'; колода полна, карта ляжет в запас':''}</span>
   <div class="dkrow">${o.map(id=>`<div class="dkc">${cardHTML(id,0,h,null,false)}${mine&&!sent?`<button class="btn sm pri" data-a="dkpick" data-h="${h.id}" data-c="${id}">Взять</button>`:''}</div>`).join('')}</div>
   ${mine&&!sent?`<button class="btn ghost sm" data-a="dkpick" data-h="${h.id}" data-c="">Не брать</button>`:sent?'<p class="small mut">Выбор отправлен.</p>':`<p class="small mut">Выбирает ${esc(h.name)} на своём телефоне.</p>`}</div>`}
 // незакрытые награды после боя — отдельным окном (у каждого своё)
