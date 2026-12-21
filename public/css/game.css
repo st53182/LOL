@@ -1173,3 +1173,8 @@ html.tv .b2 .bf:not(.b3d) .pmini{top:64px;left:18px;gap:16px}html.tv .b2 .bf:not
 @keyframes sffoil{from{background-position:130% 0}to{background-position:-40% 0}}
 .sffly{box-shadow:0 0 0 2px var(--c1),0 0 26px 4px var(--c1)}
 .fcap.sfname{font-size:30px;top:20%}html.tv .bf .fcap.sfname{font-size:54px}html.tv .sfin b{font-size:34px}html.tv .sfin small{font-size:20px}
+/* дуэль */
+.du .unit.act .ti{box-shadow:0 0 0 3px #f2c14e,0 0 22px 4px rgba(242,193,78,.55)}.du .zones{grid-template-columns:1fr 1fr}.du .b2z .zi small{font-size:12px;font-weight:600;opacity:.8;white-space:nowrap}.du .unit.foe .ti img{object-position:50% 14%}.du .dusc{font-weight:800;font-size:15px!important}
+.du .dubk{position:absolute;left:50%;top:-22px;width:0;height:0;z-index:-1}.dubk i{position:absolute;left:-12px;top:-8px;width:24px;height:34px;border-radius:5px;border:1px solid #d8b86a;background:radial-gradient(circle at 50% 50%,#f2c14e 0 3px,transparent 4px),repeating-linear-gradient(45deg,#1b3a44 0 3px,#14303a 3px 6px);transform-origin:50% 160%;transform:rotate(calc(var(--q)*11deg));box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.du.wait .b2hand{opacity:.72}.duroom{display:grid;gap:8px;margin-top:14px}.duroom .h3{margin:0}.duroom .opt{width:100%;display:grid;gap:3px;text-align:left}.duroom .opt .ch{text-align:left;max-width:none}.duroom .b2sty>.small.mut{margin-top:8px}.duroom .hgo{width:100%}.duopt{margin-top:14px}.duroom .b2sw{margin-bottom:0}
+html.tv .du .b2end{display:none}html.tv .du .bf .unit.me{bottom:150px}html.tv .du .bf .unit.foe{bottom:150px}html.tv .du .dusc{font-size:28px!important}html.tv .du .dubk i{width:34px;height:48px;left:-17px}

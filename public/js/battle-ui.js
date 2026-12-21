@@ -19,7 +19,8 @@ function b2words(c){const p=[],q=c.aoe?' всем врагам':'';if(c.dmg)p.pu
  const s=p.join(', ');return s?s[0].toUpperCase()+s.slice(1)+'.':''}
 // коротко, чем усиленная карта отличается от обычной
 const b2diff=(a,b)=>B2KEYS.filter(k=>a[k]!==b[k]&&(a[k]||b[k])).map(k=>B2FX[k][0]+' '+(a[k]||0)+' → '+b[k]).join(', ');
-const b2gloss=c=>['wound','weak','vuln','stun','regen'].filter(k=>c[k]).map(k=>`<span class="b2g"><b>${B2ST[k][1]} ${B2ST[k][0]}</b> — ${B2ST[k][2]}</span>`).join('');
+const b2stx=k=>UI.scr==='duel'&&DUST[k]||B2ST[k][2]; // в дуэли состояния работают чуть иначе (duel.js)
+const b2gloss=c=>['wound','weak','vuln','stun','regen'].filter(k=>c[k]).map(k=>`<span class="b2g"><b>${B2ST[k][1]} ${B2ST[k][0]}</b> — ${b2stx(k)}</span>`).join('');
 // предсказание: играем карту на копии и сравниваем
 function b2look(S){const B=S.B,i=B.cur;if(S.sel==null||!b2can(B,i,S.sel))return null;const X=JSON.parse(JSON.stringify(B)),ev=b2play(X,i,S.sel,S.t),out=[],M=B.es[0],N=X.es[0];
  X.es.forEach((E,j)=>{const O=B.es[j];if(!O||O.dn)return;if(E.dn){if(j===0||!N.dn)out.push(E.hp<=0?O.name+' падает':O.name+' сбежит');return}
@@ -76,12 +77,14 @@ function b2say(B,S,P){const U=B.hs[B.cur];if(B.ph==='foe')return'<p class="b2t">
  if(S.info)return b2infoHTML(B,S.info);
  const inc=b2inc(B,B.cur),free=U.hand.some((_,q)=>b2can(B,B.cur,q)),r0=b2rules(B.es[0])[0],R=r0&&b2rt(r0,B.k),wd=b2mv(B.es[0]).i==='wind',car=Math.min(B2STY[U.sty].carry,U.en);
  return`<p class="b2t">${B.r===1?(R?R.i+' '+R.n+': '+R.x+'. '+R.h:'Под врагом написано, что он сделает сейчас и потом. Нажмите на карту — увидите, что изменится.')+(S.g&&b2canSty(S)?' <span class="mut">Стиль «'+B2STY[U.sty].n+'» можно сменить сейчас, у шкалы заряда. Здоровье в бою вдвое крупнее, чем на карте.</span>':''):!free?'Заряда больше ни на что не хватает.'+(car?' В следующий ход перейдёт '+car+'.':''):wd?'Враг готовит приём и сейчас не ударит: бейте или копите.':inc>=U.hp?'Осторожно: этот удар вас добьёт. Нужен щит, слабость или оглушение.':inc?'В ход врага прилетит '+inc+'. Закрыться, ослабить или рискнуть и бить?':'Врагу вас пока не достать — самое время бить.'}</p>${b2talkHTML(S)}`}
-function b2HTML(){const S=b2S();if(!S)return'';const B=S.B,mine=b2mine(S),nxt=S.g&&online()?b2live(B.hs).find(i=>i!==B.cur&&!B.hs[i].end):null,U=B.hs[B.cur],P=B.ph==='me'?b2look(S):null,pre=P?P.X.hs[B.cur].en:U.en,cap=Math.max(b2en(B.r),U.en,pre),free=U.hand.some((_,q)=>b2can(B,B.cur,q)),mates=B.hs.some((H,i)=>i!==B.cur&&!H.dn&&H.hand.some((_,q)=>b2can(B,i,q))),over=B.ph==='win'||B.ph==='lose',s=B2STY[U.sty];
+// шкала заряда, стиль и инициатива
+function b2enHTML(B,S,P,mine){const U=B.hs[B.cur],pre=P?P.X.hs[B.cur].en:U.en,cap=Math.max(b2en(B.r),U.en,pre),s=B2STY[U.sty];return`<div class="b2en"><b>Заряд</b>${Array.from({length:cap},(_,q)=>`<i class="${q<pre?'f':q<U.en?'w':''}"></i>`).join('')}<span>${U.en}${P&&pre!==U.en?' → '+pre:''}</span><button class="b2stb" data-a="b2info" data-w="sty">${s.i} ${s.n}</button><button class="btn sm b2ini" data-a="b2ch" ${mine&&b2canCh(B,B.cur)?'':'disabled'} aria-label="Потратить инициативу: плюс один заряд. Осталось ${U.ini}">${Array.from({length:Math.max(B2.INI,U.ini)},(_,q)=>`<em class="${q<U.ini?'on':''}">♦</em>`).join('')} +1</button></div>`}
+function b2HTML(){const S=b2S();if(!S)return'';const B=S.B,mine=b2mine(S),nxt=S.g&&online()?b2live(B.hs).find(i=>i!==B.cur&&!B.hs[i].end):null,U=B.hs[B.cur],P=B.ph==='me'?b2look(S):null,free=U.hand.some((_,q)=>b2can(B,B.cur,q)),mates=B.hs.some((H,i)=>i!==B.cur&&!H.dn&&H.hand.some((_,q)=>b2can(B,i,q))),over=B.ph==='win'||B.ph==='lose';
  return`<div class="fight b2 ${B.hs.length>2?'many':''}">${b2field(B,S,P)}
  ${over&&S.g?b2resHTML():over?`<div class="b2end"><h3 class="h3 ${B.ph==='win'?'':'bad'}">${B.ph==='win'?'Победа':'Поражение'} · раундов ${B.r}</h3><p class="small">${B.ph==='win'?'Здоровье: '+B.hs.map(H=>esc(H.name)+' '+H.hp+' из '+H.max).join(', ')+'.':B2RULE[B.es[0].rule]?'Подсказка: '+b2rt(B.es[0].rule,B.k).h:'Подсказка: берегите щит и инициативу к тому ходу, когда враг готовит приём.'}</p>
   <button class="btn pri" data-a="b2again">Ещё раз с этим врагом</button><button class="btn" data-a="b2home">Сменить стиль, колоду или врага</button><button class="btn" data-a="b2next">Случайный враг</button><p class="small mut">Это проба: опыт, золото и раны не записываются.</p></div>`
  :`<div class="b2say">${b2say(B,S,P)}</div>
- <div class="b2en"><b>Заряд</b>${Array.from({length:cap},(_,q)=>`<i class="${q<pre?'f':q<U.en?'w':''}"></i>`).join('')}<span>${U.en}${P&&pre!==U.en?' → '+pre:''}</span><button class="b2stb" data-a="b2info" data-w="sty">${s.i} ${s.n}</button><button class="btn sm b2ini" data-a="b2ch" ${mine&&b2canCh(B,B.cur)?'':'disabled'} aria-label="Потратить инициативу: плюс один заряд. Осталось ${U.ini}">${Array.from({length:Math.max(B2.INI,U.ini)},(_,q)=>`<em class="${q<U.ini?'on':''}">♦</em>`).join('')} +1</button></div>
+ ${b2enHTML(B,S,P,mine)}
  <div class="b2hand n${U.hand.length}">${U.hand.map((_,q)=>b2face(B,B.cur,q,S)).join('')}</div>
  ${mine?`<button class="btn ${free||(mates&&nxt==null)?'':'pri'} b2endt" data-a="b2end" ${B.ph==='me'?'':'disabled'}>${nxt!=null?'Передать ход: '+esc(B.hs[nxt].name):'Конец хода'}${mates&&!free&&nxt==null&&!(S.g&&online())?' · у товарищей ещё есть заряд':''}</button>`:b2wait4(S)}`}</div>`}
 {const base=sheetHTML;sheetHTML=function(S){return S&&S.kind==='b2'?b2HTML():base(S)}}
@@ -97,14 +100,14 @@ function b2intro(){const S=UI.b2;if(!S||b2red())return;document.querySelector('#
  if(S.g)setTimeout(()=>{try{foeSay(S.B.k,'s')}catch(e){}},600);const Q=b2rules(S.B.es[0]).map(r=>b2rt(r,S.B.k)),R=Q[0];if(R)b2cap('<small>'+(Q[1]?'Правила босса':'Правило босса')+'</small>'+Q.map(x=>x.i+' '+x.n).join(' · '),'big stc',500,2200);if(S.B.mod)b2cap('<small>Погода боя</small>'+FIELDS[S.B.mod].i+' '+FIELDS[S.B.mod].n,'fld',R?2400:900,3200)}
 const b2deal=()=>{if(!b2red())document.querySelectorAll('#sheet .b2c').forEach((c,i)=>{c.style.animationDelay=i*70+'ms';c.classList.add('deal')})};
 // карта летит к цели, на поле — её заклинание, герой делает выпад
-function b2throw(id,tg,who,bst){const c=CARDS[id],bf=b2bf();if(!bf){UI.fly=null;return 0}const o=b2card(id),B=UI.b2.B;b2cap((B.hs.length>1?`<small>${esc((B.hs[who]||B.hs[B.cur]).name)}</small>`:'')+esc(c.n),'t-'+(o.dmg?'atk':o.foe?'skl':'def')+(c.fx?' fx-'+c.fx:''));
+function b2throw(id,tg,who,bst){const c=CARDS[id],bf=b2bf();if(!bf){UI.fly=null;return 0}const o=b2card(id),B=UI.b2.B;b2cap((UI.b2.mir?`<small>${esc(B.es[0].name)}</small>`:B.hs.length>1?`<small>${esc((B.hs[who]||B.hs[B.cur]).name)}</small>`:'')+esc(c.n),'t-'+(o.dmg?'atk':o.foe?'skl':'def')+(c.fx?' fx-'+c.fx:''));
  if(b2red()){UI.fly=null;return 0}
  // сильная карта — большой эффект (superfx.js)
  {const t=sfTier(id,bst);if(t)try{const l=sfThrow(id,tg,who,1);if(l!=null)return l}catch(e){console.warn('эффекты карт:',e)}}
  if(c.fx){const sp=document.createElement('div');sp.className='spfx sp-'+c.fx;bf.appendChild(sp);setTimeout(()=>sp.remove(),1600);if(c.fx==='blast'||c.fx==='storm'){bf.classList.remove('bshake');void bf.offsetWidth;bf.classList.add('bshake')}}
  const r=UI.fly,el=document.getElementById('u-'+tg);UI.fly=null;let lead=120;if(r&&el){const g=document.createElement('div');g.className='flycard';g.innerHTML=r.html;Object.assign(g.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});document.body.appendChild(g);const t=(el.querySelector('.ti')||el).getBoundingClientRect();
   g.animate([{transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},{transform:`translate(${(t.left+t.width/2-r.x-r.w/2).toFixed(0)}px,${(t.top+t.height/2-r.y-r.h/2).toFixed(0)}px) scale(.3) rotate(${tg[0]==='p'?-10:14}deg)`,opacity:.15}],{duration:360,easing:'cubic-bezier(.5,0,.7,1)'}).onfinish=()=>g.remove();setTimeout(()=>g.remove(),900);lead=300}
- if(o.dmg){const u=document.querySelector('#sheet .unit.me');if(u){u.classList.remove('strike');void u.offsetWidth;u.classList.add('strike')}}return lead}
+ if(o.dmg&&UI.b2.mir)fxOne({t:'lunge',who:'foe'});else if(o.dmg){const u=document.querySelector('#sheet .unit.me');if(u){u.classList.remove('strike');void u.offsetWidth;u.classList.add('strike')}}return lead}
 const B2SND={dmg:e=>e.v>=12?'heavy':e.v?'hit':'shield',sh:()=>'shield',heal:()=>'heal',regen:()=>'heal',wound:()=>'poison',weak:()=>'debuff',vuln:()=>'debuff',stun:()=>'stun',pow:()=>'buff',form:()=>'roar',wake:()=>'roar',come:()=>'roar',dead:()=>'break'};
 function b2fx(ev,lead,mute){const n={};let far=0,came=0;ev.forEach(e=>{const who=b2id(e.w),k=n[e.w]=(n[e.w]||0)+1,at=(lead||0)+(k-1)*170;far=Math.max(far,at);const f=(t,x)=>setTimeout(()=>fxOne({t,who,...x}),at);
   if(e.wk||e.rs)setTimeout(()=>fxOne({t:'st',who,k:e.wk?'слабое место!':e.rs>1?'завеса':'стойкость'}),at+90);
@@ -114,7 +117,7 @@ function b2fx(ev,lead,mute){const n={};let far=0,came=0;ev.forEach(e=>{const who
   if(!mute)try{const s=B2SND[e.t];if(s)sfx(s(e),at,.8)}catch(x){}});return far}
 function b2do(bst){const S=b2mov(),B=S&&S.B;if(!S||B.ph!=='me'||S.sel==null||!b2can(B,B.cur,S.sel))return;const i=B.cur,id=B.hs[i].hand[S.sel],c=b2card(id);flyFrom(document.querySelector('.b2c.on'));const tg=c.foe?(c.aoe?'foe':b2id('e'+S.t)):c.ally?'p'+S.t:'p'+i;
  const pre=sfTier(id,bst)>1?JSON.parse(JSON.stringify(B)):null,ev=b2play(B,i,S.sel,S.t,bst);S.sel=null;S.info=null;S.q=0;if(S.g)b2push(S,{t:'card',id,tg,i,bst:bst?1:0,ev});else b2save();if(pre&&b2bf()){sfStage(S,pre,B,{id,tg,i,bst:bst?1:0,ev,loc:1});render();sfRun(S);return}render();const lead=b2throw(id,tg,i,bst);if(bst)b2cap('Усилено ♦','brk',350,1300);try{sfxCard(CARDS[id],lead,0)}catch(e){}b2fx(ev,lead,true);if(ev.some(e=>e.t==='come'||e.t==='form'))try{sfx('roar',lead+200,.9)}catch(e){}if(B.ph!=='me')b2fin()}
-function b2fin(){const S=UI.b2;try{sfx(S.B.ph==='win'?'win':'lose',500,.9);if(S.g)setTimeout(()=>fanfare(S.B.ph),700)}catch(e){}if(!S.g)LS.del(B2SAVE)}
+function b2fin(){const S=UI.b2;try{sfx(S.B.ph==='win'?'win':'lose',500,.9);if(S.g)setTimeout(()=>fanfare(S.B.ph),700)}catch(e){}if(!S.g&&!S.d)LS.del(B2SAVE)}
 // конец хода: в сети — передать товарищу, если он ещё не ходил; иначе ходит враг
 function b2turn(){const S=b2mov(),B=S&&S.B;if(!S)return;S.sel=null;S.info=null;S.q=0;
  if(S.g&&online()){const nx=b2live(B.hs).find(i=>i!==B.cur&&!B.hs[i].end);if(nx!=null){B.hs[B.cur].end=1;B.cur=nx;b2push(S,{t:'pass'});render();return}}

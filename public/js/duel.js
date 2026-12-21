@@ -1,0 +1,168 @@
+// Туманный Компас — дуэль один на один по сети. Карты, заряд, стихии и состояния — те же, что в бою с врагами (battle.js),
+// только напротив стоит герой другого игрока и ходят по очереди.
+// Дуэль живёт в комнате отдельно от экспедиции: NET.room.duel = D. Ход считает телефон того, чья очередь, и отправляет итог;
+// D.x — последнее событие {seq, t, a, …}, по нему остальные экраны повторяют анимацию. Раны, опыт и вещи дуэль не меняет.
+// D = {id, eq, ph:'on'|'end', cur, first, win, why, sd, mod, L, u:[боец, боец], sc:{pid: побед}, x}
+// eq — «Равный бой»: одинаковая сумма характеристик, здоровье — по призванию (AR), а кто пришёл с колодой слабее, получает его больше.
+// Числа DU подобраны прогонами ботов: SEC и лишняя ♦ — фора второму, SM и POW — потолок характеристики и доля усилений «до конца боя», HOT — после этого хода удары крепчают, CMB — прибавка «Серии» с третьей карты (в дуэли её нет), CAP — больше этой доли здоровья одна карта не снимет, DRY — ход, после которого душит туман (DRYV — доля здоровья за каждый ход сверх).
+// Здоровье и туман подобраны так, чтобы дуэль почти всегда длилась от 9 до 20 ходов
+const DU={HP:235,CAP:1/5,SER:.84,HPK:.35,EV:4,HC:.07,HCM:.45,SEC:1,STUN:2,DRY:15,HOT:4,POW:.5,SM:2,DRYV:.03,CMB:0,AR:{blade:.97,bard:1,seer:.94,ranger:1,keeper:1.22}};
+const DUST={wound:'в конце своего хода теряет столько здоровья, потом рана слабеет на 1',weak:'бьёт на треть слабее; число — сколько ходов',vuln:'получает в полтора раза больше урона; число — сколько ходов',stun:'в свой ход получит на '+DU.STUN+' заряда меньше, потом ход его не оглушить',regen:'в конце своего хода лечится на это число, потом оно падает на 1'};
+// стили в дуэли: у «Серии» нет прибавки, у остальных больше инициативы
+const DUSTX={combo:'первая карта ценой 1 за ход бесплатна; заряд не копится, прибавки за третью карту в дуэли нет',even:'переносится 1 заряд, инициативы на две больше',heavy:'переносится до 3 зарядов, карты ценой 3 и больше сильнее на треть, инициативы на одну больше'};
+const DUMOD={storm:'в конце хода молния бьёт того, кто ходил',heat:'раны от карт на 1 сильнее',night:'первый удар за ход сильнее на 3'};
+
+/* ---------- правила ---------- */
+const duStorm=D=>3+Math.round(D.L*.6);
+// сила колоды и вещей без уровня — для форы в равном бою
+const duGear=h=>b2pow(h)-(h.lvl||1);
+function duFighter(p,name,eq,ref){const h=p.hero,U=b2hero({...h,name},b2sty(h));Object.assign(U,{pid:p.pid,pt:h.ph||'',im:0,tn:0,sl:0});if(U.sty!=='combo')U.ini++;
+ if(eq){const t=Object.values(U.b).reduce((a,v)=>a+v,0);if(t)for(const k in U.b)U.b[k]=Math.min(DU.SM,Math.round(U.b[k]*DU.EV/t));U.max=Math.round(DU.HP*(DU.AR[h.arch]||1)*(U.sty==='combo'?DU.SER:1)*(1+Math.min(DU.HCM,Math.max(0,ref-duGear(h))*DU.HC)))}else U.max=Math.round(DU.HP*(DU.AR[h.arch]||1)*(1-DU.HPK+DU.HPK*hpMax(h)/15));
+ U.cap=Math.round(U.max*DU.CAP);U.hp=U.max;return U}
+// ps — два игрока комнаты, o — {eq, first, sc}
+function duNew(ps,o){const nn=partyNames(ps),ref=Math.max(...ps.map(p=>duGear(p.hero))),mods=Object.keys(DUMOD),D={id:rid(),eq:o.eq?1:0,ph:'on',win:-1,why:'',sd:Math.floor(Math.random()*4294967296)|0,mod:Math.random()<.5?mods[Math.floor(Math.random()*mods.length)]:'',
+  L:Math.max(1,Math.round(ps.reduce((a,p)=>a+(p.hero.lvl||1),0)/2)),u:ps.map((p,i)=>duFighter(p,nn[i],o.eq,ref)),sc:o.sc||{},first:o.first!=null?o.first:Math.random()<.5?0:1};
+ D.cur=D.first;D.u[1-D.cur].ini++;for(const U of D.u){U.i0=U.ini;U.ini=0}b2take(D.u[1-D.cur],B2.HAND,b2rnd(D));duTurn(D);D.x={seq:0,t:'new',a:D.cur,ev:[]};return D}
+// бой глазами бойца me: он — единственный герой, соперник — единственный враг. Объекты общие: правила меняют их прямо в D
+function duView(D,me){return{d:1,id:D.id,k:0,L:D.L,r:Math.max(1,D.u[me].tn),ph:D.ph==='end'?(D.win===me?'win':'lose'):D.cur===me?'me':'foe',cur:0,seq:0,sd:D.sd,mod:D.mod,hs:[D.u[me]],es:[D.u[1-me]]}}
+// начало хода: щит спадает, заряд и карты приходят; второй в свой первый ход получает лишний заряд.
+// Инициатива открывается со второго хода: иначе усиленная карта сносит полздоровья до первого ответа
+function duTurn(D){const U=D.u[D.cur];U.tn++;if(U.tn===2){U.ini=U.i0;U.i0=0}if(U.tn>DU.HOT)U.pow++;if(!U.hold)U.sh=0;U.hold=0;U.pl=U.dd=U.de=U.ic=U.nh=U.fr=U.sl=0;U.fz=[];U.en=b2en(U.tn)+Math.min(B2STY[U.sty].carry,U.en)+(U.tn===1&&D.cur!==D.first?DU.SEC:0);
+ if(U.st.stun){U.st.stun=0;U.im=2;U.sl=1;U.en=Math.max(0,U.en-DU.STUN)}b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(D))}
+// конец хода: у ходившего тикают раны и состояния, бьёт гроза, с DRY-го хода обоих душит туман — и ходит соперник
+const duDry=U=>Math.round(Math.max(0,U.tn-DU.DRY)*DU.DRYV*U.max);
+function duPass(D){const ev=[],U=D.u[D.cur],w='h0',s=U.st,lose=(v,x)=>{const l=Math.min(U.hp,v);if(l>0){U.hp-=l;ev.push({w,t:'dmg',v:l,b:0,...x})}};
+ lose(s.wound,{wd:1});if(s.wound)s.wound--;if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
+ if(D.mod==='storm')lose(duStorm(D),{st:1});lose(duDry(U),{fog:1});if(s.weak)s.weak--;if(s.vuln)s.vuln--;if(U.im)U.im--;
+ if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'});duOver(D,1-D.cur,'hp');return ev}
+ D.cur=1-D.cur;duTurn(D);return ev}
+function duOver(D,win,why){D.ph='end';D.win=win;D.why=why;if(win>=0){const p=D.u[win].pid;D.sc[p]=(D.sc[p]||0)+1}}
+
+/* ---------- комната и состояние экрана ---------- */
+const duRoom=()=>online()&&NET.room&&NET.room.code===NET.code?NET.room:null,duD=()=>{const R=duRoom();return R&&R.duel||null},duOn=()=>{const D=duD();return!!D&&D.ph!=='end'};
+const duIx=D=>UI.tv?-1:D.u.findIndex(u=>u.pid===NET.pid),duMine=()=>{const D=duD();return!!D&&D.ph!=='end'&&duIx(D)===D.cur&&connected()};
+// S.me — чьими глазами смотрим (зритель и телевизор — глазами первого), S.w — просто смотрим
+function duS(){const D=duD();if(!D){if(UI.b2&&UI.b2.d)UI.b2=null;return null}let S=UI.b2;
+ if(!S||!S.d||S.key!==D.id){const i=duIx(D);S=UI.b2={d:1,key:D.id,me:Math.max(0,i),w:i<0,seq:D.x.seq,q:[],sel:null,t:0,busy:0,info:null,hp:{},fresh:1};S.B=duView(D,S.me)}return S}
+{const base=b2S;b2S=function(){return UI.scr==='duel'?duS():base()}}
+const duSend=D=>{const R=NET.room;R.duel=D;wsSend({t:'duel',v:R.v,D});R.v++;saveSnap()};
+// мой ход: считаем на копии, отправляем и показываем
+function duAct(t,fn){const S=duS();if(!S||S.busy||!duMine())return;const N=JSON.parse(JSON.stringify(duD())),x=fn(N);if(!x)return;N.x={...x,t,a:S.me,seq:N.x.seq+1};duSend(N);S.q.push(N);duNext(S)}
+// события записаны глазами ходившего: h0 — он, e0 — его соперник
+const duEv=(ev,mir)=>mir?(ev||[]).map(e=>({...e,w:e.w==='h0'?'e0':'h0'})):ev||[];
+// показать следующее событие очереди. Свои карты не ждут, чужие идут одна за другой
+function duNext(S){if(!S||S.busy||UI.b2!==S||!S.q.length)return;if(S.q.length>4)S.q=S.q.slice(-1);const N=S.q.shift(),x=N.x,pre=S.B,B=duView(N,S.me),mir=x.a!==S.me,ev=duEv(x.ev,mir),live=()=>b2alive(S)&&S===UI.b2,end=N.ph==='end';S.seq=x.seq;S.mir=mir?1:0;S.sel=null;if(mir||x.t==='turn')S.info=null;
+ const done=()=>{if(!live())return;S.busy=0;S.mir=0;if(end)duFin(S);render();duNext(S)},hold=ms=>{S.busy=1;setTimeout(done,b2red()?Math.min(ms,300):ms)};
+ if(!live()){S.B=B;return}
+ if(x.t==='card'){const c=b2card(x.id),tg=c.foe!==mir?'foe':'p0';
+  if(sfTier(x.id,x.bst)>1&&b2bf()){sfStage(S,pre,B,{id:x.id,tg,i:0,bst:x.bst,ev,then:()=>{S.mir=0;if(end){hold(900);return}if(mir)hold(700);else duNext(S)}});render();sfRun(S);return}
+  S.B=B;if(mir||end)S.busy=1;render();const lead=b2throw(x.id,tg,0,x.bst);if(x.bst)b2cap('Усилено ♦','brk',350,1300);try{sfxCard(CARDS[x.id],lead,0)}catch(e){}b2fx(ev,lead,true);if(mir||end)hold(lead+(end?1100:950));else S.mir=0;return}
+ S.B=B;render();if(x.t==='ch'){b2fx(ev);S.mir=0;if(mir)hold(500);return}
+ if(x.t==='quit'){hold(300);return}
+ const f=ev.length?b2fx(ev,60):0;if(ev.some(e=>e.fog))b2cap('Туман душит','big warn',200,1500);if(end){hold(900+f);return}
+ const at=ev.length?500+f:60,me=B.ph==='me';setTimeout(()=>{if(!live())return;b2cap(me&&!S.w?'Ваш ход':'Ходит '+esc(N.u[N.cur].name),me&&!S.w?'big stc':'en',0,1300);if(me&&!S.w){b2deal();turnSignal()}},at);hold(at+(me?250:500))}
+function duFin(S){if(S.fin)return;S.fin=1;const ok=S.B.ph==='win'||S.w;try{sfx(ok?'win':'lose',300,.9);setTimeout(()=>fanfare(ok?'win':'lose'),500)}catch(e){}}
+// вступление: бойцы выходят, подписи — кто с кем, погода, кто первый
+function duIntro(S){const D=duD();if(!S||!D||b2red()||!b2bf())return;document.querySelectorAll('#sheet .unit').forEach(u=>u.classList.add('enter'));b2deal();
+ b2cap('<small>'+(D.eq?'Равный бой':'Дуэль')+'</small>'+esc(D.u[S.me].name)+' и '+esc(D.u[1-S.me].name),'big stc',400,2200);if(D.mod)b2cap('<small>Погода боя</small>'+FIELDS[D.mod].i+' '+FIELDS[D.mod].n,'fld',2400,2600);
+ setTimeout(()=>{if(UI.b2===S&&!S.seq&&b2alive(S))b2cap(duMine()?'Вы ходите первым':'Первым ходит '+esc(D.u[D.cur].name),'big stc',0,1700)},D.mod?4600:2500);if(duMine())turnSignal()}
+
+/* ---------- приём чужого состояния ---------- */
+function cleanDuel(D){if(!D||typeof D!=='object'||!Array.isArray(D.u)||D.u.length!==2||!D.x)return null;const c=cleanB2({hs:D.u,es:[{}],id:D.id,sd:D.sd});if(!c||c.hs.length!==2)return null;
+ const x=D.x,X={seq:int(x.seq,0,1e6,0),t:['new','card','ch','turn','quit'].includes(x.t)?x.t:'turn',a:x.a?1:0,ev:cleanB2x({t:'ch',ev:Array.isArray(x.ev)?x.ev:[]}).ev.map((e,i)=>x.ev[i]&&x.ev[i].fog?{...e,fog:1}:e)};if(X.t==='card'){if(!CARDS[x.id])X.t='ch';else{X.id=x.id;X.bst=x.bst?1:0}}
+ const pid=p=>String(p||'').replace(/[^a-z0-9]/gi,'').slice(0,40),sc={};for(const k in D.sc||{})if(pid(k)===k&&Object.keys(sc).length<8)sc[k]=int(D.sc[k],0,999,0);
+ return{id:c.id,eq:D.eq?1:0,ph:D.ph==='end'?'end':'on',cur:D.cur?1:0,first:D.first?1:0,win:int(D.win,-1,1,-1),why:['hp','quit','off'].includes(D.why)?D.why:'',sd:c.sd,mod:DUMOD[D.mod]?D.mod:'',L:int(D.L,1,99,1),sc,x:X,
+  u:c.hs.map((U,i)=>{const o=D.u[i]||{};return{...U,pid:pid(o.pid),pt:/^[a-f0-9]{16,64}$/.test(o.pt)?o.pt:'',cap:int(o.cap,0,9999,0),i0:int(o.i0,0,9,0),im:int(o.im,0,9,0),tn:int(o.tn,0,999,0),sl:o.sl?1:0}})}}
+{const base=cleanRoom;cleanRoom=function(r){const d=r&&r.duel,k=r&&r.kind;r=base(r);if(r){r.duel=cleanDuel(d);r.kind=k==='duel'?'duel':''}return r}}
+// новое состояние комнаты: началась дуэль — открыть поле, пришёл чужой ход — показать, дуэль отменили — вернуться в комнату
+{const base=onMsg;onMsg=function(m){if(!m||m.t!=='room')return base(m);const was=UI.scr==='duel',had=was&&UI.b2&&UI.b2.d&&!UI.b2.fin;if(m.conflict&&(m.room&&m.room.kind==='duel'||had||m.room&&m.room.duel))m.conflict=false;
+ const r=base(m),D=duD();if(!NET.room)return r;
+ if(!D){if(was){UI.scr=UI.tv?'tv':'room';UI.b2=null;if(had&&!UI.tv)toast('Дуэль отменена: соперник вышел из комнаты');render()}return r}
+ if(!was){const live=D.ph!=='end',f=live&&(['room','end','home','duel'].includes(UI.scr)||UI.tv);if(f){duOpen()}else if(live&&!online())toast('Вас вызвали на дуэль — откройте комнату');return r}
+ const S=UI.b2;if(!S||!S.d||S.key!==D.id){duOpen();return r}
+ const last=S.q.length?S.q[S.q.length-1].x.seq:S.seq;if(D.x.seq>last){S.q.push(D);duNext(S)}else if(D.x.seq<last){S.q=[];S.seq=D.x.seq;S.hold=null;S.busy=0;S.sel=null;S.B=duView(D,S.me);render()}return r}}
+function duOpen(){UI.b2=null;UI.scr='duel';UI.sheet=null;UI.end=null;const S=duS();try{sfxLoad()}catch(e){}render();if(!S)return;S.fresh=0;try{sfWarmB({hs:[...S.B.hs,...S.B.es]})}catch(e){}if(S.B.ph==='win'||S.B.ph==='lose')S.fin=1;else if(!S.seq)duIntro(S);else if(duMine())turnSignal()}
+
+/* ---------- экран ---------- */
+const DU_BG=['map-valley','map-desert','map-isles','map-under','obs-0','beacon-0'];
+const duBack=n=>`<span class="dubk" aria-hidden="true">${Array.from({length:Math.min(8,n)},(_,q)=>`<i style="--q:${q-(Math.min(8,n)-1)/2}"></i>`).join('')}</span>`;
+function duUnit(U,N,S,w,D){const foe=w==='foe',act=D.ph!=='end'&&S.B.ph===(foe?'foe':'me');return`<div class="unit ${foe?'foe big':'me big2'} ${U.dn?'dead':''} ${act?'act':''}" id="u-${w}" style="--hc:${col(U.color)}" data-a="duinfo" data-w="${foe?'e0':'h0'}" role="button" tabindex="0" aria-label="${esc(U.name)}: здоровье ${U.hp} из ${U.max}, карт в руке ${U.hand.length}"><div class="ti"><img src="${esc(portraitSrc({id:U.id,ph:U.pt,arch:U.arch}))}" data-fb="${AP}arch-${U.arch}.webp" alt="" decoding="async">${b2blk(N||U)}</div>${foe||S.w?duBack(U.hand.length):''}
+ <div class="un">${esc(U.name)}</div>${b2bar(U,N,w,S,foe?'fhp':'')}<div class="usts">${b2sts(N||U)}${U.im&&!U.st.stun?'<span class="sti b2s" title="Пока не оглушить">💫✕</span>':''}</div></div>`}
+function duField(S,P){const B=S.B,D=duD(),U=B.hs[0],E=B.es[0],over=B.ph==='win'||B.ph==='lose',mine=!S.w&&B.ph==='me',off=p=>!(NET.online||[]).includes(p),act=B.ph==='me'?U:E,nm=(H,me)=>me&&!S.w?'Вы':esc(H.name),z=(H,me)=>{const on=!over&&H===act;return`<div class="zone b2z ${on?'z-def':'z-skl nx'}" data-a="duinfo" data-w="${me?'h0':'e0'}" role="button" tabindex="0"><span class="zh">${on?'▶ ':''}${nm(H,me)}${off(H.pid)?' · не в сети':''}</span><span class="zi">⚡ ${H.en} · 🃏 ${H.hand.length} · ♦ ${H.ini} <small>${B2STY[H.sty].i} ${B2STY[H.sty].n}</small></span></div>`};
+ return`<div class="bf" style="background-image:linear-gradient(180deg,rgba(6,12,15,.35),rgba(6,12,15,.2) 30%,rgba(6,12,15,.9) 80%),url('${AP}${DU_BG[(D.L+D.id.charCodeAt(D.id.length-1))%DU_BG.length]}.webp')"><div class="bf-floor" aria-hidden="true"></div>
+  <div class="bf-top"><span class="tag">Дуэль · ход ${Math.max(U.tn,E.tn)}</span><b>${over?(D.win>=0?'Победа: '+esc(D.u[D.win].name):'Ничья'):mine?'Ваш ход':'Ходит '+esc(act.name)}</b>${over||S.w?'':`<button class="btn ghost flee" data-a="duquit">${S.q1?'Точно?':'Сдаться'}</button>`}${UI.tv?'':'<button class="btn ghost fq" data-a="fguide" aria-label="Как сражаться: справка">?</button>'}</div>
+  <div class="ulw"><span class="stn dusc">${duScore(D,S.me)}</span>${D.mod?`<button class="stn" data-a="duinfo" data-w="mod">${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</button>`:''}${duDry(act)?`<span class="stn">🌫 туман −${duDry(act)}</span>`:''}</div>
+  ${duUnit(U,P&&P.X.hs[0],S,'p0',D)}${duUnit(E,P&&P.X.es[0],S,'foe',D)}
+  ${over?'':`<div class="zones">${z(U,1)}${z(E,0)}</div>`}</div>`}
+const duScore=(D,me)=>(D.sc[D.u[me].pid]||0)+' : '+(D.sc[D.u[1-me].pid]||0);
+function duInfo(S,w){const B=S.B,D=duD();if(w==='mod')return D.mod?`<div class="b2t"><b>${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</b> — ${DUMOD[D.mod]}${D.mod==='storm'?' на '+duStorm(D):''}.</div>`:'';if(w==='sty'){const v=B.hs[0].sty;return`<div class="b2t"><b>Стиль «${B2STY[v].n}»</b> — ${DUSTX[v]}. Выбирается в комнате перед дуэлью.</div>`}if(w!=='e0'&&w!=='h0')return b2infoHTML(B,w);
+ const V=w==='e0'?B.es[0]:B.hs[0],r=b2resT(V.res),st=Object.keys(B2ST).filter(k=>V.st[k]).map(k=>b2g(B2ST[k][1]+' '+B2ST[k][0]+(k==='stun'?'':' '+V.st[k]),b2stx(k))).join('');
+ return`<div class="b2t"><b>${esc(V.name)}</b> · ${ARCH[V.arch].n} · стиль «${B2STY[V.sty].n}»<div class="b2gl">${b2g('Удары',V.wel?B2EL[V.wel][0]+' стальные карты бьют: '+B2EL[V.wel][1]:'обычная сталь, стихии — у отдельных карт')}${b2g('Защита',r||'от стихий нет')}${b2g('Карты','в руке '+V.hand.length+', в колоде '+V.draw.length+', в сбросе '+V.disc.length)}${V.sh?b2g('🛡 Щит '+V.sh,'принимает урон, спадает в начале следующего хода владельца'):''}${V.pow?b2g('💪 +'+V.pow,'столько прибавляется к каждому удару'):''}${st}</div></div>`}
+function duSay(S,P){const B=S.B,U=B.hs[0],E=B.es[0],D=duD(),mine=B.ph==='me'&&!S.w;
+ if(S.info)return duInfo(S,S.info);if(S.w)return'<p class="b2t">Вы смотрите дуэль. Карты в руках скрыты.</p>';
+ if(S.sel!=null&&U.hand[S.sel]){if(mine)return b2say(B,S,P);const c=b2eff(B,0,U.hand[S.sel]);return`<div class="b2t"><b>${esc(c.n)}</b> · цена ${c.c} · ${esc(b2words(c))}<div class="b2gl">${b2gloss(c)}</div></div>`}
+ const off=!(NET.online||[]).includes(E.pid);
+ if(!mine)return`<p class="b2t">${off?esc(E.name)+' не в сети. Дуэль подождёт: когда соперник вернётся, она продолжится с этого места.':'Ходит '+esc(E.name)+'. Пока можно рассмотреть свои карты и нажать на соперника.'}</p>${off?`<button class="btn" data-a="duoff">${S.q2?'Точно закончить?':'Закончить без победителя'}</button>`:''}`;
+ const free=U.hand.some((_,q)=>b2can(B,0,q)),car=Math.min(B2STY[U.sty].carry,U.en),nd=duDry(U);
+ return`<p class="b2t">${U.sl?'Вас оглушили: в этот ход на '+DU.STUN+' заряда меньше. ':''}${U.tn===DU.HOT+1?'Бой накаляется: теперь удары обоих каждый ход сильнее на 1. ':''}${nd?'Туман душит: в конце хода потеряете '+nd+' здоровья, дальше больше. ':''}${U.st.wound?'Рана отнимет '+Math.min(U.hp,U.st.wound)+' в конце хода. ':''}${!free?'Заряда больше ни на что не хватает.'+(car?' В следующий ход перейдёт '+car+'.':''):U.tn===1?'Щит держится весь ход соперника и спадает к вашему следующему. Инициатива ♦ откроется со второго хода.':E.sh?'У соперника щит '+E.sh+'. Рана и состояния проходят сквозь него.':'Нажмите на карту — увидите, что изменится. На соперника — кто он и чем защищён.'}</p>`}
+function duHTML(){const S=duS();if(!S)return'';const B=S.B,D=duD(),mine=!S.w&&B.ph==='me'&&duMine(),P=mine&&!S.busy?b2look(S):null,U=B.hs[0],over=B.ph==='win'||B.ph==='lose',free=U.hand.some((_,q)=>b2can(B,0,q)),W=D.win>=0?D.u[D.win]:null,L=W&&D.u[1-D.win];
+ if(over)return`<div class="fight b2 du">${duField(S,null)}<div class="b2end"><h3 class="h3 ${B.ph==='win'||S.w?'':W?'bad':''}">${!W?'Ничья':S.w?'Победа: '+esc(W.name):B.ph==='win'?'Вы победили':'Победа за соперником'} · счёт ${duScore(D,S.me)}</h3>
+  <p class="small">${!W?'Дуэль прервана, счёт не изменился.':D.why==='quit'?esc(L.name)+' сдаётся.':esc(W.name)+' остаётся на ногах: здоровье '+W.hp+' из '+W.max+'.'} Раны, опыт и вещи дуэль не меняет.</p>
+  ${UI.tv?'':S.w?'<button class="btn pri" data-a="duroom">В комнату</button>':`<button class="btn pri" data-a="durev" ${connected()&&(NET.online||[]).includes(B.es[0].pid)?'':'disabled'}>Реванш${(NET.online||[]).includes(B.es[0].pid)?'':' · соперник не в сети'}</button><button class="btn" data-a="duroom">В комнату: сменить героя, стиль или колоду</button>`}</div></div>`;
+ return`<div class="fight b2 du ${mine?'':'wait'}">${duField(S,P)}
+ <div class="b2say">${connected()||UI.tv?duSay(S,P):'<p class="b2t">Связь пропала, переподключаемся…</p>'}</div>${S.w?(UI.tv?'':'<button class="btn" data-a="duroom">К комнате</button>'):`
+ ${b2enHTML(B,S,P,mine&&!S.busy)}
+ <div class="b2hand n${U.hand.length}">${U.hand.map((_,q)=>b2face(B,0,q,S)).join('')}</div>
+ <button class="btn ${free&&mine?'':'pri'} b2endt" data-a="b2end" ${mine&&!S.busy?'':'disabled'}>${mine||B.ph==='me'?'Конец хода':'Ход соперника'}</button>`}</div>`}
+{const base=b2HTML;b2HTML=function(){return UI.scr==='duel'?duHTML():base()}}
+{const base=curSheet;curSheet=function(){return UI.scr==='duel'&&(UI.tv||!UI.sheet)?{kind:'b2'}:base()}}
+{const base=renderCore;renderCore=function(){if(UI.tv&&duD()&&UI.scr!=='duel'&&duOn()){duOpen();return}
+ if(UI.scr==='duel'){if(duS()){if($('#app').innerHTML)$('#app').innerHTML='';renderSheet();renderReveal();b2lag();return}UI.scr=UI.tv?'tv':online()?'room':'home'}base()}}
+
+/* ---------- нажатия ---------- */
+for(const[k,fn]of Object.entries({
+ b2c(d,S){const i=+d.i;S.info=null;S.q1=S.q2=0;S.sel=S.sel===i?null:i;S.t=0;if(S.sel!=null)try{sfx('card',0,.25)}catch(e){}render()},
+ b2go(d,S){duPlay(S,0)},b2bst(d,S){duPlay(S,1)},b2info(d,S){A.duinfo(d)},
+ b2ch(d,S){duAct('ch',N=>{const ev=b2charge(duView(N,N.cur),0);return ev.length?{ev}:null})},
+ b2end(d,S){S.info=null;S.q1=S.q2=0;duAct('turn',N=>({ev:duPass(N)}))}})){const base=A[k];A[k]=function(d,t){if(UI.scr!=='duel')return base.call(this,d,t);const S=duS();if(S&&!S.hold&&(k==='b2c'||k==='b2info'||!S.busy))fn(d,S)}}
+function duPlay(S,bst){const ci=S.sel;if(ci==null||!duMine())return;flyFrom(document.querySelector('.b2c.on'));S.info=null;S.q1=S.q2=0;
+ duAct('card',N=>{const B=duView(N,N.cur),id=B.hs[0].hand[ci];if(!id||!b2can(B,0,ci))return null;const b=bst&&B.hs[0].ini>0?1:0,ev=b2play(B,0,ci,0,b);N.sd=B.sd;if(B.ph==='win')duOver(N,N.cur,'hp');return{id,bst:b,ev}})}
+Object.assign(A,{
+ duinfo(d){const S=duS();if(!S||S.hold)return;S.sel=null;S.info=S.info===d.w?null:d.w;render()},
+ duquit(){const S=duS(),D=duD();if(!S||S.w||!duOn()||!connected())return;if(!S.q1){S.q1=1;render();return}S.q1=0;duStop(S,D,1-S.me,'quit')},
+ duoff(){const S=duS(),D=duD();if(!S||S.w||!duOn()||!connected()||(NET.online||[]).includes(D.u[1-S.me].pid))return;if(!S.q2){S.q2=1;render();return}duStop(S,D,-1,'off')},
+ durev(){const D=duD(),R=duRoom();if(!D||D.ph!=='end'||!connected())return;const ps=D.u.map(u=>R.players.find(p=>p.pid===u.pid));if(ps.some(p=>!p)){toast('Соперник вышел из комнаты');return}duGo(ps,{eq:D.eq,first:1-D.first,sc:D.sc})},
+ duroom(){UI.b2=null;UI.sheet=null;UI.scr='room';render()},
+ dueq(){LS.set('tk.dueq',!duEq())},
+ dugo(d){const R=duRoom();if(!R||!isHost()||!connected()||duOn()||(R.G&&!R.G.fin))return;const ps=String(d.p||'0,1').split(',').map(i=>R.players[+i]);if(ps.length!==2||ps.some(p=>!p)||ps.some(p=>!NET.online.includes(p.pid))){toast('Оба соперника должны быть в сети');return}
+  const D=R.duel,same=D&&D.u.every(u=>ps.some(p=>p.pid===u.pid)),sc=same?D.sc:{};duGo(ps,{eq:duEq(),sc,first:same?ps.findIndex(p=>p.pid===D.u[1-D.first].pid):null})},
+ dusty(d){if(!B2STY[d.v])return;const m=LS.get('tk.b2s',{})||{};m[d.id]=d.v;LS.set('tk.b2s',m);const h=roster.find(x=>x.id===d.id);if(h)syncPick(h)},
+ mkduel(){NET.code=null;NET.room=null;LS.del('tk.snap');UI.lv=0;goOnline({t:'create',pid:NET.pid,hero:strip(myHero()),kind:'duel'})}});
+for(const k of ['duinfo','duquit','duoff','durev','duroom','dugo','mkduel'])NORENDER.add(k);
+const duEq=()=>LS.get('tk.dueq',true)!==false;
+function duGo(ps,o){duSend(duNew(ps,o));duOpen()}
+function duStop(S,D,win,why){const N=JSON.parse(JSON.stringify(D));duOver(N,win,why);N.x={t:'quit',a:S.me,seq:D.x.seq+1,ev:[]};duSend(N);S.hold=null;S.busy=0;S.q=[N];duNext(S)}
+// открыть комнату, где дуэль уже идёт, — сразу на поле
+{const base=A.openroom;A.openroom=function(d,t){base.call(this,d,t);if(duOn())duOpen()}}
+
+/* ---------- главный экран и комната ---------- */
+function duTabHTML(){const me=myHero();if(!NET_OK)return'<p class="small mut">Дуэль работает на сайте игры.</p>';
+ return`<section class="tog in"><p class="small mut">Два телефона, два героя: сражаетесь друг с другом картами из своих колод. Раны, опыт и вещи дуэль не меняет, ведётся только счёт.</p>
+ <ol class="steps"><li><b>Один</b> создаёт комнату и отправляет сопернику ссылку или код.</li><li><b>Второй</b> открывает ссылку или вводит код.</li><li>Каждый выбирает героя и стиль, хозяин нажимает «Начать дуэль».</li></ol>
+ ${NET.code?`<div class="cont"><div><b>Вы в комнате ${esc(NET.code)}</b></div><button class="btn pri" data-a="openroom">Открыть комнату</button></div>`
+ :`<div class="togb"><button class="btn pri" data-a="mkduel" ${me?'':'disabled'}>Создать комнату для дуэли</button>
+  <div class="join"><label class="sr" for="rcode">Код комнаты</label><input type="text" id="rcode" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="Код из 4 цифр" value="${esc(UI.codeDraft)}"><button class="btn" data-a="joinroom" ${me?'':'disabled'}>Войти по коду</button></div></div>`}
+ <p class="small mut">${me?'Вы выйдете героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'}</p></section>`}
+function duRoomHTML(R){const n=R.players.length,h=myHero(),v=h&&b2sty(h),nn=partyNames(R.players),D=R.duel,sc=D&&Object.keys(D.sc).length?D.u.map(u=>{const i=R.players.findIndex(p=>p.pid===u.pid);return esc(i<0?u.name:nn[i])+' '+(D.sc[u.pid]||0)}).join(' : '):'',on=i=>NET.online.includes(R.players[i].pid),pairs=[];for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)pairs.push([a,b]);
+ return`<section class="duroom"><h3 class="h3">⚔ Дуэль один на один</h3>${sc?`<p class="small">Счёт: <b>${sc}</b></p>`:''}
+ ${h?`<div class="b2sty"><b>Стиль боя · ${esc(h.name)}</b><div class="b2sw" role="group" aria-label="Стиль боя">${Object.entries(B2STY).map(([k,t])=>`<button class="${v===k?'on':''}" data-a="dusty" data-id="${esc(h.id)}" data-v="${k}" aria-pressed="${v===k}">${t.i} ${t.n}</button>`).join('')}</div><p class="small mut">${DUSTX[v][0].toUpperCase()+DUSTX[v].slice(1)}.</p>${b2kit(h,null,'')}</div>`:''}
+ ${isHost()?`<button class="opt ${duEq()?'on':''}" data-a="dueq" role="switch" aria-checked="${duEq()}">${duEq()?'✓ Равный бой':'Герои как есть'}<span class="ch">${duEq()?'уровни уравнены, решают колода, вещи и стиль. Кто пришёл с колодой слабее, у того больше здоровья':'уровень и характеристики настоящие: сильный герой останется сильным'}</span></button>
+ ${n<2?'<button class="btn pri hgo" disabled>Ждём соперника</button>':pairs.map(([a,b])=>`<button class="btn ${n>2?'':'pri hgo'}" data-a="dugo" data-p="${a},${b}" ${connected()&&on(a)&&on(b)?'':'disabled'}>${n>2?'Дуэль: ':'Начать дуэль · '}${esc(nn[a])} и ${esc(nn[b])}</button>`).join('')}`:`<p class="mut">${n<2?'Ждём соперника.':'Дуэль начинает хозяин комнаты.'}</p>`}</section>`}
+{const base=renderRoom;renderRoom=function(){base();const R=NET.room&&NET.room.code===NET.code?NET.room:null;if(!R||UI.tv||(R.G&&!R.G.fin))return;const kd=R.kind==='duel',pk=document.querySelector('#app .pick'),acts=pk&&pk.nextElementSibling,solo=document.querySelector('#app .solo');
+ if(solo&&kd)solo.textContent='Вы пока один. Отправьте сопернику ссылку: он откроет её и появится ниже со своим героем.';if(!pk||!acts)return;
+ const box=(h,sum)=>{const d=document.createElement('details');d.className='hopt duopt';d.open=!!UI[sum[1]];d.innerHTML='<summary>'+sum[0]+'</summary>';d.addEventListener('toggle',()=>{UI[sum[1]]=d.open?1:0});return d};
+ if(kd){pk.insertAdjacentHTML('afterend',duRoomHTML(R));const d=box('',['Или отправиться в экспедицию вместе','duExp']);acts.before(d);d.appendChild(acts)}
+ else{const d=box('',['⚔ Дуэль один на один','duBox']);acts.after(d);d.insertAdjacentHTML('beforeend',duRoomHTML(R))}}}
+// справка: чем дуэль отличается от боя с врагами
+{const base=coGuideHTML;coGuideHTML=function(){const s=base();if(UI.scr!=='duel')return s;return s.replace('<section>','<section><h3>Дуэль</h3><ul>'+['Ходите по очереди. Щит держится весь ход соперника и спадает к вашему следующему.','Одна карта не снимет больше пятой части здоровья, как её ни усиливай.','Рана, слабость и уязвимость тикают в конце хода того, на ком висят.','Оглушение отнимает '+DU.STUN+' заряда в следующем ходу, потом ход этого бойца не оглушить.','Кто ходит вторым, получает лишний заряд в первый ход и лишнюю ♦. Инициатива открывается со второго хода.','С '+(DU.HOT+1)+'-го хода бой накаляется: удары обоих каждый ход сильнее на 1. Усиления от карт в дуэли вдвое слабее.','С '+(DU.DRY+1)+'-го хода обоих душит туман, и каждый ход сильнее.'].map(x=>'<li>'+x+'</li>').join('')+'</ul></section><section>')}}
+if(duOn()&&UI.scr==='room')duOpen();

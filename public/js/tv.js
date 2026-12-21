@@ -22,7 +22,7 @@ function tvLobbyHTML(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,
   <details class="tvman"><summary data-tv="man">Ввести код комнаты пультом</summary>${form}</details>`;
  const lobby=R?`<p class="tvk">Комната <b>${esc(R.code)}</b> · экран подключён</p>
   <div class="tvp">${R.players.map(p=>`<div class="tvpc" style="--hc:${col(p.hero.color)}">${tok(p.hero)}<b>${esc(p.hero.name)}</b><span>${ARCH[p.hero.arch]?ARCH[p.hero.arch].n:''} · ${NET.online.includes(p.pid)?'в сети':'не в сети'}</span></div>`).join('')}</div>
-  <p class="tvw"><span class="spin" aria-hidden="true"></span> ${R.G&&R.G.fin?'Экспедиция закончилась. Когда хозяин начнёт новую, она появится здесь.':'Ждём, пока хозяин комнаты начнёт экспедицию на телефоне.'}</p>
+  <p class="tvw"><span class="spin" aria-hidden="true"></span> ${R.G&&R.G.fin?'Экспедиция закончилась. Когда хозяин начнёт новую, она появится здесь.':R.kind==='duel'?'Ждём, пока хозяин комнаты начнёт дуэль на телефоне.':'Ждём, пока хозяин комнаты начнёт экспедицию на телефоне.'}</p>
   <p class="small mut"><button class="btn ghost" data-tv="other">Другая комната</button></p>`
   :NET.code&&!UI.tvErr?`<p class="tvw"><span class="spin" aria-hidden="true"></span> Подключаемся к комнате ${esc(NET.code)}…</p><p class="small mut">Если сервер спал, первое подключение займёт до минуты.</p><p><button class="btn ghost" data-tv="other">Другая комната</button></p>`:(UI.tvErr?`<p class="tverr">${esc(UI.tvErr)}</p>`:'')+pair;
  return`<div class="tvl"><div class="tvh"><span class="small">1978 · за стеной тумана</span><h1>Туманный Компас</h1><p>Экран стола · ${esc(tvAddr())}</p></div>${lobby}</div>`}

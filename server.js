@@ -160,10 +160,13 @@ function newCode() {
 }
 const clean = s => String(s || '').replace(/\D/g, '').slice(0, 4);
 const okPid = s => typeof s === 'string' && /^[a-z0-9]{6,40}$/i.test(s);
+// дуэль: два бойца, у каждого свой игрок; ходы считает телефон того, чья очередь
+const okDuel = d => !!d && typeof d === 'object' && typeof d.id === 'string' && Array.isArray(d.u) && d.u.length === 2 && d.u.every(u => u && okPid(u.pid)) && d.u[0].pid !== d.u[1].pid && (d.cur === 0 || d.cur === 1) && !!d.x && typeof d.x === 'object';
+const duelLive = room => !!(room.duel && room.duel.ph !== 'end');
 const okHero = h => h && typeof h === 'object' && typeof h.id === 'string' && typeof h.name === 'string' && h.stats && typeof h.stats === 'object';
 
 function pub(room) {
-  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G, story: room.story || null, tv: room.watchers ? room.watchers.size : 0 };
+  return { code: room.code, v: room.v, host: room.host, players: room.players, G: room.G, story: room.story || null, duel: room.duel || null, kind: room.kind || '', tv: room.watchers ? room.watchers.size : 0 };
 }
 function online(room) { return [...room.clients.keys()]; }
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -218,7 +221,7 @@ async function watchRoom(ws, m, err) {
   let room = rooms.get(code);
   if (!room) {
     const d = await roomdb.load(code); room = rooms.get(code); if (ws.readyState !== 1) return;
-    if (!room && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
+    if (!room && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, duel: d.duel || null, kind: d.kind === 'duel' ? 'duel' : '', clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
   }
   if (!room) return err('Комната ' + (code || '') + ' не найдена. Сначала создайте её на телефоне.');
   room.watchers = room.watchers || new Set();
@@ -240,11 +243,11 @@ async function joinRoom(ws, m, err) {
         room = rooms.get(code);
         const mine = m.snap && m.snap.code === code && (+m.snap.v || 0) > (+(d && d.v) || 0); // своя копия свежее базы
         if (ws.readyState !== 1) return;
-        if (!room && !mine && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
+        if (!room && !mine && d && Array.isArray(d.players) && d.code === code) { room = { code, v: (+d.v || 1) + 1, host: d.host, players: d.players.slice(0, MAX_PLAYERS), G: d.G || null, story: d.story || null, duel: d.duel || null, kind: d.kind === 'duel' ? 'duel' : '', clients: new Map(), touched: Date.now() }; rooms.set(code, room); }
       }
       // Сервер перезапускался: восстанавливаем комнату из копии игрока, который в ней был.
       if (!room && m.snap && m.snap.code === code && Array.isArray(m.snap.players) && m.snap.players.some(p => p.pid === m.pid)) {
-        room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, story: m.snap.story || null, clients: new Map(), touched: Date.now() };
+        room = { code, v: (+m.snap.v || 1) + 1, host: m.snap.host, players: m.snap.players.slice(0, MAX_PLAYERS), G: m.snap.G || null, story: m.snap.story || null, duel: okDuel(m.snap.duel) ? m.snap.duel : null, kind: m.snap.kind === 'duel' ? 'duel' : '', clients: new Map(), touched: Date.now() };
         rooms.set(code, room);
       }
       if (!room) return err('Комната ' + (code || '') + ' не найдена.');
@@ -276,7 +279,7 @@ wss.on('connection', ws => {
 
     if (m.t === 'create') {
       if (!okPid(m.pid) || !okHero(m.hero)) return err('Не хватает данных героя.');
-      const room = { code: newCode(), v: 1, host: m.pid, players: [{ pid: m.pid, hero: m.hero }], G: null, clients: new Map(), touched: Date.now() };
+      const room = { code: newCode(), v: 1, host: m.pid, players: [{ pid: m.pid, hero: m.hero }], G: null, kind: m.kind === 'duel' ? 'duel' : '', clients: new Map(), touched: Date.now() };
       rooms.set(room.code, room); roomdb.del(room.code); roomdb.save(room);
       attach(ws, room, m.pid);
       return send(ws, { t: 'room', room: pub(room), online: online(room) });
@@ -314,8 +317,24 @@ wss.on('connection', ws => {
       if (!m.G || typeof m.G !== 'object' || !Array.isArray(m.G.cells) || !Array.isArray(m.G.heroes)) return err('Повреждённое состояние.');
       if (m.start && ws.pid !== room.host) return err('Начать может только хозяин комнаты.');
       const was = room.G && !room.G.fin && room.G.heroes[room.G.turn] ? room.G.heroes[room.G.turn].pid : null;
-      room.G = m.G; if (m.start) room.story = null; bump(room);
+      room.G = m.G; if (m.start) { room.story = null; room.duel = null; } bump(room);
       turnPush(room, was);
+      send(ws, { t: 'ack', v: room.v });
+      return broadcast(room, ws.pid);
+    }
+
+    if (m.t === 'duel') {
+      // дуэль один на один: начинает хозяин (или сами бойцы — реванш), дальше ходит тот, чья очередь; сдаться может любой из двоих
+      if (m.v !== room.v) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
+      if (room.G && !room.G.fin) return err('Сначала закончите экспедицию.');
+      const D = m.D, old = room.duel;
+      if (!okDuel(D) || !D.u.every(u => room.players.some(p => p.pid === u.pid))) return err('Для дуэли нужны два игрока в комнате.');
+      const mine = D.u.some(u => u.pid === ws.pid);
+      if (!old || old.id !== D.id) { if (duelLive(room)) return err('Дуэль уже идёт.'); if (!mine && ws.pid !== room.host) return err('Начать дуэль может хозяин комнаты.'); }
+      else if (!duelLive(room) || !mine || (D.x.t !== 'quit' && old.u[old.cur].pid !== ws.pid) || old.u.some((u, i) => u.pid !== D.u[i].pid)) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
+      room.duel = D; bump(room);
+      const nx = D.ph !== 'end' && D.u[D.cur];
+      if (nx && nx.pid !== ws.pid && !room.clients.has(nx.pid)) push.notify(nx.pid, { title: 'Туманный Компас', body: 'Ваш ход в дуэли, ' + String(nx.name || '').slice(0, 18) + '. Комната ' + room.code + '.', tag: 'tk-turn-' + room.code, url: '/' });
       send(ws, { t: 'ack', v: room.v });
       return broadcast(room, ws.pid);
     }
@@ -363,6 +382,7 @@ wss.on('connection', ws => {
     if (m.t === 'leave') {
       const inGame = room.G && !room.G.fin && room.G.heroes.some(h => h.pid === ws.pid);
       if (!inGame) {
+        if (duelLive(room) && room.duel.u.some(u => u.pid === ws.pid)) room.duel = null; // ушёл посреди дуэли — она отменяется
         room.players = room.players.filter(p => p.pid !== ws.pid);
         if (room.host === ws.pid && room.players.length) room.host = room.players[0].pid;
         bump(room);
@@ -376,6 +396,7 @@ wss.on('connection', ws => {
     if (m.t === 'kick') {
       if (ws.pid !== room.host || m.pid === ws.pid) return;
       if (room.G && !room.G.fin) return err('Во время экспедиции нельзя исключать игроков.');
+      if (duelLive(room) && room.duel.u.some(u => u.pid === m.pid)) room.duel = null;
       room.players = room.players.filter(p => p.pid !== m.pid);
       const other = room.clients.get(m.pid);
       if (other) { send(other, { t: 'kicked', why: 'Хозяин убрал вас из комнаты.' }); detach(other); }

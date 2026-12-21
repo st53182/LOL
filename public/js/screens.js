@@ -15,7 +15,7 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
  return s+'<circle cx="100" cy="100" r="11" fill="#f2c14e" stroke="#13222a" stroke-width="3"/><ellipse cx="62" cy="150" rx="58" ry="14" fill="#cfe3e0" opacity=".1"/><ellipse cx="146" cy="52" rx="46" ry="11" fill="#cfe3e0" opacity=".08"/></svg>'})();
 
 // вкладки главного экрана; тот же список проверяет нажатие (A.htab)
-const HTABS=['solo','net','maze','sortie','spar'];
+const HTABS=['solo','net','duel','maze','sortie','spar'];
 function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
  const TABS=HTABS,tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
@@ -29,11 +29,12 @@ function renderHome(){
   ${tab==='net'?'':`<button class="chkb" data-a="${one?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
   <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
- const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['maze','Лабиринт'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
+ const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['duel','Дуэль · 1 на 1'],['maze','Лабиринт'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
  const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
    <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
    <button class="btn pri hgo" data-a="start" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'Начать экспедицию · '+UI.sel.length+' '+heroesWord(UI.sel.length):'Отметьте героев'}</button>`
   :tab==='net'?(NET_OK?togetherHTML().replace(/<section class="tog"><h2>Играть вместе<\/h2>/,'<section class="tog in">'):'<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>')+`<p class="small mut">${me?'Вы пойдёте героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'}</p>`
+  :tab==='duel'?duTabHTML()
   :tab==='maze'?dunTabHTML(roster0,LG)
   :tab==='spar'&&typeof sparHTML==='function'?sparHTML(roster0,LG)
   :`<p class="small mut">Один герой, три места поблизости и пять дней. Хватит на перерыв: опыт и находки сохраняются, как после экспедиции.</p>${roster0}

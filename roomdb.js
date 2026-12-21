@@ -15,7 +15,7 @@ function init() {
   })();
   return ready;
 }
-const snap = r => ({ code: r.code, v: r.v, host: r.host, players: r.players, G: r.G, story: r.story || null });
+const snap = r => ({ code: r.code, v: r.v, host: r.host, players: r.players, G: r.G, story: r.story || null, duel: r.duel || null, kind: r.kind || '' });
 // запись с задержкой: частые ходы сливаются в одну запись
 function save(room) {
   if (!pool || !room) return;

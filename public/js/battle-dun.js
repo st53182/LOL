@@ -35,7 +35,7 @@ function b2S(){if(UI.scr==='b2')return UI.b2;const f=UI.scr==='game'&&G&&G.fight
  let S=UI.b2;if(!S||!S.g||S.key!==B.id)S=UI.b2={g:1,key:B.id,B,sel:null,t:0,busy:0,info:null,hp:{},fresh:1,seq:0,mine:false};
  if(!S.busy&&S.B!==B){S.B=B;S.sel=null;S.q=0}return S}
 const b2mine=S=>!!S&&(!S.g||(!UI.tv&&myFight()&&(!online()||connected())));
-const b2alive=S=>UI.b2===S&&(S.g?UI.scr==='game'&&!!(G&&G.fight&&G.fight.b2&&G.fight.b2.id===S.key):UI.scr==='b2');
+const b2alive=S=>UI.b2===S&&(S.g?UI.scr==='game'&&!!(G&&G.fight&&G.fight.b2&&G.fight.b2.id===S.key):UI.scr===(S.d?'duel':'b2'));
 // кто смотрел карту, того зовём обратно, как только пришла его очередь
 {const base=curSheet;curSheet=function(){if(UI.hideFight&&G&&G.fight&&!UI.tv&&myFight())UI.hideFight=null;const s=base();return s&&s.kind==='fight'&&b2S()?{kind:'b2'}:s}}
 // после отрисовки: вступление, след полосок и повтор чужого хода
