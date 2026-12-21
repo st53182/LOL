@@ -8,6 +8,7 @@ const GBASE={compass:'Компас',rope:'Верёвка',fang:'Клык',flute:
  loupe:'Лупа',camera:'Фотоаппарат',hat:'Шляпа',radio:'Рация',
  wolfcloak:'Волчья шкура',silkwings:'Шёлковые крылья',sunstone:'Солнечный камень',shell:'Раковина',bonemask:'Костяная маска',mirror:'Чёрное стекло',windblade:'Небесный клинок',
  owlcloak:'Призрачный плащ',crown:'Каменный обруч',feather:'Звёздное перо'};
+for(const id of COMMON2)GBASE[id]=IT[id].n;
 // n — чего (родительный падеж), k — подпись на карте, s — характеристика, d — эффект карты; atk — другой эффект, если карта — атака
 const GAFF={
  fire:{n:'тлеющих углей',k:'угли',s:'mind',d:{burn:2}},
@@ -35,7 +36,7 @@ const affOf=id=>{const it=IT[id];return it&&it.af||null};
    const add={};for(const[k,v]of Object.entries(C&&C.t==='atk'&&A.atk||A.d))add[k]=NUM.includes(k)?Math.round(v*K[r]):v+(r===3?1:0);
    const d={...(C?C.d:{draw:1})};for(const k in add)d[k]=(d[k]||0)+add[k];
    if(r>1)for(const k of ['dmg','block','heal'])if(C&&C.d[k])d[k]+=r-1;
-   CARDS[cid]={...(C||{c:1,t:'skl'}),n:(C?C.n:'Особый приём')+': '+A.k+GRANK[r],d,it:b,img:C?B.card:'item-'+b};
+   CARDS[cid]={...(C||{c:1,t:'skl'}),n:(C?C.n:'Особый приём')+': '+A.k+GRANK[r],d,it:b,...(C&&!C.pic?{img:B.card}:{pic:'item-'+b})};
    const st={...B.b};delete st.card;st[A.s]=(st[A.s]||0)+1;
    IT[id]={n:bn+' '+A.n+GRANK[r],sl:B.sl,b:st,...(B.r?{r:1}:{}),...(B.cls?{cls:B.cls,cb:B.cb}:{}),card:cid,en:B.en,base:b,af:a,rk:r}}}}
 const GEAR_N=Object.keys(IT).filter(k=>IT[k].af).length;

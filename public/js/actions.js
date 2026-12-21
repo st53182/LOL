@@ -94,7 +94,7 @@ document.addEventListener('input',ev=>{if(ev.target.id==='hname'&&UI.sheet?.dr)U
  if(ev.target.id==='rcode'){const v=ev.target.value.replace(/\D/g,'').slice(0,4);if(v!==ev.target.value)ev.target.value=v;UI.codeDraft=v}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&UI.sheet&&UI.sheet.kind!=='gen'){UI.sheet=null;render()}if(ev.key==='Enter'&&ev.target.id==='rcode')A.joinroom();if(ev.key==='Enter'&&ev.target.id==='rans')A.rans();if(ev.key==='Enter'&&ev.target.id==='pass')A.passgo();if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList?.contains('hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 window.addEventListener('resize',fit);
-document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const fb=t.dataset.fb;if(fb&&!t.src.endsWith(fb)){t.src=fb;return}t.classList.add('noimg')},true);
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const fb=t.dataset.fb;if(fb&&!t.src.endsWith(fb)){t.src=fb;return}{const f2=typeof artFb==='function'&&artFb(t.src);if(f2&&!t.dataset.f2){t.dataset.f2=1;t.src=AP+f2+'.webp';return}}t.classList.add('noimg')},true);
 function flyFrom(t){if(!t)return;const r=t.getBoundingClientRect();UI.fly={x:r.left,y:r.top,w:r.width,h:r.height,html:t.innerHTML}}
 // Переодевание: в игре — герой, чей ход; дома — герой из списка, если он не в экспедиции.
 function syncPick(h){if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}

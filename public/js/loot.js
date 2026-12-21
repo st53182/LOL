@@ -31,8 +31,8 @@ function rollGear(h,rare){const mates=G&&G.heroes&&G.heroes.includes(h)?G.heroes
 function rollLoot(h,rare){const mates=G&&G.heroes&&G.heroes.includes(h)?G.heroes.filter(x=>x!==h):[];
  // припасы — изредка и только пока их мало
  if(!rare&&Math.random()<.12){const L=['potion','berries'].filter(x=>h.inv.filter(y=>y===x).length<3);if(L.length)return L[Math.floor(Math.random()*L.length)]}
- const pool=(rare?RARE:COMMON).filter(x=>uniqueIt(x)&&!hasBase(h,x)),p=Math.min(.9,.3+.06*(h.lvl||1));
- if(pool.length&&Math.random()>=p)return wpick(pool,x=>(mates.some(m=>hasBase(m,x))?1:4)*(IT[x].cls===h.arch?2:1));
+ const pool=[...(rare?RARE:COMMON),...(rare?RARE2:COMMON2)].filter(x=>uniqueIt(x)&&!hasBase(h,x)),p=Math.min(rare?.35:.75,(rare?.05:.2)+.05*(h.lvl||1));
+ if(pool.length&&Math.random()>=p)return wpick(pool,x=>(mates.some(m=>hasBase(m,x))?1:4)*(IT[x].cls===h.arch?2:1)*(IT[x].set&&setCnt(h)[IT[x].set]?3:1));
  return rollGear(h,rare)||(pool.length?pool[Math.floor(Math.random()*pool.length)]:null)}
 {const base=addItem;addItem=function(h,id,out){if(id==='r'||id==='c')id=rollLoot(h,id==='r')||id;
   // такая же вещь, но лучше, уже есть — новая сразу уходит в продажу
@@ -63,3 +63,9 @@ function bagHTML(h,o){const J=junkOf(h),js=new Set(J.map(x=>x.k)),sum=J.reduce((
   :`<button class="btn" data-a="junk">Продать лишнее: ${J.length} · +${sum} зол.</button>`}</div>`:'';
  return`<h3 class="h3">Рюкзак</h3>${can?`<label class="asl"><input type="checkbox" data-a="asell" ${h.asl?'checked':''}> Слабые находки сразу продавать</label>`:''}${sellBox}
  <div class="items">${Object.entries(uses).map(([id,ks])=>itemRow(id,ks[0],o).replace('class="item ','class="item gitem ').replace('</b>',ks.length>1?` ×${ks.length}</b>`:'</b>')).join('')}${gear.map(row).join('')||(Object.keys(uses).length?'':'<p class="mut">Пусто.</p>')}</div>`}
+
+/* ---------- кнопки лабиринтов и контрактов (actions.js загружен раньше этого файла) ---------- */
+Object.assign(A,DUN_A,CT_A);for(const k in DUN_A)NORENDER.add(k);['cttake','ctpay','ctfail'].forEach(k=>NORENDER.add(k));
+// на телевизоре лабиринт тоже виден
+{const base=curSheet;curSheet=function(){if(UI.tv&&G&&G.dun&&!G.fight&&UI.scr==='game')return{kind:'dun'};return base()}}
+{const base=renderGame;renderGame=function(){base();const m=$('#mapctl');if(m&&!G.sortie)m.insertAdjacentHTML('beforeend',ctMark())}}

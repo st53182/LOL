@@ -1,0 +1,236 @@
+// Туманный Компас — большой набор вещей и карт (картинки: scripts/gen-sheets.js рисует их листами по 16 и по 9).
+// Строка вещи: id | название | место | бонусы | призвание:бонус | карта | тип | эффекты | описание для картинки (англ.)
+// Эффекты: dmg6 hits2 block5 heal3 draw1 en1 weak1 vuln1 poison3 bleed2 burn2 stun1 frz1 fury1 thorns2 regen2 keep1 rnd3 chain2;
+// c2 — цена усиления 2, x — сгорает, be — усиление даёт розыгрыш, aoe — по всем, all — всему отряду, fx=fire — вид заклинания, if=weak:dmg4 — бонус по состоянию.
+const PSL={hd:'head',bd:'body',hn:'hand',of:'off',nk:'neck',ft:'feet'},PST={s:'str',a:'agi',m:'mind',c:'cha'},PCL={B:'blade',R:'ranger',S:'seer',D:'bard',K:'keeper'};
+function packFx(s){const c={c:1,d:{}};for(const w of s.trim().split(/\s+/)){let m;
+ if(w==='x'||w==='be'||w==='aoe'){c[w]=1;continue}if(w==='all'){c.d.all=1;continue}if((m=w.match(/^fx=(\w+)$/))){c.fx=m[1];continue}
+ if((m=w.match(/^if=(\w+):(\w+?)(\d+)$/))){c.d.if={st:m[1],[m[2]]:+m[3]};continue}
+ m=w.match(/^([a-z]+)(\d+)$/);if(!m){console.warn('набор: эффект',w);continue}if(m[1]==='c')c.c=+m[2];else c.d[m[1]]=+m[2]}return c}
+const packB=s=>{const o={};for(const w of s.trim().split(/\s+/)){if(w)o[PST[w[0]]]=+w.slice(1)}return o};
+const PACK_COMMON=`
+minercap|Шахтёрская каска|hd|s1|B:s1|Луч во тьму|def|block5 vuln1|a dented yellow miner's hard hat with a round carbide lamp
+furhat|Меховая ушанка|hd|s1|K:s1|Укутаться|def|block4 regen2|a warm grey fur trapper hat with ear flaps, no badge
+beret|Берет репортёра|hd|c1|D:c1|Острое слово|skl|weak1 vuln1|a burgundy felt beret with a press card tucked in the band
+divermask|Маска ныряльщика|hd|a1|R:a1|Задержать дыхание|def|block6 draw1|an oval rubber diving mask with a snorkel
+gasmask|Противогаз|hd|m1|S:m1|Глухой вдох|def|block5 if=poison:block5|a green rubber respirator mask with two round lenses and a filter
+headlamp|Налобный фонарь|hd|m1|K:m1|Поймать в луч|skl|vuln2|an elastic headlamp with a bright round lamp
+bandana|Красная бандана|hd|a1|R:a1|Подмигнуть|skl|weak1 en1|a red cotton bandana folded into a triangle
+beemask|Сетка пасечника|hd|c1|K:c1|Дымарь|skl|weak2|a beekeeper's straw hat with a hanging mesh veil
+welder|Щиток сварщика|hd|s1|B:s1|Искры|atk|dmg4 burn2|a scratched dark steel welding mask with a small window
+earphones|Наушники радиста|hd|m1|S:m1|Поймать волну|skl|draw2|black bakelite radio headphones with a coiled cable
+visor|Козырёк картёжника|hd|c1|D:c1|Блеф|skl|weak1 draw1|a green translucent card dealer eyeshade visor
+woolcap|Вязаная шапка|hd|s1|K:s1|Не мёрзнуть|def|block5 keep1|a chunky knitted navy wool beanie
+monocle|Монокль антиквара|hd|m1|S:m1|Найти трещину|skl|vuln1 en1|a brass monocle on a thin black cord
+chainvest|Кольчужная жилетка|bd|s1|B:s1|Звон колец|def|block7 thorns1|a sleeveless vest of small steel rings
+labcoat|Лабораторный халат|bd|m1|S:m1|Пробирка в кармане|atk|dmg2 poison4|a stained white laboratory coat with test tubes in the pocket
+raincoat|Рыбацкий дождевик|bd|a1|K:s1|Вода стекает|def|block6 heal1|a bright yellow oilskin fisherman's raincoat
+sweater|Свитер с узором|bd|c1|K:c1|Домашнее тепло|def|block3 regen3|a thick knitted sweater with a pattern of small diamonds
+apron|Кожаный фартук|bd|s1|B:s1|Подставить грудь|def|block8|a heavy blacksmith's leather apron
+wetsuit|Гидрокостюм|bd|a1|R:a1|Вынырнуть|def|block5 en1|a black rubber diving suit folded over a hanger
+tuxedo|Потёртый смокинг|bd|c1|D:c1|Выход на сцену|skl|weak2 regen1|a worn black dinner jacket with a bow tie
+flightsuit|Комбинезон механика|bd|m1|R:m1|Гаечная хватка|atk|dmg4 en1|a grease-stained blue mechanic overall with tools in the pockets
+furcoat|Тулуп|bd|s1|K:s1|Стерпеть удар|def|block6 regen1|a long shaggy sheepskin coat
+cargo|Разгрузочный жилет|bd|a1|R:a1|Запасной карман|skl|draw2 block2|a khaki tactical expedition vest with many pouches
+kimono|Стёганый халат|bd|m1|S:m1|Собраться с мыслями|skl|draw1 heal2|a quilted indigo robe with a sash
+quilt|Лоскутная накидка|bd|c1|D:c1|Чужие истории|skl|weak1 heal2|a colourful patchwork cape
+netcoat|Маскировочная сеть|bd|a1|B:a1|Слиться с травой|def|block9|a cloak of camouflage net with leaves and twigs
+crowbar|Лом|hn|s1|B:s1|Сорвать замок|atk|dmg7|a heavy iron crowbar
+wrench|Разводной ключ|hn|m1|R:m1|Ослабить гайки|atk|dmg4 weak1|a large rusty adjustable wrench
+harpoon|Гарпун|hn|s1|R:s1|Подтянуть к себе|atk|dmg5 bleed2|a whaling harpoon with a barbed tip and a coil of rope
+sickle|Серп травника|hn|a1|S:a1|Срезать под корень|atk|dmg3 bleed3|a curved herbalist sickle with a wooden handle
+torch|Факел|hn|s1|K:s1|Ткнуть огнём|atk|dmg3 burn3|a burning wooden torch wrapped in cloth
+slingshot|Рогатка|hn|a1|D:a1|Камень в лоб|atk|dmg3 hits2|a forked wooden slingshot with a rubber band
+sabre|Парадная сабля|hn|c1|D:c1|Показной выпад|atk|dmg5 weak1|a ceremonial curved sabre with a tassel
+hammer|Геологический молоток|hn|m1|S:m1|Простучать породу|atk|dmg4 vuln1|a geologist's rock hammer with a pointed end
+whip|Кнут погонщика|hn|a1|B:a1|Щелчок|atk|dmg2 hits3|a long braided leather bullwhip
+pipe|Обрезок трубы|hn|s1|B:s1|Глухой удар|atk|dmg5 vuln1|a bent piece of lead pipe with tape on the grip
+cleaver|Тесак кока|hn|s1|K:s1|Рубить не глядя|atk|dmg6 bleed1|a wide ship cook's cleaver
+dart|Метательные ножи|hn|a1|R:a1|Веер ножей|atk|dmg2 rnd3|a leather roll with three throwing knives
+bow|Складной лук|hn|a1|B:a1|Стрела из тумана|atk|dmg5 draw1|a compact recurve hunting bow with two arrows
+cane|Трость с секретом|hn|c1|D:c1|Клинок из трости|atk|dmg4 bleed2|an elegant black walking cane with a hidden blade half drawn
+syringe|Ампула и шприц|hn|m1|S:m1|Укол|atk|dmg1 poison5|a glass and steel syringe with a green liquid
+shieldlid|Крышка от бочки|of|s1|B:s1|Прикрыться крышкой|def|block8|a round wooden barrel lid used as a shield
+alarm|Будильник|of|m1|K:m1|Внезапный звон|skl|stun1 x|a twin bell mechanical alarm clock
+map2|Чужая карта|of|m1|R:m1|Короткий путь|skl|draw1 en1|a torn hand-drawn map with a red cross
+mirror2|Карманное зеркальце|of|c1|D:c1|Солнечный зайчик|skl|vuln1 weak1|a small round pocket mirror reflecting a flash
+thermos|Термос|of|c1|K:c1|Горячий чай|skl|heal3|a dented steel thermos with steam rising from the cup
+geiger|Счётчик Гейгера|of|m1|S:m1|Треск нарастает|skl|vuln2 draw1 c2|a boxy yellow geiger counter with a probe
+grapnel|Кошка с тросом|of|a1|R:a1|Зацепить и дёрнуть|atk|dmg3 vuln1|a four-pronged grappling hook with thin rope
+umbrella|Чёрный зонт|of|c1|D:c1|Раскрыть зонт|def|block6 weak1|a large black umbrella half open
+firstaid|Сумка медика|of|m1|S:m1|Быстрая повязка|skl|heal2 regen2|a canvas medic's shoulder bag with bandages, no symbols
+smoke|Дымовая шашка|of|a1|R:a1|Завеса|skl|weak2 x en1|a grey canister releasing curls of smoke
+bell2|Ручной колокольчик|of|c1|D:c1|Чистый звук|skl|weak1 regen1|a small brass hand bell with a wooden handle
+trap2|Стальной капкан|of|s1|B:s1|Захлопнуть|skl|bleed3 vuln1|a toothed steel jaw trap
+lamp2|Лампа летучая мышь|of|m1|K:m1|Прибавить огня|atk|dmg2 burn3|a small green kerosene storm lamp
+bucket|Помятое ведро|of|s1|K:s1|Окатить|skl|weak1 heal1|a dented tin bucket full of water
+whistle|Боцманский свисток|nk|c1|K:c1|Все ко мне|def|block3 all|a silver bosun's whistle on a chain
+scarf|Длинный шарф|nk|c1|D:c1|Отвлечь взгляд|def|block5 draw1|a very long striped wool scarf
+stetho|Стетоскоп|nk|m1|S:m1|Услышать слабое место|skl|vuln2|a doctor's stethoscope with black tubing
+coin|Монета с дыркой|nk|c1|D:c1|Орёл или решка|skl|en1 draw1 x|an ancient coin with a square hole on a string
+tooth|Акулий зуб|nk|s1|B:s1|Оскал|atk|dmg4 fury1|a big shark tooth on a cord
+dogtag|Стёртый жетон|nk|s1|B:s1|За тех, кто пропал|def|block5 fury1 c2|a pair of worn blank metal identity tags on a chain
+pocketwatch|Часы на цепочке|nk|a1|R:a1|Поймать момент|skl|en1 weak1|a silver pocket watch with a cracked glass
+prism|Стеклянная призма|nk|m1|S:m1|Разложить свет|atk|dmg3 vuln1 en1 c2|a triangular glass prism casting a small rainbow
+herbs|Мешочек трав|nk|m1|K:m1|Горький отвар|skl|regen3|a small linen pouch of dried herbs on a string
+keyring|Связка ключей|nk|a1|R:a1|Подобрать ключ|skl|draw1 vuln1|a big iron ring with many old keys
+ocarina|Глиняная свистулька|nk|c1|D:c1|Птичий голос|skl|weak2 c2 draw1|a small clay bird-shaped ocarina
+magnet|Подковный магнит|nk|m1|R:m1|Притянуть железо|def|block6 vuln1|a red horseshoe magnet with iron filings
+locket2|Фото в рамке|nk|c1|K:c1|Ради кого идём|def|block4 heal2|a tiny brass photo frame pendant with a faded landscape photo
+snowshoes|Снегоступы|ft|s1|B:s1|Твёрдый шаг|def|block6 keep1|a pair of wooden snowshoes with rawhide lacing
+sandals|Плетёные сандалии|ft|a1|D:a1|Лёгкий шаг|def|block4 draw1|a pair of woven leather sandals
+skates|Коньки|ft|a1|R:a1|Проскользить|atk|dmg3 block3|a pair of old steel ice skates with leather straps
+galoshes|Галоши|ft|m1|S:m1|Не промокнуть|def|block5 heal1|a pair of shiny black rubber galoshes
+climbboots|Скальные туфли|ft|a1|B:a1|Зацепиться|def|block5 en1 c2|a pair of climbing shoes with chalk dust
+spurs|Сапоги со шпорами|ft|s1|B:s1|Пнуть|atk|dmg5 bleed1|a pair of cowboy boots with star spurs
+flippers|Ласты|ft|a1|R:a1|Уйти в глубину|def|block7|a pair of green rubber diving fins
+dancing|Лаковые туфли|ft|c1|D:c1|Чечётка|skl|weak1 vuln1 en1 c2|a pair of shiny black patent leather tap dancing shoes
+clogs|Деревянные башмаки|ft|s1|K:s1|Топнуть|atk|dmg4 weak1|a pair of carved wooden clogs
+slippers|Войлочные тапки|ft|m1|S:m1|Неслышный шаг|def|block4 regen1 en1 c2|a pair of cosy grey felt slippers
+gaiters|Брезентовые гетры|ft|a1|B:s1|Перешагнуть|def|block5 bleed1|a pair of canvas gaiters with leather buckles
+stilts|Ходули|ft|c1|D:a1|Взгляд с высоты|skl|vuln1 draw1|a pair of short wooden stilts with leather straps`;
+// Артефакты. Последнее поле перед описанием — комплект (см. SETS), пусто — вещь сама по себе.
+const PACK_RARE=`
+st_helm|Шлем водолаза|hd|s1 m1|K:s1|Стеклянный взгляд|def|block8 keep1|tide|a copper deep-sea diving helmet with round windows, water dripping
+st_suit|Костюм глубины|bd|s2|K:s1|Давление толщи|def|block10 thorns2|tide|a heavy canvas deep-sea diving suit with a copper collar
+st_boots|Свинцовые башмаки|ft|s1 a1|K:s1|Поступь по дну|atk|dmg6 block4|tide|a pair of massive lead diving boots with brass toes
+sg_mask|Маска стеклянной осы|hd|a2|R:a1|Сотни глаз|skl|vuln2 en1|hive|a mask shaped like a glass wasp head with amber faceted eyes
+sg_sting|Стеклянное жало|hn|a1 s1|R:a1|Укол жалом|atk|dmg4 poison5|hive|a dagger made of a translucent glass stinger with amber venom inside
+sg_wings|Плащ из крыльев осы|bd|a1 c1|R:a1|Гул крыльев|def|block6 all|hive|a cape of overlapping transparent iridescent wasp wings
+sr_crown|Венок из корней|hd|m1 c1|S:m1|Шёпот леса|skl|regen4 weak1|root|a crown woven of living roots with tiny green buds
+sr_staff|Посох живого дерева|hn|m2|S:m1|Корни хватают|atk|dmg4 weak2|root|a staff of living twisted wood sprouting leaves
+sr_belt|Амулет из жёлудя|nk|m1 s1|S:m1|Прорасти|def|block5 regen3|root|a giant golden acorn pendant wrapped in a vine
+ss_eye|Глаз наблюдателя|nk|m2|S:m1|Взгляд сверху|skl|vuln2 draw1|star|a glass eye with a galaxy inside held in a silver claw pendant
+ss_astro|Живая астролябия|of|m1 a1|R:m1|Созвездие удачи|skl|draw2 en1|star|an ornate brass astrolabe whose rings float and glow
+ss_robe|Мантия звездочёта|bd|m1 c1|S:m1|Звёздный дождь|atk|fx=storm dmg3 rnd3|star|a midnight blue robe with stars that really shine
+sb_skull|Череп-наплечник|bd|s2|B:s1|Костяной оскал|def|block7 thorns3|bone|a shoulder armour made of a horned animal skull and leather
+sb_axe|Костяной топор|hn|s2|B:s1|Раскроить|atk|dmg8 bleed2|bone|a primitive axe with a blade of sharpened giant bone
+sb_neck|Ожерелье из позвонков|nk|s1 a1|B:s1|Счёт побед|atk|dmg4 fury2 c2|bone|a necklace of large animal vertebrae
+sc_hat|Цилиндр фокусника|hd|c2|D:c1|Туз в шляпе|skl|draw3 c2|trick|a tall black magician's top hat with cards flying out
+sc_gloves|Белые перчатки|of|c1 a1|D:c1|Ловкость рук|skl|en2 x|trick|a pair of white magician's gloves with a floating card between them
+sc_cape|Плащ исчезновения|bd|c1 a1|D:c1|Его здесь нет|def|block12 x draw1|trick|a black cape with a red silk lining that fades into stars
+si_shard|Клинок вечного льда|hn|a1 m1|K:a1|Ледяной порез|atk|fx=frost dmg5 weak1 frz1|ice|a sword carved of clear blue eternal ice, frost mist
+si_cloak|Плащ метели|bd|a1 s1|K:s1|Белая мгла|def|block8 weak1|ice|a white fur cloak with snowflakes swirling around it
+si_heart|Ледяное сердце|nk|m1 s1|K:m1|Остановить кровь|skl|stun1 heal2 x|ice|a heart-shaped blue ice crystal on a silver chain
+sf_gloves|Перчатки кочегара|of|s1 m1|B:s1|Горсть углей|atk|fx=fire aoe dmg2 burn2 c2|forge|a pair of scorched leather stoker gloves holding glowing coals
+sf_boots|Сапоги по углям|ft|s1 a1|B:a1|Огненный след|atk|dmg4 burn3|forge|a pair of iron-soled boots with glowing embers on the soles
+sf_hammer|Молот из горна|hn|s2|B:s1|Раскалённый удар|atk|dmg7 burn3 c2|forge|a blacksmith hammer with a red-hot glowing head
+sv_mirror|Щит-зеркало|of|a1 c1|K:a1|Вернуть удар|def|block7 thorns4|salt|a round polished shield of mirror-like salt crystal
+sv_dress|Соляная броня|bd|s1 c1|K:s1|Белая корка|def|block11 keep1 c2|salt|a breastplate of white and pink salt crystals
+sv_ring|Слеза соляной вдовы|nk|c2|D:c1|Горькая слеза|skl|weak2 poison3|salt|a teardrop-shaped pink salt crystal pendant
+sd_lamp|Лампа мёртвого смотрителя|of|m1 c1|K:m1|Зелёный огонь|atk|fx=wraith aoe dmg2 weak1 c2|dead|a lantern with an eerie green ghost flame
+sd_coat|Бушлат призрака|bd|c1 s1|K:c1|Пройти насквозь|def|block9 en1 c2|dead|a semi-transparent ghostly navy pea coat with brass buttons
+sd_boots|Шаги без следов|ft|a1 c1|D:a1|Бесшумно|def|block6 draw1 en1 c2|dead|a pair of ghostly pale boots hovering above the ground
+u_clock|Часы, идущие назад|nk|a1 m1|R:m1|Ещё один миг|skl|en2 draw2 x c2||a golden pocket watch with hands blurring backwards and tiny sparks
+u_book|Книга, что пишет сама|of|m2|S:m1|Прочесть исход|skl|draw3 weak1 c2||an open book with a quill writing by itself in glowing ink
+u_violin|Скрипка без струн|of|c2|D:c1|Немая соната|skl|stun1 weak1 regen2 x||a violin without strings glowing with soft sound waves
+u_gun|Пушка на керосине|hn|s1 m1|R:s1|Огненный плевок|atk|fx=fire aoe dmg4 burn2 c2||a homemade brass kerosene hand cannon with a small flame
+u_cat|Каменный кот|nk|a1 c1|D:a1|Девять жизней|def|block5 heal4||a small carved stone cat figurine with glowing green eyes
+u_glove|Рука великана|hn|s2|B:s1|Каменная пощёчина|atk|dmg9 stun1 c2 x||a huge moss-covered stone gauntlet
+u_kite|Воздушный змей|of|a2|R:a1|Взлететь над боем|def|block7 en1||a patterned paper kite with a long glowing tail
+u_moon|Осколок луны|nk|m1 c1|S:c1|Лунный прилив|skl|heal4 vuln1||a glowing pale crescent moon fragment on a chain
+u_shoe|Башмаки ветра|ft|a2|R:a1|Обогнать удар|def|block5 draw2||a pair of leather boots with small whirlwinds around them
+u_bee|Медовый фонарь|of|c1 m1|K:c1|Золотой мёд|skl|heal3 regen3 c2||a glass lantern filled with glowing golden honey and one bee`;
+// Комплекты: три артефакта. Два надето — бонус, три — ещё и карта комплекта.
+const SETS={tide:{n:'Глубина',b:{str:1},card:'s_tide'},hive:{n:'Улей',b:{agi:1},card:'s_hive'},root:{n:'Живой лес',b:{mind:1},card:'s_root'},star:{n:'Звездочёт',b:{mind:1},card:'s_star'},
+ bone:{n:'Зверобой',b:{str:1},card:'s_bone'},trick:{n:'Фокусник',b:{cha:1},card:'s_trick'},ice:{n:'Вечная мерзлота',b:{agi:1},card:'s_ice'},forge:{n:'Кочегар',b:{str:1},card:'s_forge'},
+ salt:{n:'Соляной двор',b:{cha:1},card:'s_salt'},dead:{n:'Последняя вахта',b:{cha:1},card:'s_dead'}};
+// Карты-находки (после боя, 1 из 3) и карты комплектов (s_): id | название | тип | эффекты | описание для картинки
+const PACK_CARDS=`
+s_tide|Удар прилива|atk|fx=blast aoe dmg6 weak1 c2|a colossal wave crashing over foggy monsters, a diver in copper helmet raising a hand
+s_hive|Весь рой|atk|dmg2 rnd6 poison2 c2|a swarm of glass wasps attacking a monster on command
+s_root|Лес встаёт|def|block8 regen3 all c2|giant roots rising from the ground to shield explorers
+s_star|Падение созвездия|atk|fx=storm dmg6 chain4 c2|a constellation falling from the night sky as bolts of light
+s_bone|Пир зверобоя|atk|dmg7 hits2 bleed3 c2|a hunter in bone armour striking with two bone axes
+s_trick|Большое исчезновение|skl|stun1 en2 draw1 x c2|a magician bowing as a monster vanishes in a cloud of cards
+s_ice|Вечная зима|atk|fx=frost aoe dmg4 frz1 weak2 c2|a blizzard freezing a row of monsters solid
+s_forge|Сердце горна|atk|fx=fire aoe dmg4 burn4 c2|a stoker opening a furnace door, a river of fire bursting out
+s_salt|Соляной столп|def|block14 thorns5 keep1 c2|a monster turning into a pillar of salt while hitting a crystal shield
+s_dead|Смена караула|skl|weak3 heal4 en1 c2|ghostly lighthouse keepers with green lanterns standing around the living
+n_ricochet|Рикошет|atk|dmg4 chain2|a bullet ricocheting between stone pillars with sparks
+n_uppercut|Удар снизу|atk|dmg6 vuln1 c2|an explorer delivering an uppercut to a stone brute
+n_flurry|Град ударов|atk|dmg2 hits4 c2|a blur of many quick punches against a fog creature
+n_execute|Добить|atk|dmg5 if=vuln:dmg6|a determined explorer finishing off a cracked stone monster
+n_backstab|Из-за спины|atk|dmg4 if=weak:dmg5 be|an explorer striking from the shadows behind a cloaked figure
+n_boulder|Обрушить валун|atk|dmg11 c2 x|explorers levering a huge boulder down a slope onto a beast
+n_axe|Бросок топора|atk|dmg7 draw1 c2|a hatchet spinning through the foggy air toward a monster
+n_ram|Таран|atk|dmg5 block5 c2|an explorer charging with a shoulder behind a wooden door
+n_oil|Горящий след|atk|dmg3 burn3|a trail of burning kerosene racing over the ground to a beast
+n_lamp|Разбить лампу|atk|fx=fire aoe dmg2 burn2 x|a kerosene lamp shattering in flames among monsters
+n_net|Метнуть сеть|skl|weak2 vuln1 c2|a fishing net thrown over a struggling wolf of fog
+n_pit|Волчья яма|skl|stun1 bleed1 x|a beast falling into a hidden pit trap
+n_spear|Копьё из палатки|atk|dmg5 bleed2|an explorer thrusting a tent pole spear forward
+n_shot|Точный выстрел|atk|dmg8 c2 be|an explorer aiming a hunting rifle through fog
+n_two|С двух рук|atk|dmg4 hits2 be c2|an explorer with a machete in one hand and a hatchet in the other
+n_salt|Горсть соли|atk|dmg2 vuln2|a handful of salt thrown into the face of a ghost
+n_acid|Склянка кислоты|atk|dmg2 poison4 vuln1 c2|a glass flask of green acid shattering on stone armour
+n_swamp|Болотный газ|atk|fx=mist aoe dmg1 weak2 c2|yellow-green swamp gas rolling over monsters
+n_bees|Растревожить улей|atk|dmg1 rnd6|a wild hive falling and bees swarming a monster
+n_avalanche|Лавина|atk|fx=frost aoe dmg5 frz1 x c2|a snow avalanche sweeping monsters off a mountain path
+n_lightning|Поймать молнию|atk|fx=storm dmg5 chain3 x c2|an explorer holding a metal rod catching lightning
+n_tesla|Провода под током|atk|fx=storm dmg3 chain3|sparking electric cables whipping around monsters
+n_mine|Подрывной заряд|atk|fx=blast aoe dmg7 x c2|a bundle of explosives detonating at a cave entrance
+n_gust|Порыв бури|atk|fx=storm aoe dmg2 vuln1|a violent gust of wind knocking monsters back
+n_bite|Зуб за зуб|atk|dmg4 fury1 bleed1 c2|a bruised explorer grinning and hitting back
+n_blood|Второй ветер|atk|dmg5 heal2|a wounded explorer rising with new strength and striking
+n_turtle|Глухая стойка|def|block11 c2|an explorer crouching behind a big metal shield under blows
+n_parry|Отбить клинком|def|block5 thorns3|a machete parrying a stone claw with sparks
+n_trench|Окопаться|def|block7 keep1 regen1 c2|explorers digging a trench with sandbags in the fog
+n_tarp|Натянуть тент|def|block4 all|explorers pulling a canvas tarp over the group in a storm
+n_hands|Плечом к плечу|def|block5 fury1 all c2|four explorers standing shoulder to shoulder with lanterns
+n_smoke|Дымовая стена|def|block6 weak1|a wall of white smoke hiding the retreating explorers
+n_mirror|Зеркальный обман|def|block7 vuln1 c2|a monster attacking its own reflection in black glass
+n_roll|Перекат|def|block4 en1|an explorer rolling under a swinging stone fist
+n_ropeb|Верёвочный мост|def|block6 draw1|an explorer crossing a rope bridge away from a beast
+n_patch|Залатать броню|def|block5 heal2|hands mending a torn leather jacket by lamp light
+n_fire|Круг костров|def|block5 thorns2 burn1 c2|a ring of campfires keeping dark shapes away
+n_hold|Держать дверь|def|block8 weak1 c2|an explorer holding a wooden door against something huge
+n_ghost|Тихая тропа|def|block3 draw2|explorers sneaking on a narrow path past a sleeping giant
+n_moss|Моховая повязка|def|block3 regen3|a bandage of glowing green moss on an arm
+n_plan|Чертёж на песке|skl|draw2 weak1 c2|a hand drawing a battle plan in the sand by lantern light
+n_joke|Глупая шутка|skl|weak2 heal1|a laughing explorer telling a joke by a campfire while a monster looks confused
+n_scream|Крик в эфир|skl|vuln2 weak1 c2|an explorer shouting into a field radio, sound waves visible
+n_stare|Смотреть в упор|skl|weak1 vuln1 en1 c2|a close duel of stares between an explorer and a faceless figure
+n_tea|Привал с чаем|skl|heal3 all c2|explorers sharing hot tea around a small stove
+n_song|Песня у костра|skl|regen2 fury1 c2|an explorer playing guitar at a campfire, warm light
+n_medic|Полевая операция|skl|heal6 x c2|a field medic working under a lamp in a tent
+n_drink|Глоток из фляги|skl|en1 heal1 fury1 c2 x|an explorer drinking from a steel flask before battle
+n_coin|Подбросить монету|skl|en2 weak1 x|a silver coin spinning in the air, a tense face behind
+n_curse|Древнее проклятие|skl|poison4 weak1 c2|glowing spiral runes wrapping around a monster
+n_rune|Знак на камне|skl|vuln1 poison2 draw1 c2|a hand tracing a glowing spiral sign on a rock
+n_spider|Чужой яд|skl|poison5|venom dripping from a fang into a glass vial
+n_hypno|Маятник|skl|stun1 x draw1 c2|a pocket watch swinging hypnotically before a beast
+n_bait|Приманка|skl|vuln2 block3|a piece of meat hanging as bait, a beast sniffing it
+n_echo|Эхо в тумане|skl|weak1 draw2 c2|ghostly echoes of an explorer appearing in the fog
+n_magnesium|Магниевая вспышка|skl|stun1 vuln1 x c2|an old camera magnesium flash blinding monsters
+n_notes|Шпаргалка|skl|draw3 x|a hand holding small crumpled notes with sketches
+n_wind|По ветру|skl|en1 draw1 regen1 c2|an explorer running with the wind, coat flying
+n_totem|Поставить тотем|skl|fury2 regen1 c2|an explorer driving a carved wooden totem into the ground
+n_wolf|Приручить волка|atk|fx=spirit dmg3 rnd3 fury1 c2|a fog wolf fighting on the side of an explorer
+n_raven|Стая воронов|atk|fx=spirit aoe dmg3 bleed1 c2|a flock of ravens diving at monsters
+n_spirit|Рука мёртвого друга|def|fx=mist block6 heal2 all c2 x|a ghostly hand shielding an explorer
+n_quake|Топнуть о землю|atk|fx=blast aoe dmg3 vuln1 c2|the ground cracking open under monsters' feet
+n_star|Звёздная пыль в глаза|skl|weak1 vuln1 poison1|glittering star dust thrown into a monster's eyes
+n_last|Последний рубеж|def|block9 fury1 x c2|a lone explorer standing on a stone stair before a horde
+n_rescue|Вытащить своего|def|block6 heal1 be c2|an explorer dragging a wounded friend away by the backpack strap
+n_dig|Подкоп|skl|vuln2 draw1 c2|explorers digging a narrow tunnel under a stone wall
+n_whistle|Свистнуть отряду|skl|en1 draw1 c2|an explorer whistling with two fingers, friends turning around in fog
+n_ladder|Сбросить лестницу|atk|dmg6 weak1 c2|a wooden ladder thrown down on a climbing monster
+n_dawn|Дождаться рассвета|def|block4 regen2 all c2|first sunlight breaking the fog over tired explorers
+n_gamble|Ва-банк|atk|dmg14 c3 x|an explorer leaping off a cliff onto a huge beast with a harpoon`;
+const PACK_IT=[],PACK_CD=[];
+for(const[src,r]of [[PACK_COMMON,0],[PACK_RARE,1]])for(const ln of src.trim().split('\n')){const p=ln.split('|');const[id,n,sl,b,cl,cn,ct,fx]=p,en=p[p.length-1],set=r?p[8]:'';
+ if(IT[id]){console.warn('набор: такая вещь уже есть —',id);continue}const[ck,cs]=cl.split(':');
+ CARDS['p_'+id]={n:cn,t:ct,...packFx(fx),it:id,pic:'item-'+id};
+ IT[id]={n,sl:PSL[sl],b:packB(b),cls:PCL[ck],cb:packB(cs),card:'p_'+id,en,...(r?{r:1}:{}),...(set?{set}:{})};PACK_IT.push(id);
+ }
+// отдельно от COMMON и RARE: те участвуют в раскладке карты по зерну, и готовые истории съехали бы с клеток
+const COMMON2=PACK_IT.filter(k=>!IT[k].r),RARE2=PACK_IT.filter(k=>IT[k].r);
+for(const ln of PACK_CARDS.trim().split('\n')){const[id,n,t,fx,en]=ln.split('|');if(CARDS[id]){console.warn('набор: такая карта уже есть —',id);continue}
+ const c={n,t,...packFx(fx),en};CARDS[id]=c;PACK_CD.push(id);if(id[0]==='s'){c.set=Object.keys(SETS).find(k=>SETS[k].card===id);continue}RWD.push(id);
+ const d={...c.d};for(const k of ['dmg','block','heal','poison','bleed','regen','thorns','burn'])if(d[k])d[k]=Math.ceil(d[k]*1.4);if(d.if)d.if={...d.if};CARDS[id+'_up']={...c,n:n+' +',d,up:1,base:id,img:id}}
+// комплекты: сколько частей надето
+const setCnt=h=>{const n={};eqList(h).forEach(id=>{const s=IT[id]&&IT[id].set;if(s)n[s]=(n[s]||0)+1});return n};
+const setB=(h,s)=>{const n=setCnt(h);let v=0;for(const k in n)if(n[k]>=2)v+=SETS[k].b[s]||0;return v};
+const setCards=h=>{const n=setCnt(h);return Object.keys(n).filter(k=>n[k]>=3).map(k=>SETS[k].card)};
+const setStr=it=>{const S=it&&it.set&&SETS[it.set];if(!S)return'';return'Комплект «'+S.n+'»: 2 вещи — '+Object.entries(S.b).map(([k,v])=>SN[k].toLowerCase()+' +'+v).join(', ')+'; 3 вещи — карта «'+CARDS[S.card].n+'»'};

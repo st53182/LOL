@@ -42,7 +42,7 @@ const DK_MAX=30;
 function deckParts(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])],dk=h.dk||{};
  d.push(...(dk.a||[]).filter(id=>CARDS[id]));for(const id of dk.r||[]){const j=d.indexOf(id);if(j>=0)d.splice(j,1)}
  for(const id of dk.u||[]){const j=d.indexOf(id);if(j>=0&&CARDS[id+'_up'])d[j]=id+'_up'}
- const ex=[...(G&&G.heroes&&G.heroes.includes(h)?comps().map(k=>COMP[k].card):[])];for(const id of eqList(h))if(IT[id].card)ex.push(IT[id].card);if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card,...(TITLES[h.title].sp||[]));return{core:d,ex}}
+ const ex=[...(G&&G.heroes&&G.heroes.includes(h)?comps().map(k=>COMP[k].card):[])];for(const id of eqList(h))if(IT[id].card)ex.push(IT[id].card);ex.push(...setCards(h));if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card,...(TITLES[h.title].sp||[]));return{core:d,ex}}
 function deckOf(h){const{core,ex}=deckParts(h);return[...core.slice(0,Math.max(0,DK_MAX-ex.length)),...ex]}
 function drawN(f,n,m){m=m||ME(f);for(let k=0;k<n;k++){if(!m.draw.length){if(!m.disc.length)break;m.draw=shuffle(m.disc);m.disc=[]}m.hand.push(m.draw.pop())}}
 function fl(f,t){f.log.unshift(t);f.log.length=Math.min(f.log.length,4)}
@@ -361,7 +361,7 @@ function cardFx(c,h,f){const d={...heroD(c.d,h)},p=[];if(f&&f.mod==='heat'&&d.bu
  if(c.x)p.push('сгорает');return p.join(', ')}
 function cardHTML(id,k,h,f,can,sel){const c=CARDS[id],fx=cardFx(c,h,f),ok=can&&f&&ME(f).energy>0;
  const fb=c.it?` data-fb="${AP}item-${c.it}.webp"`:c.ally?` data-fb="${AP}arch-${c.ally}.webp"`:c.art?` data-fb="${AP}card-${c.art}.webp"`:'';
- const art=`<span class="cartw"><svg><use href="#${ZT[c.t][1]}"/></svg><img class="cart" src="${AP}card-${c.img||id}.webp"${fb} alt="" loading="lazy" decoding="async"></span>`;
+ const art=`<span class="cartw"><svg><use href="#${ZT[c.t][1]}"/></svg><img class="cart" src="${AP}${c.pic||'card-'+(c.img||id)}.webp"${fb} alt="" loading="lazy" decoding="async"></span>`;
  return`<button class="card2 t-${c.t} ${c.it?'it':''} ${c.ally?'al':''} ${c.x?'ex':''} ${sel?'sel':''}" style="--i:${k}" ${ok?`data-a="play" data-k="${k}"`:'disabled'} aria-pressed="${sel?'true':'false'}" aria-label="${esc(c.n)}, ${ZT[c.t][0].toLowerCase()}, усиление за ${boostCost(c)} выносливости: ${fx}"><span class="cc" title="Усиление стоит ${boostCost(c)} выносливости">⚡${boostCost(c)}</span>${art}<b>${esc(c.n)}</b><span class="ctx">${fx}</span>${c.it?'<span class="ctag">вещь</span>':c.ally?'<span class="ctag al">подмога</span>':''}</button>`}
 const ultTxt=(f,u)=>{const p=[];if(!u)return'';if(u.atk)p.push('удар '+foeHit(f,u.atk)+(u.hits>1?'×'+u.hits:''));if(u.weak)p.push('ослабит');if(u.vuln)p.push('уязвит');if(u.heal)p.push('лечит все зоны на '+Math.round(u.heal*(f.am||1)));if(u.sn)p.push('рассудок '+u.sn);return p.join(', ')};
 const ultIn=(f,j)=>ULT_CD-(f.foe.z[j].c||0);

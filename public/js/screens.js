@@ -16,7 +16,7 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
 
 function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
- const TABS=['solo','net','sortie','spar'],tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
+ const TABS=['solo','net','maze','sortie','spar'],tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
  // в вылазку идёт один герой: отмечен может быть только один
  if((tab==='sortie'||tab==='spar')&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
@@ -26,11 +26,12 @@ function renderHome(){
   ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'||tab==='spar'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
   <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
- const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
+ const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['maze','Лабиринт'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
  const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
    <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
    <button class="btn pri hgo" data-a="start" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'Начать экспедицию · '+UI.sel.length+' '+heroesWord(UI.sel.length):'Отметьте героев'}</button>`
   :tab==='net'?(NET_OK?togetherHTML().replace(/<section class="tog"><h2>Играть вместе<\/h2>/,'<section class="tog in">'):'<p class="small mut">Игра по сети работает на сайте игры. Здесь можно играть вместе на одном телефоне.</p>')+`<p class="small mut">${me?'Вы пойдёте героем <b>'+esc(me.name)+'</b> — сменить можно в комнате.':'Сначала создайте героя.'}</p>`
+  :tab==='maze'?dunTabHTML(roster0,LG)
   :tab==='spar'&&typeof sparHTML==='function'?sparHTML(roster0,LG)
   :`<p class="small mut">Один герой, три места поблизости и пять дней. Хватит на перерыв: опыт и находки сохраняются, как после экспедиции.</p>${roster0}
    <button class="btn pri hgo" data-a="sortie" ${LG||!UI.sel.length?'disabled':''}>${UI.sel.length?'На вылазку · '+esc((roster.find(h=>h.id===UI.sel[0])||{}).name||''):'Отметьте героя'}</button>`;
@@ -71,6 +72,9 @@ function renderHome(){
  <li>Ночью вне лагеря фонарь сжигает 1 керосин; без света ночь стоит 2 рассудка. Горы, болота, барханы и вода требуют снаряжения или навыка. Людей, мертвецов и Безликих можно уговорить в бою кнопкой «Говорить». По сети товарищ на соседней клетке раз в раунд помогает картой своего призвания.</li>
  <li>В отряде из двух и больше героев каждый в начале отвечает на вопрос о товарище. Ответы задают доверие: оно растёт, когда вы решаете вместе, выручаете («Взять рану на себя» в снаряжении) и делитесь, и падает, когда ходящий решает через голову отряда. При крепком доверии товарищи сильнее помогают в бою, при трещине — не приходят на подмогу.</li>
  <li>Между экспедициями: с каждым уровнем герой выбирает талант призвания (карточка героя). Атлас тумана собирает всё увиденное, а концовки и дороги со спутниками открывают дары прошлого и спутников с первого дня. На базу отряда тратится золото героев. После экспедиции на радиостанцию лагеря через несколько часов приходят радиограммы. Если нет времени на экспедицию — вылазка на 10 минут: один герой, одна новая сцена. У каждой экспедиции своё условие года.</li>
+ <li>В каждой земле есть спуск в лабиринт: план комнат, цель, ловушки, головоломки и хозяин каждый раз новые. Каждая новая комната сжигает свет, ведут по очереди. Тот же лабиринт без экспедиции — вкладка «Лабиринт» выше: пройденная глубина открывает следующую.</li>
+ <li>Кнопка «Контракты» на карте — поручения со стороны. Брать их и получать награду можно в лагере, на метеостанциях и в факториях. Развязку выбираете вы, от неё зависит плата.</li>
+ <li>Артефакты бывают из комплектов: две вещи дают бонус, три — особую карту.</li>
  <li>Сложность выбирается перед экспедицией: «Сюжетная» мягче, «Суровая» жёстче. Со второй экспедиции сезона в долине ждёт сцена, выросшая из прошлого исхода. В конце — разбор: ключевые моменты и по награде каждому.</li>
  <li>Колода растёт: после победы каждый, кто был в бою, берёт одну карту из трёх. В колоде боя — от 8 до 30 карт, остальные лежат в запасе. Между экспедициями в карточке героя, а в экспедиции на привале (в лагере или на метеостанции) карты можно бесплатно перекладывать между колодой и запасом и улучшать за 4 золота. Колода остаётся с героем между экспедициями.</li>
  <li>Головоломки на двоих: камень со знаками, тропа через трясину и сейф Консорциума. Тайну видит товарищ — разговаривайте. На одном телефоне есть кнопка «Показать товарищу».</li>
@@ -103,7 +107,7 @@ function renderRoom(){const R=NET.room&&NET.room.code===NET.code?NET.room:null,s
  ${!g&&typeof partyNames==='function'?(()=>{const nn=partyNames(R.players),d=R.players.map((p,i)=>p.hero.name!==nn[i]?`ещё один герой «${esc(p.hero.name)}» пойдёт под именем <b>${esc(nn[i])}</b>`:'').filter(Boolean);return d.length?`<p class="small mut">${(x=>x[0].toUpperCase()+x.slice(1))(d.join('; '))}, чтобы в отряде не путаться. Своего героя можно создать на главном экране.</p>`:''})():''}
  ${g?`<div class="cont" style="margin-top:16px"><div><b>Экспедиция в пути</b><div class="small mut">День ${g.day} (ориентир ${g.maxDay||28}) · печатей ${g.seals} из ${LENS[lenOf(g)].seals} · сложность: ${esc(DIFFS[diffOf(g)].n.toLowerCase())}</div></div><button class="btn pri" data-a="togame">${inGame?'К карте':'Смотреть'}</button></div>`
  :`<h3 class="h3">Ваш герой</h3><div class="pick">${roster.map(h=>`<button class="pk ${me&&me.id===h.id?'on':''}" data-a="myhero" data-id="${h.id}"><b>${esc(h.name)}</b><span>${ARCH[h.arch].n} · ур. ${h.lvl}</span></button>`).join('')}</div>
- <div class="acts">${isHost()?lenPick()+diffPick()+startPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
+ <div class="acts">${isHost()?lenPick()+diffPick()+startPick():''}${isHost()?`<button class="btn pri" data-a="ostart" ${st!=='ok'?'disabled':''}>Начать экспедицию · ${R.players.length} ${heroesWord(R.players.length)}</button><div class="ddep"><button class="btn" data-a="ddep" data-v="-1" aria-label="Мельче">−</button><button class="btn" data-a="drunnet" ${st!=='ok'?'disabled':''}>Или сразу в лабиринт · глубина ${dunDep()}</button><button class="btn" data-a="ddep" data-v="1" aria-label="Глубже">+</button></div>`:'<p class="mut">Ждём, пока хозяин комнаты начнёт экспедицию.</p>'}</div>`}
  <div class="acts"><button class="btn warn" data-a="leave">${UI.lv?'Точно покинуть комнату?':'Покинуть комнату'}</button></div></div>`}
 
 // выбор длины экспедиции

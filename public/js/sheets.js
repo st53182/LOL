@@ -4,7 +4,7 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  const wt=E.watch&&list.find(s=>s.id===E.watch),epi=E.epi&&E.epi.text?E.epi:null;
  if(done&&!E.epiReq&&NET.storyOn){E.epiReq=1;epiRequest(E)}
  $('#app').innerHTML=`<div class="home end"><p class="mut">${done?'Экспедиция завершена':'Туман сомкнулся'} · день ${E.day}${done?(E.day<=(E.max||28)?' — уложились в '+(E.max||28)+' дней':' — дольше ориентира в '+(E.max||28)+' дней'):''} · печатей ${E.seals} из ${E.need||3}${E.pages?' · страниц дневника '+E.pages:''}</p>
- <h1>${E.sortie?'Вылазка окончена':esc(epi&&epi.title||T[0])}</h1>
+ <h1>${E.run?(E.run.res==='win'?'Лабиринт пройден · глубина '+int(E.run.d,1,99,1):E.run.res==='lose'?'Лабиринт победил':'Отряд вернулся'):E.sortie?'Вылазка окончена':esc(epi&&epi.title||T[0])}</h1>
  ${epi?`<p class="epi">${esc(epi.text)}</p>`:`<p class="epi">${esc(T[1])}${wt?' Это '+esc(wt.name)+'.':''}</p>${epiLines(E).map(t=>`<p class="epi small">${esc(t)}</p>`).join('')}${done&&E.epiReq&&NET.storyOn&&!E.epiFail?'<p class="small mut">Летописец дописывает эпилог…</p>':''}`}
  ${teaser(E)}
  <p class="small mut">${esc(rw)}</p>
@@ -19,7 +19,7 @@ function renderEnd(){const E=UI.end,done=['win','escape','lull','watch'].include
  ${online()?'<button class="btn pri" data-a="endroom">В комнату</button>':'<button class="btn pri" data-a="home">К героям</button>'}</div>`}
 
 function itemRow(id,k,o){const it=IT[id];o=o||{};
- return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${it.fx?'; '+it.fx:''}${clsStr(it)?`<br><span class="clsb">${esc(clsStr(it))}</span>`:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}${o.give?`<button class="btn" data-a="give" data-k="${k}">Передать</button>`:''}</div>`}
+ return`<div class="item ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div style="flex:1"><b>${esc(it.n)}</b><div class="small mut">${it.sl?SLN[it.sl]+' · ':''}${bstr(it)}${it.card?' · карта «'+esc(CARDS[it.card].n)+'»':''}${it.fx?'; '+it.fx:''}${clsStr(it)?`<br><span class="clsb">${esc(clsStr(it))}</span>`:''}${it.set?`<br><span class="setb">${esc(setStr(it))}</span>`:''}</div></div>${o.eq&&it.sl?`<button class="btn" data-a="eq" data-k="${k}">Надеть</button>`:''}${o.use&&it.use?`<button class="btn" data-a="use" data-k="${k}">Использовать</button>`:''}${o.give?`<button class="btn" data-a="give" data-k="${k}">Передать</button>`:''}</div>`}
 function portraitSrc(h){const r=h.pt?null:roster.find(x=>x.id===h.id&&x.pt);return h.pt||(r&&r.pt)||(h.ph?'/api/portrait/'+h.ph:AP+'arch-'+h.arch+'.webp')}
 function lookHTML(h,S){const l=cleanLook(h.look)||randomLook();
  const grp=k=>`<div class="lk"><span class="sn">${LOOKN[k]}</span><div class="row">${LOOK[k].map(([v,n])=>{const on=k==='ex'?l.ex.includes(v):l[k]===v;return`<button class="chip2 ${on?'on':''}" data-a="look" data-k="${k}" data-v="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div></div>`;
@@ -129,7 +129,7 @@ function revealHTML(){const g=UI.got&&UI.got[0];if(!g||!IT[g.id])return'';const 
   <div class="rvi"><svg class="rvic" aria-hidden="true"><use href="#${it.card?ZT[CARDS[it.card].t][1]:'i-art'}"/></svg>${aimg('item-'+g.id,'rvimg','',1)}</div><h2>${esc(it.n)}</h2>
   <p class="rvb">${it.sl?esc(SLN[it.sl])+' · ':''}<b>${esc(bstr(it))}</b></p>
   ${clsStr(it)?`<p class="clsb">${esc(clsStr(it))}${h&&it.cls===h.arch?' — это ваше призвание!':''}</p>`:''}
-  ${it.d?`<p class="small">${esc(it.d)}</p>`:''}${it.fx?`<p class="small">${esc(it.fx)}</p>`:''}
+  ${it.set?`<p class="setb">${esc(setStr(it))}${h?' · надето частей: '+(setCnt(h)[it.set]||0):''}</p>`:''}${it.d?`<p class="small">${esc(it.d)}</p>`:''}${it.fx?`<p class="small">${esc(it.fx)}</p>`:''}
   ${c?`<p class="small mut">Карта в бою, пока вещь надета:</p><div class="rvcard">${cardHTML(it.card,0,h||roster[0],null,false)}</div>`:''}
   <p class="small mut">${g.wear?'Надето сразу — место было свободно.':cur?'Сейчас на этом месте: '+esc(cur.n)+' ('+esc(bstr(cur))+'). Новая вещь лежит в рюкзаке.':'Лежит в рюкзаке.'}</p>
   <div class="ctl2">${mine&&inBag&&it.sl?'<button class="btn" data-a="goteq">Надеть сейчас</button>':''}<button class="btn pri" data-a="gotok">${UI.got.length>1?'Дальше ('+(UI.got.length-1)+')':'Отлично'}</button></div></div></div>`}

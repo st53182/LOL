@@ -9,9 +9,10 @@ function cleanProf(p){p=p&&typeof p==='object'?p:{};const a=p.atl&&typeof p.atl=
  const cc={};if(p.cc&&typeof p.cc==='object')for(const k of Object.keys(COMP))if(p.cc[k])cc[k]=int(p.cc[k],0,999,0);
  const base={};if(p.base&&typeof p.base==='object')for(const k of Object.keys(p.base).slice(0,12))base[String(k).slice(0,12)]=int(p.base[k],0,5,0);
  const mail=(Array.isArray(p.mail)?p.mail:[]).filter(m=>m&&m.id).slice(-40).map(m=>({id:String(m.id).slice(0,40),f:String(m.f||'').slice(0,40),t:String(m.t||'').slice(0,80),x:String(m.x||'').slice(0,700),at:int(m.at,0,9e15,0),r:m.r?1:0}));
- return{atl,cc,base,mail,runs:int(p.runs,0,99999,0),upd:int(p.upd,0,9e15,0)}}
+ const dn=p.dun&&typeof p.dun==='object'?p.dun:{};
+ return{atl,cc,base,mail,dun:{best:int(dn.best,0,99,0),n:int(dn.n,0,99999,0),last:String(dn.last||'').slice(0,40)},runs:int(p.runs,0,99999,0),upd:int(p.upd,0,9e15,0)}}
 let PROF=cleanProf(LS.get('tk.prof',null));
-function profMerge(a,b){a=cleanProf(a);b=cleanProf(b);const o={atl:{},cc:{},base:{},mail:[],runs:Math.max(a.runs,b.runs),upd:Math.max(a.upd,b.upd)};
+function profMerge(a,b){a=cleanProf(a);b=cleanProf(b);const o={atl:{},cc:{},base:{},mail:[],dun:{best:Math.max(a.dun.best,b.dun.best),n:Math.max(a.dun.n,b.dun.n),last:a.upd>=b.upd?a.dun.last:b.dun.last},runs:Math.max(a.runs,b.runs),upd:Math.max(a.upd,b.upd)};
  for(const k of ATLK)o.atl[k]=[...new Set([...a.atl[k],...b.atl[k]])];
  for(const k of new Set([...Object.keys(a.cc),...Object.keys(b.cc)]))o.cc[k]=Math.max(a.cc[k]||0,b.cc[k]||0);
  for(const k of new Set([...Object.keys(a.base),...Object.keys(b.base)]))o.base[k]=Math.max(a.base[k]||0,b.base[k]||0);
@@ -23,9 +24,11 @@ function profFromServer(p){if(!p)return;PROF=profMerge(PROF,p);LS.set('tk.prof',
 
 /* ---------- атлас тумана ---------- */
 const ATLAS_EP=()=>Object.keys(EP).filter(k=>/^(dil|pl|act|gate|sq)-/.test(k)&&EP[k].title);
-const ATL_N=()=>ATLAS_EP().length+DNG.length+4+PAGES.length+Object.keys(COMP).length+3;
+// сборные боссы лабиринтов в атласе не считаются: их слишком много
+const atlFoe=k=>!!DNG[+k]&&!(FOES[+k]&&FOES[+k].gen);
+const ATL_N=()=>ATLAS_EP().length+DNG.filter((_,k)=>atlFoe(k)).length+4+PAGES.length+Object.keys(COMP).length+3;
 const atlHas=(k,v)=>PROF.atl[k].includes(String(v));
-const atlCount=()=>{const e=new Set(ATLAS_EP());return PROF.atl.e.filter(x=>e.has(x)).length+PROF.atl.f.filter(x=>DNG[+x]).length+PROF.atl.n.filter(x=>['win','lull','watch','escape'].includes(x)).length+PROF.atl.p.length+PROF.atl.c.filter(x=>COMP[x]).length+PROF.atl.l.length};
+const atlCount=()=>{const e=new Set(ATLAS_EP());return PROF.atl.e.filter(x=>e.has(x)).length+PROF.atl.f.filter(atlFoe).length+PROF.atl.n.filter(x=>['win','lull','watch','escape'].includes(x)).length+PROF.atl.p.length+PROF.atl.c.filter(x=>COMP[x]).length+PROF.atl.l.length};
 // за экспедицию копим увиденное в G.atl, в финале оно уходит в профиль каждого игрока отряда
 function atlMark(k,v){if(!G)return;G.atl=G.atl&&typeof G.atl==='object'?G.atl:{};const a=G.atl[k]=Array.isArray(G.atl[k])?G.atl[k]:[];v=String(v);if(!a.includes(v)){a.push(v);if(a.length>200)a.shift()}}
 {const base=epStart;epStart=function(i,key){if(/^(dil|pl|act|gate|sq)-/.test(key))atlMark('e',key);base(i,key)}}
@@ -43,7 +46,7 @@ function atlasHTML(){const eps=ATLAS_EP(),LN={valley:'Долина',desert:'Пу
  return`<div class="tag">Атлас тумана</div><h2>Открыто ${atlCount()} из ${ATL_N()}</h2><p class="small mut">Всё, что ваши отряды видели за стеной. Неоткрытое отмечено знаком «?» и подсказкой, где его искать.</p>
  ${sec('Концовки',['win','lull','watch','escape'].map(k=>({ok:atlHas('n',k),n:END_T[k][0],h:'Финал у Врат или Радиомаяк'})))}
  ${sec('Сцены и выборы',eps.map(k=>({ok:atlHas('e',k),n:EP[k].title,h:epN(k)})))}
- ${sec('Существа',DNG.map((d,i)=>({ok:atlHas('f',i),n:d.t,h:'опасность на карте'})))}
+ ${sec('Существа',DNG.map((d,i)=>atlFoe(i)?{ok:atlHas('f',i),n:d.t,h:i>=DF0?'обитатель лабиринтов':'опасность на карте'}:null).filter(Boolean))}
  ${sec('Страницы дневника',PAGES.map((_,i)=>({ok:atlHas('p',i),n:'Страница '+(i+1),h:'дневник Халворсена'})))}
  ${sec('Спутники',Object.keys(COMP).map(k=>({ok:atlHas('c',k),n:COMP[k].n.split(',')[0],h:'встреча в пути'})))}
  ${sec('Земли',['valley','desert','isles','under'].map(k=>({ok:atlHas('l',k)||k==='valley'&&PROF.runs>0,n:LN[k],h:k==='desert'?'дирижабль':k==='under'?'шахтная клеть, после победы над Стражем':'подводная лодка'})))}

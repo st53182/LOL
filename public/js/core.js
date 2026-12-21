@@ -18,7 +18,7 @@ const staMax=h=>3+(h.stats.agi+bonus(h,'agi')[0]>=3?1:0)+(h.title==='storm'?1:0)
 const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
 // вещь «своего» призвания даёт дополнительный бонус (cb)
 const itB=(h,i,s)=>{const it=IT[i];if(!it)return 0;return(it.b?.[s]||0)+(it.cls&&h&&it.cls===h.arch?it.cb?.[s]||0:0)};
-const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=itB(h,i,s);if(v){b+=v;n.push(IT[i].n)}}return[Math.min(b,BCAP),n.join(', ')]};
+const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=itB(h,i,s);if(v){b+=v;n.push(IT[i].n)}}const sb=setB(h,s);if(sb){b+=sb;n.push('комплект')}return[Math.min(b,BCAP),n.join(', ')]};
 const itemScore=id=>Object.values(IT[id]?.b||{}).reduce((a,v)=>a+v,0);
 const bstr=it=>it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):it.use?'восстанавливает '+it.use+' здоровья':it.ing?'ингредиент':'';
 const clsStr=it=>it&&it.cls&&it.cb?ARCH[it.cls].n+': ещё '+Object.entries(it.cb).map(([s,v])=>SN[s].toLowerCase()+' +'+v).join(', '):'';

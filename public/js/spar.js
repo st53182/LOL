@@ -3,7 +3,7 @@
 const SPAR_LANDS=[['valley','Долина'],['desert','Пустыня'],['isles','Острова'],['under','Подземье']];
 const sparLandFoes=l=>l==='valley'?VDNG:(MAPS[l]&&MAPS[l].dng)||[];
 const sparName=k=>{const F=FOES[k];return F&&(F.name||(DNG[k]&&DNG[k].t))||'Враг'};
-const sparBosses=()=>[BOSS,...FOES.map((F,k)=>F.qb?k:-1).filter(k=>k>=0)];
+const sparBosses=()=>[BOSS,...FOES.map((F,k)=>F.qb&&!F.gen?k:-1).filter(k=>k>=0)];
 const SPAR_LOG='tk.spar';
 // случайный враг: обычно житель случайной земли, изредка — босс
 function sparPick(){if(Math.random()<.15){const b=sparBosses();return{k:b[Math.floor(Math.random()*b.length)],land:'valley'}}
@@ -40,7 +40,7 @@ function sparResHTML(S){const r=S.r,[t,c]=SPAR_RES[r.res]||SPAR_RES.quit;
 // вкладка на главном экране
 function sparHTML(roster0,LG){const h=roster.find(x=>UI.sel.includes(x.id))||null,v=UI.sparK==null?'':String(UI.sparK);
  const opt=(k)=>`<option value="${k}" ${v===String(k)?'selected':''}>${esc(sparName(k))}</option>`;
- const groups=SPAR_LANDS.filter(([l])=>sparLandFoes(l).length).map(([l,n])=>`<optgroup label="${n}">${sparLandFoes(l).map(opt).join('')}</optgroup>`).join('')+`<optgroup label="Боссы">${sparBosses().map(opt).join('')}</optgroup>`;
+ const groups=SPAR_LANDS.filter(([l])=>sparLandFoes(l).length).map(([l,n])=>`<optgroup label="${n}">${sparLandFoes(l).map(opt).join('')}</optgroup>`).join('')+`<optgroup label="Лабиринты">${FOES.map((F,k)=>k>=DF0&&k<=DMIM?k:-1).filter(k=>k>=0).map(opt).join('')}</optgroup><optgroup label="Хозяева лабиринтов">${DBODY.map((_,b)=>DB0+b*DHOUR.length).map(opt).join('')}</optgroup><optgroup label="Боссы">${sparBosses().map(opt).join('')}</optgroup>`;
  const L=LS.get(SPAR_LOG,[]).slice(0,5);
  return`<p class="small mut">Один герой и один враг — сразу в бой, без карты и экспедиции. Чтобы проверить колоду и врагов: опыт, золото и раны в героя не записываются.</p>${roster0}
  <label class="small mut" for="sparsel" style="display:block;margin-top:10px">Враг</label>
