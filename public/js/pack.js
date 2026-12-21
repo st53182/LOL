@@ -283,7 +283,25 @@ b_moon|Полнолуние|def||rare c3 sh8 pb.gr2 pb.hp8|a huge full moon over
 z_hunt|Охота на зверя|atk||c1 dmg5 vsp5|an explorer throwing a hunting spear at a beast that guards another person
 z_net|Сеть на зверя|atk||c1 dmg2 weak1 pst|a heavy rope net falling over a shaggy beast mid-leap
 z_leash|Сорвать поводок|atk||c2 dmg6 unb|a hand cutting a glowing leash between a beast and its shadowy master with a knife
-z_smoke|Дымовая шашка|def||c2 sh9 weak1 aoe|a hissing yellow smoke canister on the ground, a beast and a man coughing behind the smoke`;
+z_smoke|Дымовая шашка|def||c2 sh9 weak1 aoe|a hissing yellow smoke canister on the ground, a beast and a man coughing behind the smoke
+w_mine|Часовая мина|skl|blast|c2 bmb20 bn2 el=fire|a ticking brass clockwork mine half buried in the ground, a stone beast stepping near
+w_fuse|Короткий фитиль|skl|fire|c1 bmb11 bn1 el=fire|an explorer throwing a bundle of dynamite with a very short burning fuse
+w_echo|Эхо в ущелье|skl|spirit|rare c1 ech|an explorer shouting in a canyon, a translucent second copy repeating the same gesture
+w_wire|Колючая проволока|def||c1 sh4 thr4|coils of barbed wire around an explorer's camp at dusk, a claw recoiling
+w_brier|Живая изгородь|def||c2 sh10 thr7|a wall of thick thorny branches growing up to shield an explorer
+w_trap|Стальной капкан|def||c1 sh4 trp4|a big steel bear trap hidden in the grass, a monstrous paw about to step in it
+w_steal|Обчистить карманы|atk||c1 dmg3 stl7|a sly explorer snatching a shield from a surprised stone brute
+w_coin|Орёл или решка|atk||c1 dmg15 coin6|a silver coin spinning in the air between an explorer and a beast, one side sun and the other side skull
+w_dice|Бросок судьбы|atk||c2 dmg4 dice3|a large bone die rolling across a stone table, a monster watching nervously
+w_deja|Дежавю|skl|spirit|c1 ret|an explorer seeing a ghostly image of themself doing the same thing a moment ago
+w_allin|Выложиться до конца|atk||rare c0 dmg7 xen7|an exhausted explorer putting all their strength in one huge glowing hammer blow
+w_habit|Набить руку|atk||c1 dmg3 gw3|an explorer training punches on a sack, several fading motion trails of the same punch
+w_shell|Последняя пуля|atk||c2 dmg9 lst11|a single last bullet in an open palm, a beast silhouette behind
+w_ice|Сковать руки|skl|frost|c2 weak1 ice1 dmg5 el=cold|ice crystals freezing a pair of clawed hands together
+w_spark|Выпить искру|atk|storm|c2 dmg4 drn1 nx1 el=bolt|an explorer pulling a glowing electric spark out of a beast's chest into a glass bulb
+w_life|Вторая жизнь|def|spirit|rare c3 sh8 sv x|an explorer kneeling, a warm candle flame glowing inside their chest in the dark
+w_burst|Вскрыть нарыв|atk||c1 dmg3 det|a green glowing wound on a stone monster bursting open with bright light
+w_rush|Разогнаться|def||c1 sh3 cb|an explorer running and sliding fast through ruins, motion blur, coat flying`;
 const PACK_CD2=[];
 for(const ln of PACK_NEW.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,b2:o};if(fx)C.fx=fx;
  for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/)))(o.pb=o.pb||{})[m[1]]=+m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}

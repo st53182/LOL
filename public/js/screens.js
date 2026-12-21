@@ -53,7 +53,7 @@ function renderHome(){
   ${NET_OK?tile('weekly','i-mark','Испытание недели',WK.d?WK.d.week+(WK.d.board&&WK.d.board.length?' · лучший: '+WK.d.board[0].score:' · будьте первыми'):'одна карта для всех',' style="--tc:var(--gold)"'):''}
   ${tile('lore','i-riddle','Что мы знаем',loreSet.size+' из '+LORE.length+' записей')}
   ${tile('atlas','i-eye','Атлас тумана',atlCount()+' из '+ATL_N()+' открыто')}
-  ${typeof shopCards==='function'?tile('cshop','i-trade','Лавка карт',shopGift()?'вам подарок: '+SHOP.gift+' золота':shopCards().length+' '+b2pl(shopCards().length,'простая карта','простые карты','простых карт')+' за золото',' style="--tc:var(--gold)"'):''}
+  ${typeof shopCards==='function'?tile('cshop','i-trade','Лавка карт',shopGift()?'вам подарок: '+shopGift()+' золота':shopCards().length+' '+b2pl(shopCards().length,'простая карта','простые карты','простых карт')+' за золото',' style="--tc:var(--gold)"'):''}
   ${tile('base','i-quest','База отряда','улучшения между экспедициями')}
   ${tile('book','i-art','Общий дневник',(PROF.book.length?PROF.book.length+' записей':'пока пусто'))}
   ${mailAll||mailN?tile('mail','i-event','Радиограммы',mailN?'новых: '+mailN:'все прочитаны',mailN?' style="--tc:var(--gold)"':''):''}

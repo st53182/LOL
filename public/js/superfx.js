@@ -12,7 +12,7 @@ const SF_PROG={wraith:'mist',mind:'aura'},SF_FXK={fire:'fire',blast:'blast',fros
 function sfTier(id,bst){if(!sfOk())return 0;const c=b2card(id),C=CARDS[id];if(!c||!C)return 0;const b=C.base||id,it=IT[C.it]||(CARDS[b]&&IT[CARDS[b].it]),art=it&&(it.r||it.lord),tl=Object.values(TITLES).some(t=>t.card===b||(t.sp||[]).includes(b));
  return c.c>=4||(c.c>=2&&(art||tl||/^s_/.test(b)))||/^s_/.test(b)?2:C.fx||c.c>=3||bst?1:0}
 // из чего состоит эффект карты: главный удар и до одного дополнения. at: tg — цель, me — кому помогаем
-function sfPlan(id,o){const C=CARDS[id],L=[],hit=o.dmg||o.wound,foe=hit||o.weak||o.vuln||o.stun||o.mir||o.dbl,own=o.sh?'dome':o.heal||o.regen||o.cl?'light':o.pow||o.pet||o.pb?'aura':o.en||o.draw?'mind':'';
+function sfPlan(id,o){const C=CARDS[id],L=[],hit=o.dmg||o.wound,foe=hit||o.weak||o.vuln||o.stun||o.mir||o.dbl||o.bmb||o.ice||o.drn||o.det,own=o.sh?'dome':o.heal||o.regen||o.cl?'light':o.pow||o.pet||o.pb?'aura':o.en||o.draw?'mind':'';
  if(foe){let k=SF_FXK[C.fx]&&(C.fx!=='mist'||!o.sh)&&C.fx!=='roar'?SF_FXK[C.fx]:o.stun&&!(o.dmg>8)?'flash':hit?(o.dmg?SF_ELK[o.el]||'slash':o.el==='steel'?'slash':SF_ELK[o.el]):'wraith';L.push({k,at:'tg'});if(o.stun&&k!=='flash')L.push({k:'flash',at:'tg',d:.28,s:.6});else if(own&&(o.sh||o.heal||o.regen||o.pow))L.push({k:own,at:'me',d:.22,s:.75})}
  else{L.push({k:own||'mind',at:'me'});if(o.sh&&(o.heal||o.regen))L.push({k:'light',at:'me',d:.35,s:.7});else if(own!=='aura'&&o.pow)L.push({k:'aura',at:'me',d:.3,s:.7})}return L}
 
