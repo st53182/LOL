@@ -326,6 +326,8 @@ function endGame(res){
  if(res==='lull')G.heroes.forEach(h=>{gainXP(h,7,[]);addItem(h,'r')});
  if(res==='watch')G.heroes.forEach(h=>{gainXP(h,10,[]);addItem(h,'r')});
  if(res==='escape')G.heroes.forEach(h=>gainXP(h,4,[]));
+ // третья и четвёртая экспедиции сезона кончаются трофеем одного из хозяев
+ if(['win','lull','watch'].includes(res)&&!G.sortie)G.heroes.forEach(h=>lordDrop(h,Math.floor(Math.random()*DBODY.length),thrCamp(),[]));
  G.enc=null;G.over=res;
  G.fin={res,seed:G.seed,day:G.day,seals:G.seals,need:needS(),max:G.maxDay,len:lenOf(G),prem,rep:{...(G.rep||{})},plog:(G.plot&&G.plot.log||[]).slice(-20),act:G.plot?G.plot.act:0,pages:G.plot?G.plot.pg.length:0,kws:[...new Set([...(G.kw||[]),...G.heroes.flatMap(h=>h.kw||[])])],watch:res==='watch'?G.watch||null:null,cmp:CF.cmp,season:CF.season,ag:AGR,camp:G.camp?{s:G.camp.s,n:G.camp.n}:null,comp:comps(),aw:awards(),atl:G.atl||{},mom:(G.mom||[]).slice(-12),trust:trustOf(),bonds:bondLines(),diff:diffOf(),heroes:G.heroes.map(h=>({...strip(h),pid:h.pid,gain:h.gain}))};
  statsSend(G.fin);commit();handleFin()}

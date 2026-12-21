@@ -40,7 +40,7 @@ function sparResHTML(S){const r=S.r,[t,c]=SPAR_RES[r.res]||SPAR_RES.quit;
 // вкладка на главном экране
 function sparHTML(roster0,LG){const h=roster.find(x=>UI.sel.includes(x.id))||null,v=UI.sparK==null?'':String(UI.sparK);
  const opt=(k)=>`<option value="${k}" ${v===String(k)?'selected':''}>${esc(sparName(k))}</option>`;
- const groups=SPAR_LANDS.filter(([l])=>sparLandFoes(l).length).map(([l,n])=>`<optgroup label="${n}">${sparLandFoes(l).map(opt).join('')}</optgroup>`).join('')+`<optgroup label="Лабиринты">${FOES.map((F,k)=>k>=DF0&&k<=DMIM?k:-1).filter(k=>k>=0).map(opt).join('')}</optgroup><optgroup label="Хозяева лабиринтов">${DBODY.map((_,b)=>DB0+b*DHOUR.length).map(opt).join('')}</optgroup><optgroup label="Боссы">${sparBosses().map(opt).join('')}</optgroup>`;
+ const groups=SPAR_LANDS.filter(([l])=>sparLandFoes(l).length).map(([l,n])=>`<optgroup label="${n}">${sparLandFoes(l).map(opt).join('')}</optgroup>`).join('')+`<optgroup label="Лабиринты">${FOES.map((F,k)=>k>=DF0&&k<=DMIM?k:-1).filter(k=>k>=0).map(opt).join('')}</optgroup>${[[1,0,'глубина 1–2'],[2,1,'глубина 3–4'],[3,3,'глубина 5–6'],[4,5,'глубина 7 и дальше']].map(([t,h,x])=>`<optgroup label="Хозяева · угроза ${THR[t].r}, ${x}">${DBODY.map((_,b)=>DB0+b*DHOUR.length+h).map(opt).join('')}</optgroup>`).join('')}<optgroup label="Боссы">${sparBosses().map(opt).join('')}</optgroup>`;
  const L=LS.get(SPAR_LOG,[]).slice(0,5);
  return`<p class="small mut">Один герой и один враг — сразу в бой, без карты и экспедиции. Чтобы проверить колоду и врагов: опыт, золото и раны в героя не записываются.</p>${roster0}
  <label class="small mut" for="sparsel" style="display:block;margin-top:10px">Враг</label>

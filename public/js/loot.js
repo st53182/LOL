@@ -24,7 +24,7 @@ A.lockit=d=>gearDo(h=>lockIt(h,d.id));A.asell=()=>gearDo(h=>{h.asl=h.asl?0:1;ret
 const wpick=(L,w,R=Math.random)=>{const W=L.map(w),t=W.reduce((a,v)=>a+v,0);if(!(t>0))return null;let x=R()*t;for(let i=0;i<L.length;i++)if((x-=W[i])<0)return L[i];return L[L.length-1]};
 const rankFor=(lvl,R=Math.random)=>{const x=R();return lvl>=10?(x<.55?3:x<.9?2:1):lvl>=5?(x<.1?3:x<.65?2:1):lvl>=3&&x<.2?2:1};
 const GCOM=Object.keys(GBASE).filter(b=>!IT[b].r),GRAR=Object.keys(GBASE).filter(b=>IT[b].r);
-function rollGear(h,rare){const mates=G&&G.heroes&&G.heroes.includes(h)?G.heroes.filter(x=>x!==h):[],r=rankFor(h.lvl||1);
+function rollGear(h,rare){const mates=G&&G.heroes&&G.heroes.includes(h)?G.heroes.filter(x=>x!==h):[],r=rankFor(Math.max(1,(h.lvl||1)+(G?(thrNow()-2)*3:0)));
  const b=wpick(rare?GRAR:GCOM,b=>(hasBase(h,b)?1:5)*(mates.some(x=>hasBase(x,b))?1:3)*(IT[b].cls===h.arch?2:1));
  const L=Object.keys(GAFF).map(a=>b+'~'+a+(r>1?r:'')).filter(id=>!owned(h,id)&&!mates.some(x=>owned(x,id)));
  return L.length?wpick(L,id=>allIt(h).some(x=>affOf(x)===IT[id].af)?1:3):null}

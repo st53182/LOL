@@ -24,7 +24,8 @@ DBODY.forEach((B,b)=>DHOUR.forEach(H=>{const z=(a,t)=>({n:a[0],t,hp:Math.round(a
   p2:{name:B.p[0],x:B.x,z:[z(B.p[1],'atk'),z(B.p[2],'def'),{n:H.src,t:'skl',n2:2,act:{},ult:{...H.u,...(H.u.atk?{atk:H.u.atk+1}:{})}}]}});
  FOE_ADDS[k]=FOE_ADDS[DF0+b*3];DNG.push({t:B.n+' '+H.n,x:'',o:[],xp:10,g:10,d:4});
  LOOT.push([{l:'Сокровище хозяина',r:{item:'r'}},{l:'Казна лабиринта',r:{gold:12}},{l:'Знание хозяина',r:{xp:8}}])}));
-const dunBoss=(th,s)=>DB0+th*DHOUR.length+Math.floor(mulberry((s^0x77b1)>>>0)()*DHOUR.length);
+// «час» хозяина зависит от глубины: чем глубже, тем он страшнее (threat.js)
+const dunBoss=(D)=>{const t=thrDep(D.d),H=THR_H.map((v,i)=>v===t?i:-1).filter(i=>i>=0);return DB0+D.th*DHOUR.length+H[Math.floor(mulberry((D.s^0x77b1)>>>0)()*H.length)]};
 
 /* ---------- план яруса ---------- */
 const DDX=[0,1,0,-1],DDY=[-1,0,1,0];
@@ -106,7 +107,7 @@ function dunRoom(D){const r=D.r[D.p],T=DTH[D.th],O=(l,s,sk,dc,go,x)=>({l,s,sk,dc
  switch(r.t){
  case'fight':return FT(foe,0);
  case'elite':return FT(foe,1);
- case'boss':{const b=dunBoss(D.th,D.s),H=DHOUR[(b-DB0)%DHOUR.length];return{t:FOES[b].name,a:FOES[b].art,x:'Хозяин лабиринта знал, что вы придёте. '+(H?'Осторожно: '+H.x+'.':'')+' У него две жизни и стойки, следующую видно заранее.',o:[O('Бросить вызов',null,null,0,null,{fight:b}),back]}}
+ case'boss':{const b=dunBoss(D),H=DHOUR[(b-DB0)%DHOUR.length];return{t:FOES[b].name,a:FOES[b].art,x:'Хозяин лабиринта знал, что вы придёте. '+(H?'Осторожно: '+H.x+'.':'')+' У него две жизни и стойки, следующую видно заранее.',o:[O('Бросить вызов',null,null,0,null,{fight:b}),back]}}
  case'trap':{const t=DTRAP[k%DTRAP.length];return{t:'Ловушка',a:'dr-trap',x:t[0],o:t[1].map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();if(ok){dunGive(D,h,{xp:3,...(k%3===0?{gold:3}:{})},c);return'Ловушка осталась голодной.'}
    const v=3+Math.floor(D.d/3);dunGive(D,h,{hp:-v},c);dunHs(D).forEach(x=>{if(x!==h)dunHurt(x,1)});if(D.pi.length>1)c.push({t:'−1 здоровья остальным',c:'b'});return t[2]}))}}
  case'evt':{const e=DEVT[k%DEVT.length];return{t:e.t,a:e.a,x:e.x,o:[...e.o.map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();dunGive(D,h,ok?o[5]:o[7],c);if(ok)dunXtra(D,o[8],c);return ok?o[4]:o[6]},{cost:o[8]&&o[8].cost})),O('Пройти мимо',null,null,0,()=>{done();return'Не каждая дверь здесь — ваша.'})]}}
@@ -171,7 +172,7 @@ function dunFight(k,o){const D=G.dun,h=act(),c=G.cells[h.pos];D.fg={k,el:o.el?1:
 
 /* ---------- итог ---------- */
 function dunEnd(res,x){const D=G.dun,P=dunHs(D),out=[];D.ev=null;D.st=res;D.x=x;
- if(res==='win'){const xp=6+3*D.d,g=5+2*D.d;P.forEach(h=>{gainXP(h,xp,[]);h.gold+=g;if(h.gain)h.gain.gold+=g;const q=[];addItem(h,'r',q);if(D.d>=4)addItem(h,'r',q);q.forEach(c=>out.push({...c,t:h.name+': '+c.t}));snAdd(h,1,null)});out.unshift({t:'+'+xp+' опыта и +'+g+' золота каждому',c:'g'});log('Лабиринт пройден: '+DTH[D.th].n+', глубина '+D.d+'.');if(typeof ctHook==='function')ctHook('dun',D)}
+ if(res==='win'){const xp=6+3*D.d,g=5+2*D.d;P.forEach(h=>{gainXP(h,xp,[]);h.gold+=g;if(h.gain)h.gain.gold+=g;const q=[];addItem(h,'r',q);if(D.d>=4)addItem(h,'r',q);if(D.g==='boss')lordDrop(h,D.th,thrDep(D.d),q);q.forEach(c=>out.push({...c,t:h.name+': '+c.t}));snAdd(h,1,null)});out.unshift({t:'+'+xp+' опыта и +'+g+' золота каждому',c:'g'});log('Лабиринт пройден: '+DTH[D.th].n+', глубина '+D.d+'.');if(typeof ctHook==='function')ctHook('dun',D)}
  if(res==='lose'){P.forEach(h=>{const g=Math.min(10,Math.floor(h.gold*.25));h.gold-=g;if(h.gain)h.gain.gold-=g;h.hp=Math.max(1,Math.ceil(hpMax(h)/3));snAdd(h,-1,null);if(g)out.push({t:h.name+': −'+g+' золота',c:'b'})});out.push({t:'−1 рассудок каждому',c:'b'});log('Лабиринт победил: '+DTH[D.th].n+'.')}
  D.chips=out.slice(0,14);commit();render()}
 function dunLeave(){const D=G&&G.dun;if(!D||!myTurn()||D.st==='go'||D.st==='gate')return;
@@ -195,7 +196,7 @@ function dunPut(cs,start,land,o){const R=o.R||Math.random,L=Math.max(1,Math.roun
   // земля занята почти вся: тогда вход встаёт на место одной из опасностей (кроме логова), загадок или находок
   if(!P.length)P=find(c=>['danger','riddle','art'].includes(c.t)&&!c.lair&&!c.relic);if(!P.length)break;
   const i=P[Math.floor(R()*P.length)],T=DTH.map((t,j)=>t.lands.includes(land)?j:-1).filter(j=>j>=0);
-  Object.assign(cs[i],{t:'dun',dth:T[Math.floor(R()*T.length)],dd:Math.max(1,L+(land==='valley'?0:1)),done:false});delete cs[i].seen;if(o.show&&!q)cs[i].rev=true;out.push(i)}
+  Object.assign(cs[i],{t:'dun',dth:T[Math.floor(R()*T.length)],dd:Math.max(1,L+(land==='valley'?0:1)+(G.camp&&!G.wk?G.camp.n|0:0)),done:false});delete cs[i].seen;if(o.show&&!q)cs[i].rev=true;out.push(i)}
  return out}
 const dunLands=()=>[[G.cur||'valley',G.cells,G.start],...Object.keys(G.maps||{}).filter(l=>l!==(G.cur||'valley')&&G.maps[l].cells).map(l=>[l,G.maps[l].cells,G.maps[l].start])];
 function dunPlace(){const R=mulberry((G.seed^0x3d1c7)>>>0);for(const[l,cs,st]of dunLands())if(!dunPut(cs,st,l,{R,n:l==='valley'?2:1,show:1}).length&&!dunPut(cs,st,l,{R,any:1,show:1}).length){

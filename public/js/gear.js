@@ -21,6 +21,7 @@ const GAFF={
  wind:{n:'попутного ветра',k:'ветер',s:'agi',d:{draw:1}},
  fog:{n:'густого тумана',k:'туман',s:'agi',d:{weak:1}},
  echo:{n:'дальнего эха',k:'эхо',s:'cha',d:{vuln:1}},
+ frost:{n:'вечного инея',k:'иней',s:'agi',d:{block:2,weak:1}},
  dawn:{n:'первого рассвета',k:'рассвет',s:'cha',d:{heal:2}},
  moss:{n:'живого мха',k:'мох',s:'cha',d:{regen:2}}};
 const GRANK=['','',' II',' III'];
@@ -39,4 +40,19 @@ const affOf=id=>{const it=IT[id];return it&&it.af||null};
    CARDS[cid]={...(C||{c:1,t:'skl'}),n:(C?C.n:'Особый приём')+': '+A.k+GRANK[r],d,it:b,...(C&&!C.pic?{img:B.card}:{pic:'item-'+b})};
    const st={...B.b};delete st.card;st[A.s]=(st[A.s]||0)+1;
    IT[id]={n:bn+' '+A.n+GRANK[r],sl:B.sl,b:st,...(B.r?{r:1}:{}),...(B.cls?{cls:B.cls,cb:B.cb}:{}),card:cid,en:B.en,base:b,af:a,rk:r}}}}
+// Трофеи хозяев лабиринтов: падают только с них (threat.js). Порядок — как у тем лабиринта: оружие и вещь из каждого.
+// Строка: основа (её картинка), имя, характеристики первой ступени, стихия, карта. Вторая ступень (id с 2 на конце) сильнее.
+const LORD=[
+ ['root',['sr_staff','Посох Матери корней','mind3 str1','poison',{n:'Тысяча корней',t:'atk',d:{dmg:5,poison:4}}],['resinmail','Кора Матери корней','str2 cha2','poison',{n:'Древняя кора',t:'def',d:{block:7,regen:2}}]],
+ ['arch',['cane','Трость Архивариуса','mind3 cha1','mist',{n:'Каменная страница',t:'atk',d:{dmg:6,weak:1,draw:1}}],['owlcloak','Плащ Архивариуса','mind2 agi2','mist',{n:'Толща воды',t:'def',d:{block:7,draw:1}}]],
+ ['salt',['meteor','Клинок Соляного царя','str3 agi2','steel',{n:'Удар скипетра',t:'atk',d:{dmg:9,vuln:1}}],['sv_dress','Панцирь Соляного царя','str2 agi2','steel',{n:'Соляной трон',t:'def',d:{block:10}}]],
+ ['hive',['sg_sting','Жало Королевы улья','agi3 str1','poison',{n:'Королевское жало',t:'atk',d:{dmg:4,hits:2,poison:2}}],['sg_wings','Крылья Королевы улья','agi2 cha2','poison',{n:'Гвардия роя',t:'def',d:{block:6,thorns:2,draw:1}}]],
+ ['watch',['bow','Лук Смотрящего','agi3 mind1','bolt',{n:'Взгляд навылет',t:'atk',d:{dmg:6,vuln:2}}],['ss_astro','Око Смотрящего','mind2 agi2','bolt',{n:'Он всё видит',t:'def',d:{block:6,weak:1,draw:1}}]],
+ ['ice',['si_shard','Клинок Белого старика','str2 agi2','cold',{n:'Старая боль',t:'atk',d:{dmg:8,weak:1}}],['si_cloak','Шуба Белого старика','str2 cha2','cold',{n:'Борода из льда',t:'def',d:{block:9,weak:1}}]],
+ ['forge',['sf_hammer','Молот Сердца цеха','str3 mind1','fire',{n:'Поршни-кулаки',t:'atk',d:{dmg:6,burn:4}}],['sf_boots','Сапоги Сердца цеха','str2 agi2','fire',{n:'Стальные рёбра',t:'def',d:{block:8,thorns:2}}]],
+ ['sleep',['windblade','Клинок Спящего','str2 mind2','mist',{n:'Обрывок сна',t:'atk',d:{dmg:11}}],['crown','Обруч Спящего','cha2 mind2','mist',{n:'Каменный сон',t:'def',d:{block:8,heal:3}}]]];
+const LORD_ID=LORD.map(([l,w,a])=>({w:w[0]+'~l'+l,a:a[0]+'~l'+l}));
+LORD.forEach(([l,...P],th)=>P.forEach(([b,n,st,el,C],j)=>{for(const q of [1,2]){const id=b+'~l'+l+(q>1?'2':''),B={};st.split(' ').forEach(x=>{const m=x.match(/([a-z]+)(\d)/);B[m[1]]=+m[2]+q-1});const d={...C.d};if(q>1)for(const k in d)d[k]=['dmg','block','poison','burn','regen','thorns','heal'].includes(k)?Math.ceil(d[k]*1.4):d[k];
+ CARDS['g_'+id]={c:1,t:C.t,n:C.n+(q>1?' +':''),d,it:b,pic:'item-'+b};
+ IT[id]={n:n+(q>1?' · высшая':''),sl:IT[b].sl,b:B,r:1,card:'g_'+id,en:IT[b].en,base:b,af:'l'+l,rk:q+2,lord:q,el,th}}}));
 const GEAR_N=Object.keys(IT).filter(k=>IT[k].af).length;
