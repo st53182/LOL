@@ -14,9 +14,11 @@ const ROSE=(()=>{let s='<svg class="rose" viewBox="0 0 200 200" aria-hidden="tru
  for(let k=0;k<8;k++){const L=k%2?52:84,w=k%2?8:13,a=k*45;s+=`<g transform="rotate(${a} 100 100)"><path d="M100 ${100-L}L${100+w} 100H100Z" fill="${k===0?'#ff6b4a':k%2?'#4f6d78':'#d9e2dc'}"/><path d="M100 ${100-L}L${100-w} 100H100Z" fill="${k===0?'#b8432c':k%2?'#33505a':'#93a6a0'}"/></g>`}
  return s+'<circle cx="100" cy="100" r="11" fill="#f2c14e" stroke="#13222a" stroke-width="3"/><ellipse cx="62" cy="150" rx="58" ry="14" fill="#cfe3e0" opacity=".1"/><ellipse cx="146" cy="52" rx="46" ry="11" fill="#cfe3e0" opacity=".08"/></svg>'})();
 
+// вкладки главного экрана; тот же список проверяет нажатие (A.htab)
+const HTABS=['solo','net','maze','sortie','spar'];
 function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
- const TABS=['solo','net','maze','sortie','spar'],tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
+ const TABS=HTABS,tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
  // в вылазку идёт один герой: отмечен может быть только один
  if((tab==='sortie'||tab==='spar')&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
