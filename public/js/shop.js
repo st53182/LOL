@@ -1,12 +1,12 @@
 // Туманный Компас — лавка карт в главном меню: простые карты за золото героя.
-// На прилавке только обычные находки ценой 1–2 заряда: без супер-карт (метка rare), оглушения, карт на один бой и лишнего заряда — их добывают в боях, лабиринтах и дуэлях.
+// На прилавке только обычные находки ценой 1–2 заряда, а приспешники и карты для них — до 3: без супер-карт (метка rare), оглушения, карт на один бой и лишнего заряда — их добывают в боях, лабиринтах и дуэлях.
 // Одинаковых карт у героя может быть две, как и в наградах после боя.
-const SHOP={max:2,price:{0:6,1:6,2:9},pet:3,gift:100};
-const shopCards=()=>SHOP.list||(SHOP.list=RWD.filter(id=>{const c=b2card(id);return c&&c.c<=2&&!CARDS[id].rare&&!c.x&&!c.stun&&!c.en&&!(c.aoe&&c.dmg>5)}).sort((a,b)=>b2card(a).c-b2card(b).c||CARDS[a].n.localeCompare(CARDS[b].n,'ru')));
+const SHOP={max:2,price:{0:6,1:6,2:9,3:13},pet:3,gift:100};
+const shopCards=()=>SHOP.list||(SHOP.list=RWD.filter(id=>{const c=b2card(id);return c&&c.c<=(c.pet||c.pb?3:2)&&!CARDS[id].rare&&!c.x&&!c.stun&&!c.en&&!(c.aoe&&c.dmg>5)}).sort((a,b)=>b2card(a).c-b2card(b).c||CARDS[a].n.localeCompare(CARDS[b].n,'ru')));
 const shopPrice=id=>SHOP.price[b2card(id).c]+(CARDS[id].pet?SHOP.pet:0);
-// раздел прилавка: удары, защита (щит и лечение), хитрости, снятие плохих состояний, приспешники и всё для них
-const shopKind=id=>{const c=b2card(id);return c.pet||c.pb?'pet':c.cl||c.wrd?'cln':c.dmg?'atk':c.sh||c.heal||c.regen&&!c.pow?'def':'skl'};
-const SHOP_T=[['all','Все'],['atk','Удары'],['def','Защита'],['skl','Хитрости'],['cln','Снять вред'],['pet','Приспешники']];
+// раздел прилавка: удары, защита (щит и лечение), хитрости, снятие плохих состояний, вызов приспешников, карты для них и против чужих
+const shopKind=id=>{const c=b2card(id);return c.pet?'call':c.pb||c.pat?'pet':c.vsp||c.pst||c.unb?'vs':c.cl||c.wrd?'cln':c.dmg?'atk':c.sh||c.heal||c.regen&&!c.pow?'def':'skl'};
+const SHOP_T=[['all','Все'],['atk','Удары'],['def','Защита'],['skl','Хитрости'],['cln','Снять вред'],['call','Вызов'],['pet','Усилить зверя'],['vs','Против зверя']];
 const shopHero=()=>{const S=UI.sheet||{},free=roster.filter(h=>!h.watch);return free.find(h=>h.id===S.hid)||free.find(h=>h.id===UI.myHero&&!heroBusy(h))||free.find(h=>!heroBusy(h))||free[0]};
 const shopOwn=(h,id)=>dkOf(h).a.filter(x=>x===id).length+(ARCH_CARDS[h.arch]||[]).filter(x=>x===id).length;
 // подарок тем, у кого аккаунт был до обновления: один раз на игрока, отметка — в профиле

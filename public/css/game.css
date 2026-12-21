@@ -1201,6 +1201,6 @@ html.tv .b2.du .bf:not(.b3d) .adds .unit.add{bottom:auto;top:auto}
 .shopg .lo{color:var(--coral)}
 @media(max-width:560px){.shgear{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* значки новых карт */
-.b2fx .k-x{white-space:nowrap}
+.b2fx .k-x{white-space:normal;text-align:center}
 /* у подручного теперь подписаны и удар, и рана, и цель: переносим на вторую строку */
 .bf .adds .unit.add .ain{white-space:normal;line-height:1.2}

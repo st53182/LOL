@@ -237,7 +237,7 @@ const setStr=it=>{const S=it&&it.set&&SETS[it.set];if(!S)return'';return'Ком�
 
 /* ---------- карты на разные стратегии ---------- */
 // id | имя | тип | вид заклинания | действие числами боя (ключи — в battle.js) | описание для картинки
-// b_ — для приспешника, q_ — снять состояния и под разные стратегии. Метка rare — в лавке не продаётся.
+// b_ — для приспешника, z_ — против чужого, q_ — снять состояния и под разные стратегии. Метка rare — в лавке не продаётся.
 const PACK_NEW=`
 b_fangs|Точёные клыки|skl||c1 draw1 pb.atk3|an explorer sharpening the fangs of a big white fog wolf with a file by lantern light
 b_feed|Сытный паёк|def||c1 sh5 pb.hp16 pb.atk1|an explorer feeding a huge friendly mossy creature from a mess tin
@@ -265,15 +265,33 @@ q_sip|Выпить тепло|atk|wraith|c2 dmg8 ls.5 el=cold|frosty glowing thr
 q_breath|Глубокий вдох|def||c1 nx2|an explorer with closed eyes breathing in slowly on a cold cliff edge, vapour in the air
 q_new|Сменить план|skl||c0 re1|an explorer crumpling a map and pulling a fresh one from a leather case
 q_finale|Финальный росчерк|atk||c1 dmg2 cmb3|a fast swordlike stroke of a machete leaving a trail of light, final blow
-q_rest|Долгий привал|def||c2 regen4|explorers sleeping peacefully beside a stove in a canvas tent while fog waits outside`;
+q_rest|Долгий привал|def||c2 regen4|explorers sleeping peacefully beside a stove in a canvas tent while fog waits outside
+b_blood|Молодая кровь|def||c1 sh2 pb.gr1|a young white fog wolf growing larger, three overlapping silhouettes of increasing size
+b_train|Выучка|skl||c1 draw1 pb.atk1 pb.hp6|a woman explorer training a shaggy beast with a wooden stick and a whistle
+b_hunger|Голод зверя|skl||c1 self3 pb.atk5|a hungry wolf-like fog beast with glowing eyes sniffing at an explorer's bandaged hand
+b_scent|Взять след|skl||c1 vuln1 pb.atk2|a fog wolf with nose to the ground following glowing footprints, explorer behind with lantern
+b_milk|Тёплое молоко|def||c1 heal3 pb.hp10 pb.heal1|an explorer pouring warm milk from a flask into a bowl for a small glowing slug creature
+b_bone|Костяная броня|def||c1 sh5 pb.sh18 pb.atk1|a big beast wearing armour made of bones and leather straps
+b_armor|Шипастый ошейник|def||c2 pb.hp10 pb.arm4|a mossy creature with a spiked iron collar standing guard in front of a tent
+b_frost|Морозное дыхание|skl|frost|c2 weak1 pb.weak1 pb.atk1|an ice spider breathing a cone of freezing mist
+b_duo|Вдвоём на одного|atk||c2 dmg7 pat1|an explorer with a machete and a white wolf attacking a stone brute from two sides
+b_chain|Сорваться с цепи|atk||c2 dmg3 pb.atk2 pb.act1|a furious beast snapping an iron chain, links flying
+b_wall|Встать стеной|def||c2 sh10 pb.sh14 pb.atk2|a root creature and an explorer standing shoulder to shoulder behind crossed branches
+b_back|Второе рождение|def|spirit|c2 heal6 pb.rev.5|a ghostly wolf rising again from a circle of green light, explorer kneeling beside
+b_rage|Звериная ярость|skl|roar|rare c2 pb.dbl8|a roaring beast with doubled burning red shadow behind it
+b_moon|Полнолуние|def||rare c3 sh8 pb.gr2 pb.hp8|a huge full moon over ruins and a beast transforming into a giant version of itself
+z_hunt|Охота на зверя|atk||c1 dmg5 vsp5|an explorer throwing a hunting spear at a beast that guards another person
+z_net|Сеть на зверя|atk||c1 dmg2 weak1 pst|a heavy rope net falling over a shaggy beast mid-leap
+z_leash|Сорвать поводок|atk||c2 dmg6 unb|a hand cutting a glowing leash between a beast and its shadowy master with a knife
+z_smoke|Дымовая шашка|def||c2 sh9 weak1 aoe|a hissing yellow smoke canister on the ground, a beast and a man coughing behind the smoke`;
 const PACK_CD2=[];
 for(const ln of PACK_NEW.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,b2:o};if(fx)C.fx=fx;
- for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^pb\.([a-z]+)(\d+)$/)))(o.pb=o.pb||{})[m[1]]=+m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/)))(o.pb=o.pb||{})[m[1]]=+m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  if(o.pb)C.pb=1;CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};PACK_CD2.push(id);RWD.push(id)}
 
 /* ---------- карты вызова ---------- */
 // Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
-// имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина). Правила — в battle.js
+// имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина, gr — удар растёт каждый ход). Правила — в battle.js
 const PACK_PETS=`
 m_moth|Позвать мотылька|Лунный мотылёк|df-14|1|8|3|mist|
 m_slug|Радужный слизень|Радужный слизень|df-19|1|12|1|poison|heal2
@@ -281,11 +299,17 @@ m_wolf|Белый волк|Белый волк|card-n_wolf|2|14|5|mist|
 m_mole|Разбудить копателя|Слепой копатель|df-1|2|22|4|steel|
 m_moss|Мшистый заступник|Мшистый заступник|dng-1|3|40|5|steel|
 m_miner|Поднять шахтёра|Соляной шахтёр|df-6|3|20|6|steel|
-m_spider|Ледяной паук|Ледяной паук|df-17|3|16|4|cold|weak1
+m_spider|Ледяной паук|Ледяной паук|df-17|3|15|3|cold|weak1
 m_scorp|Соляной скорпион|Соляной скорпион|df-7|3|14|3|poison|wound1
 m_honey|Медовар|Медовар|df-9|3|20|2|poison|heal3
 m_root|Корневик|Корневик|df-0|4|36|4|poison|heal2
 m_owl|Ночная сова|Ночная сова|df-13|4|22|7|bolt|
 m_stoker|Кочегар без тени|Кочегар без тени|df-20|4|18|5|fire|wound1
-m_yeti|Снежный старик|Снежный старик|df-16|5|38|10|cold|`;
-for(const ln of PACK_PETS.trim().split('\n')){const[id,n,pn,art,c,hp,atk,el,x]=ln.split('|'),m=(x||'').match(/^([a-z]+)(\d+)$/),C={n,t:'skl',c:1,d:{},pic:art,fx:'spirit',pet:{n:pn,art,c:+c,hp:+hp,atk:+atk,el,...(m?{[m[1]]:+m[2]}:{})}};CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id};RWD.push(id)}
+m_yeti|Снежный старик|Снежный старик|df-16|5|38|10|cold|
+m_larva|Вырастить личинку|Стеклянная личинка|df-10|1|10|1|poison|gr1
+m_eel|Бумажный угорь|Бумажный угорь|df-4|2|10|2|mist|wound1
+m_jelly|Чернильная медуза|Чернильная медуза|df-5|2|16|2|mist|weak1
+m_shroom|Грибная матка|Грибная матка|df-2|4|14|1|poison|gr1 wound1
+m_cent|Костяная многоножка|Костяная многоножка|df-22|3|14|3|mist|gr1
+m_boiler|Живой котёл|Живой котёл|df-18|5|26|2|fire|gr2`;
+for(const ln of PACK_PETS.trim().split('\n')){const[id,n,pn,art,c,hp,atk,el,x]=ln.split('|'),m=(x||'').split(' ').map(w=>w.match(/^([a-z]+)(\d+)$/)).filter(Boolean),C={n,t:'skl',c:1,d:{},pic:art,fx:'spirit',pet:{n:pn,art,c:+c,hp:+hp,atk:+atk,el,...Object.fromEntries(m.map(q=>[q[1],+q[2]]))}};CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id};RWD.push(id)}
