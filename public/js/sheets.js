@@ -42,7 +42,7 @@ function gearHTML(h,can,useOk,give){
  return`<div class="gear"><div class="gcol">${SLOTS.slice(0,3).map(slot).join('')}</div>
  <div class="gmid"><img class="gport" src="${esc(portraitSrc(h))}" data-fb="${AP}arch-${h.arch}.webp" alt="Портрет: ${esc(h.name)}"><div class="gsum">${ST.map(s=>{const b=bonus(h,s)[0];return`<span>${SS[s]} <b>${h.stats[s]}${b?'+'+b:''}</b></span>`}).join('')}</div></div>
  <div class="gcol">${SLOTS.slice(3).map(slot).join('')}</div></div>
- <h3 class="h3">Рюкзак</h3><div class="items">${h.inv.map((id,k)=>IT[id].ing?'':itemRow(id,k,{eq:can,use:useOk,give})).join('')||'<p class="mut">Пусто.</p>'}</div><h3 class="h3">Ингредиенты</h3>${ingChips(h,give)}${titleHTML(h)}`}
+ ${bagHTML(h,{eq:can,use:useOk,give})}<h3 class="h3">Ингредиенты</h3>${ingChips(h,give)}${titleHTML(h)}`}
 function curSheet(){if(UI.sheet)return UI.sheet;if(typeof briefDue==='function'&&briefDue())return{kind:'brief'};{const b=bondNext();if(b)return{kind:'bond',p:b}}if(UI.scr==='game'&&G&&!G.fight){if(G.rescue)return{kind:'rescue'};if(G.duo)return{kind:'duo'};const nt=noteNext();if(nt)return{kind:'note',n:nt}}if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&pgUnseen()!=null)return{kind:'page',p:pgUnseen()};if(UI.scr==='game'&&G&&!G.enc&&!G.fight&&nightUnseen())return{kind:'night'};if(UI.scr==='game'&&G&&G.tev&&!G.fight&&!G.enc&&UI.hideTev!==tevKey())return{kind:'tev'};if(UI.scr==='game'&&G&&G.fight&&UI.hideFight!==fightKey())return{kind:'fight'};if(UI.scr==='game'&&G&&G.enc&&UI.hideEnc!==encKey())return{kind:'enc'};return null}
 function sheetHTML(S){
  if(S.kind==='bond')return bondHTML(S.p);

@@ -1,7 +1,7 @@
 // Туманный Компас — Экраны: главный, комната.
 /* ---------- экраны ---------- */
 const AP='art/world/';
-const aimg=(id,cls,alt,eager)=>`<img class="${cls}" src="${AP}${id}.webp" alt="${esc(alt||'')}"${eager?'':' loading="lazy"'} decoding="async">`;
+const aimg=(id,cls,alt,eager)=>`<img class="${cls}${id.includes('~')?' af af-'+IT[id.slice(5)].af:''}" src="${AP}${id.split('~')[0]}.webp" alt="${esc(alt||'')}"${eager?'':' loading="lazy"'} decoding="async">`;
 // вариант тайла: у соседей по горизонтали и вертикали всегда разные картинки; лагерь и Врата — только в долине
 const tileArt=(c,i)=>{const val=(G.cur||'valley')==='valley';if(val&&c.t==='start')return'tile-start';if(val&&c.t==='camp')return'tile-camp';if(c.t==='gate')return'tile-gate';
  const[x,y]=xy(i);return`tile-${c.tr>8?[2,4,5,6][c.tr-9]||2:c.tr}-${(x+2*y+((G.seed>>>0)%3))%3}`};

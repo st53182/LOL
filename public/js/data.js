@@ -47,10 +47,10 @@ const IT={
  // ингредиенты: складываются, из них по рецептам делают вещи, их приносят в жертву тотемам
  g_moss:{n:'Туманный мох',ing:1},g_resin:{n:'Янтарная смола',ing:1},g_bone:{n:'Кость зверя',ing:1},g_iron:{n:'Метеоритное железо',ing:1},g_spore:{n:'Светящиеся споры',ing:1},g_glass:{n:'Звёздная пыль',ing:1},g_battery:{n:'Аккумулятор пустыни',ing:1},g_quartz:{n:'Песчаный кварц',ing:1},g_scarab:{n:'Хитин скарабея',ing:1},g_nacre:{n:'Перламутр',ing:1},g_salt:{n:'Морская соль',ing:1},g_kelp:{n:'Светящиеся водоросли',ing:1},
  // вещи по рецептам
- meteor:{n:'Клинок метеоритного железа',sl:'hand',b:{str:2,agi:1,card:'c_meteor'},r:1,craft:1,en:'a heavy blade forged from dark pitted meteoric iron'},
- sporelamp:{n:'Фонарь светящихся спор',sl:'off',b:{mind:2,cha:1,card:'c_spore'},r:1,craft:1,en:'a glass lantern full of softly glowing green spores'},
- resinmail:{n:'Смоляной панцирь',sl:'body',b:{str:1,agi:1,card:'c_resin'},r:1,craft:1,en:'a vest of overlapping plates sealed with amber resin'},
- starcharm:{n:'Амулет звёздной пыли',sl:'neck',b:{cha:2,mind:1,card:'c_star'},r:1,craft:1,en:'a glass vial amulet full of shimmering star dust'},
+ meteor:{n:'Клинок метеоритного железа',sl:'hand',b:{str:2,agi:1},r:1,craft:1,en:'a heavy blade forged from dark pitted meteoric iron'},
+ sporelamp:{n:'Фонарь светящихся спор',sl:'off',b:{mind:2,cha:1},r:1,craft:1,en:'a glass lantern full of softly glowing green spores'},
+ resinmail:{n:'Смоляной панцирь',sl:'body',b:{str:1,agi:1},r:1,craft:1,en:'a vest of overlapping plates sealed with amber resin'},
+ starcharm:{n:'Амулет звёздной пыли',sl:'neck',b:{cha:2,mind:1},r:1,craft:1,en:'a glass vial amulet full of shimmering star dust'},
  mirror:{n:'Осколок чёрного стекла',sl:'off',b:{mind:2},r:1,cls:'seer',cb:{mind:1},en:'a jagged shard of black glass reflecting impossible stars'},
  windblade:{n:'Мачете из небесного металла',sl:'hand',b:{str:2},r:1,cls:'blade',cb:{str:1},en:'a machete of dark sky-metal with faint silver veins'},
  owlcloak:{n:'Плащ из тумана',sl:'body',b:{agi:2},r:1,cls:'ranger',cb:{agi:1},en:'a hooded half-transparent cloak woven from grey mist'},

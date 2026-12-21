@@ -111,7 +111,7 @@ async function shrink(src){const img=new Image();img.src=src;await img.decode();
 async function uploadPortrait(h){if(!NET_OK||!h.pt)return;try{const r=await fetch('/api/portrait',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:h.pt})});const j=await r.json();if(r.ok&&j.id&&j.id!==h.ph){h.ph=j.id;saveR();syncPick(h)}}catch(e){}}
 async function drawPortrait(id){const h=roster.find(x=>x.id===id);if(!h||!UI.sheet||UI.sheet.pgen)return;h.look=cleanLook(h.look)||randomLook();saveR();
  UI.sheet.pgen=1;render();
- try{const r=await fetch('/api/portrait/gen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({arch:h.arch,look:h.look,gear:eqList(h)})});
+ try{const r=await fetch('/api/portrait/gen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({arch:h.arch,look:h.look,gear:eqList(h).map(baseIt)})});
   const j=await r.json().catch(()=>null);if(!r.ok||!j||!j.img)throw new Error((j&&j.error)||'Художник не ответил');
   h.pt=await shrink(j.img);saveR();await uploadPortrait(h);toast('Портрет готов')}
  catch(e){toast(String(e.message||e))}

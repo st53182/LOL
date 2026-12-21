@@ -120,7 +120,7 @@ const HAZ={2:{it:['rope','crampons','gauntlet','silkwings'],sk:'climb',r:{hp:-2}
  5:{it:['boots','kelpboots','rope'],sk:'surv',r:{hp:-1},x:'Ледяная вода по пояс: без сапог или верёвки переправа даётся дорого.'},
  8:{it:['kelpboots','nacreshield','rope'],sk:'nav',r:{hp:-1},x:'Холодные течения между островами сносят с ног: без снаряжения или навигации тяжело.'}};
 const hazOf=c=>c&&HAZ[c.tr];
-const hazSafe=(h,Z)=>Z.it.some(id=>owned(h,id))||skillOf(h,Z.sk)>=1;
+const hazSafe=(h,Z)=>Z.it.some(id=>hasBase(h,id))||skillOf(h,Z.sk)>=1;
 function hazHint(c){const Z=hazOf(c);if(!Z)return'';const h=act();return hazSafe(h,Z)?' Местность трудная, но у '+h.name+' есть всё нужное.':' Трудная местность: '+Z.it.map(id=>IT[id].n.toLowerCase()).join(', ')+' или навык «'+SKN[Z.sk]+'» — иначе каждый вход стоит '+(-Z.r.hp)+' здоровья'+(Z.r.sn?' и '+(-Z.r.sn)+' рассудка':'')+'.'}
 function hazEnter(h,i){const c=G.cells[i],Z=hazOf(c);if(!Z||hazSafe(h,Z)||['start','camp','gate'].includes(c.t))return false;
  const out=apply(h,Z.r);log(h.name+': '+Z.x);toast(TER[c.tr].n+': '+out.map(x=>x.t).join(', '));if(h.hp<=0){checkDown(h);actDone();return true}return false}

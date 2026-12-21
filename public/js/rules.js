@@ -224,7 +224,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
  const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));
  h.lvl=int(h.lvl,1,99,1);h.xp=int(h.xp,0,99999,0);h.pts=int(h.pts,0,99,0);h.gold=int(h.gold,0,99999,0);h.runs=int(h.runs,0,99999,0);h.wins=int(h.wins,0,99999,0);
- h.inv=Array.isArray(h.inv)?h.inv.filter(i=>typeof i==='string'&&IT[i]).slice(0,60):[];
+ h.inv=Array.isArray(h.inv)?h.inv.filter(i=>typeof i==='string'&&IT[i]).slice(0,120):[];
  if(h.eq&&typeof h.eq==='object'){const e=h.eq;h.eq={};SLOTS.forEach(([k])=>{const id=e[k];h.eq[k]=typeof id==='string'&&IT[id]&&IT[id].sl===k?id:null})}else delete h.eq;normHero(h);
  if('ini' in h)h.ini=int(h.ini,0,9,0);
  h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
@@ -335,7 +335,7 @@ function applyFin(F,seed,mod){const applied=LS.get('tk.applied',[]);
   if(online()&&fh.pid!==NET.pid)continue;
   const key=seed+':'+fh.id,r=roster.find(x=>x.id===fh.id);
   if(!r||applied.includes(key))continue;
-  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0});if(fh.dk)r.dk=cleanDk(fh.dk);else delete r.dk;if(fh.bd)r.bd=cleanBd(fh.bd);if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
+  Object.assign(r,{xp:fh.xp,lvl:fh.lvl,pts:fh.pts,gold:fh.gold,inv:fh.inv.slice(),eq:{...fh.eq},sk:{...fh.sk},skx:{...fh.skx},spts:fh.spts||0,kw:(fh.kw||[]).slice(),scars:fh.scars||0,pl:fh.pl||0,lock:fh.lock,asl:fh.asl});if(fh.dk)r.dk=cleanDk(fh.dk);else delete r.dk;if(fh.bd)r.bd=cleanBd(fh.bd);if(F.cmp)r.cmp=cleanCmp(F.cmp);if(['win','lull','watch','escape'].includes(F.res)){const ce=chronEntry(F,seed);r.chron=[ce,...(r.chron||[]).filter(x=>x.id!==ce.id)].slice(0,12)}if(fh.title)r.title=fh.title;if(F.watch&&F.watch===fh.id)r.watch=1;if(mod){r.played=[...new Set([...(r.played||[]),mod])].slice(-100)}r.runs++;if(['win','escape','lull','watch'].includes(F.res))r.wins++;applied.push(key);
   if(online())wsSend({t:'pick',hero:strip(r)})}
  LS.set('tk.applied',applied.slice(-200));saveR()}
 function handleFin(){

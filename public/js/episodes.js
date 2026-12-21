@@ -261,13 +261,13 @@ function epStart(i,key){const c=G.cells[i],ep=epDef(key),base=encFor(i),st=epSto
 function epNode(e){return epDef(e.ep).n[e.node]}
 const ownEp=e=>!e.plot&&!/^(dil|gate|act|pl|jq)-/.test(e.ep);
 function epText(e){const n=epNode(e),st=ownEp(e)&&epStory(G.enc.cell);if(st&&st.n&&st.n[e.node])return st.n[e.node];if(typeof n.x==='function')return n.x();if(e.ep.startsWith('back-')&&e.node==='a'){const c=G.cells[G.enc.cell],T=QX(c.q);if(T.back&&T.back!==QT[G.quests[c.q].tpl].back)return T.back+' '+n.x}return n.x}
-function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.key&&!hasKey(h))return'hide';if(o.wt&&!wtName())return'hide';if(o.rp&&rep(o.rp[0])<o.rp[1])return'rep';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!eqList(h).includes(o.item)&&!h.inv.includes(o.item))return'lock';
+function epOptState(h,o){if(o.kw&&!hasKw(o.kw))return'hide';if(o.key&&!hasKey(h))return'hide';if(o.wt&&!wtName())return'hide';if(o.rp&&rep(o.rp[0])<o.rp[1])return'rep';if(o.req&&skillOf(h,o.req[0])<o.req[1])return'lock';if(o.item&&!hasBase(h,o.item))return'lock';
  if(o.cost&&h.gold<o.cost)return'gold';if(o.ini&&(h.ini||0)<o.ini)return'ini';return'ok'}
 function epEnter(h,next){const e=G.enc.e,n=epDef(e.ep).n[next],c=G.cells[G.enc.cell],chips=apply(h,n.r);
  for(const k of n.kw||[]){G.kw=G.kw||[];if(!G.kw.includes(k)){G.kw.push(k);chips.push({t:'Кодовое слово: '+KW[k],c:'s'})}}
  for(const k of n.hkw||[]){h.kw=h.kw||[];if(!h.kw.includes(k)){h.kw.push(k);chips.push({t:'В истории героя: '+KW[k],c:'s'})}}
  if(n.done)c.done=true;
- if(n.rep)repAdd(n.rep,chips);if(n.pg)pgAdd(h,chips);if(n.take){const j=h.inv.indexOf(n.take);if(j>=0)h.inv.splice(j,1);else for(const[s,id]of Object.entries(h.eq||{}))if(id===n.take){h.eq[s]=null;break}chips.push({t:'Отдано: '+IT[n.take].n,c:'b'})}
+ if(n.rep)repAdd(n.rep,chips);if(n.pg)pgAdd(h,chips);if(n.take){const j=h.inv.indexOf(n.take)>=0?h.inv.indexOf(n.take):h.inv.findIndex(x=>baseIt(x)===n.take);if(j>=0)h.inv.splice(j,1);else for(const[s,id]of Object.entries(h.eq||{}))if(id&&baseIt(id)===n.take){h.eq[s]=null;break}chips.push({t:'Отдано: '+IT[n.take].n,c:'b'})}
  if(n.fog)fogAdvance();if(n.recruit)compJoin(n.recruit,chips);if(n.plup){h.pl=Math.min(3,(h.pl||0)+1)}if(n.end){G.over=n.end;if(n.end==='watch')G.watch=h.id}
  if(n.qstep){const q=G.quests[c.q],T=QX(c.q);q.step++;c.done=true;
   if(q.step>=q.steps.length){if(T.noBack){q.done=true;G.cells[q.giver].done=true;chips.push(...apply(h,{...T.r,seal:1}));log('Задание «'+T.n+'» выполнено. Печатей: '+G.seals+'.')}else chips.push({t:'Возвращайтесь: '+T.g.t,c:'g'})}

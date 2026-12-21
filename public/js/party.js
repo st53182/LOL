@@ -198,6 +198,6 @@ function groupSync(){if(!grouped()||G.fin)return;const a=act();for(const h of G.
 // трудная местность: проводник с навыком ведёт всех; иначе платит каждый, у кого нет снаряжения
 {const base=hazEnter;hazEnter=function(h,i){if(!grouped())return base(h,i);const c=G.cells[i],Z=hazOf(c);if(!Z||['start','camp','gate'].includes(c.t))return false;
  const guide=G.heroes.find(x=>skillOf(x,Z.sk)>=1);if(guide){if(!hazSafe(h,Z))log(guide.name+' ведёт отряд через трудную местность.');return false}
- const hurt=G.heroes.filter(x=>!Z.it.some(id=>owned(x,id)));if(!hurt.length)return false;
+ const hurt=G.heroes.filter(x=>!Z.it.some(id=>hasBase(x,id)));if(!hurt.length)return false;
  const parts=hurt.map(x=>{const out=apply(x,Z.r);return x.name+': '+out.map(o=>o.t).join(', ')});log(Z.x+' '+parts.join('; ')+'.');toast(TER[c.tr].n+' — '+parts.join('; '));
  let down=false;for(const x of hurt)if(x.hp<=0){checkDown(x);if(x===h)down=true}if(down){actDone();return true}return false}}
