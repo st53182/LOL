@@ -20,12 +20,13 @@ function renderHome(){
  const LG=localGame(),me=myHero();UI.sel=UI.sel.filter(id=>!(roster.find(x=>x.id===id)||{}).watch);
  const TABS=HTABS,tab=TABS.includes(UI.htab)?UI.htab:(UI.htab=LS.get('tk.htab','solo'),TABS.includes(UI.htab)?UI.htab:(UI.htab='solo'));
  // в вылазку идёт один герой: отмечен может быть только один
- if((tab==='sortie'||tab==='spar')&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
+ const one=tab==='sortie'||(tab==='spar'&&!(typeof b2On==='function'&&b2On()));
+ if(one&&UI.sel.length>1)UI.sel=UI.sel.slice(0,1);
  const cards=roster.map(h=>{const on=UI.sel.includes(h.id);return`<div class="hc ${on?'sel':''}" style="--hc:${col(h.color)}">
   ${tok(h)}<button class="hbtn" data-a="hero" data-id="${h.id}">
   <div class="nm">${esc(h.name)}${h.pts?'<span class="badge">+'+h.pts+(h.pts===1?' очко':h.pts<5?' очка':' очков')+'</span>':''}${talPts(h)?'<span class="badge">талант</span>':''}</div>
   <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
-  ${tab==='net'?'':`<button class="chkb" data-a="${tab==='sortie'||tab==='spar'?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
+  ${tab==='net'?'':`<button class="chkb" data-a="${one?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
   <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
  const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['maze','Лабиринт'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
