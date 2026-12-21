@@ -129,7 +129,7 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
  const party=[h,...G.heroes.filter(x=>x!==h&&here(x)&&x.hp>0)],n=party.length;
  if(FEAR.has(k)||k===BOSS){const d=rep('v31')<=-2&&k===7?-2:-1;party.forEach(x=>snAdd(x,d,null));log((n>1?'Отряд':h.name)+': от этого зрелища стынет кровь, рассудок '+d+'.')}
  const ph=c.ez&&c.ez.k===k&&c.ez.p===2&&F.p2?2:1;const FP=ph===2?foeOf({k,ph}):F;
- const sv=c.ez&&c.ez.k===k&&(c.ez.p||1)===ph&&Array.isArray(c.ez.v)&&c.ez.v.length===FP.z.length?c.ez.v:null;
+ const sv=c.ez&&c.ez.k===k&&!c.ez.b&&(c.ez.p||1)===ph&&Array.isArray(c.ez.v)&&c.ez.v.length===FP.z.length?c.ez.v:null;
  const AD=addsOf(k),sc=foeScale(),pm=partyMul(n),zm=zmOf(FP,sc).map((v,j)=>FP.z[j].t==='skl'?v:Math.max(4,Math.round(v*pm.h*(AD?.8:1))));
  const f={cell:i,k,ph,round:1,over:null,res:null,log:[],exh:[],np:n,
   zm,am:+(sc.a*pm.a*(F.boss?0.85:1)*(AD?.9:1)).toFixed(2),tl:sc.L,
@@ -291,7 +291,9 @@ function lootHTML(f,mine){const R=f.res;if(!R||!R.loot)return'';
   :`<button class="lc back" ${mine&&R.n>0?`data-a="loot" data-k="${k}"`:'disabled'} aria-label="Закрытая находка ${k+1}"><svg><use href="#i-riddle"/></svg><b>Обыскать</b></button>`).join('')}</div>`}
 function redoHand(){const f=G.fight;if(!f||f.over)return;const h=fh(f),me=ME(f);if(me.redo||eff(h,'mind')<3)return;UI.csel=null;const n=me.hand.length;me.disc.push(...me.hand);me.hand=[];drawN(f,n);me.redo=1;fl(f,'Вы пересдаёте руку.');setFx(f,[],{deal:1});commit();render()}
 function iniFight(){const f=G.fight;if(!f||f.over)return;const h=fh(f),me=ME(f);if(me.ini===f.round||!(h.ini>0))return;h.ini--;me.ini=f.round;me.energy++;fl(f,'Инициатива: +1 розыгрыш.');setFx(f,[{t:'st',who:'me',k:'+1 розыгрыш',d:0}]);commit();render()}
-const saveZones=f=>{G.cells[f.cell].ez={k:f.k,p:f.ph===2?2:1,v:f.foe.z.map(z=>z.done?0:z.v)}};
+// раны врага после отступления: доля здоровья в процентах (b). Боссы успевают зализать половину ран
+const saveZones=f=>{if(f.b2){const E=f.b2.es[0],p=Math.round(100*E.hp/E.max);G.cells[f.cell].ez={k:f.k,p:1,b:1,...(f.el?{e:1}:{}),v:[Math.max(1,Math.min(99,E.boss?Math.round((100+p)/2):p))]};return}
+ G.cells[f.cell].ez={k:f.k,p:f.ph===2?2:1,v:f.foe.z.map(z=>z.done?0:z.v)}};
 function partyUp(f,h){(f.pi||[]).forEach((_,p)=>{const x=fhOf(f,p);if(x!==h&&x.hp<=0)x.hp=Math.max(1,Math.ceil(hpMax(x)/4))})}
 function fleeFight(){const f=G.fight,h=act();if(!f||f.over)return;saveZones(f);partyUp(f,h);if(h.hp<=0)h.hp=1;h.pos=h.prev;G.fight=null;UI.csel=null;log(h.name+' отступает из боя.');actDone()}
 function fightNext(more){const f=G.fight,h=act();if(!f||!f.over)return;UI.csel=null;

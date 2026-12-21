@@ -1,4 +1,4 @@
-// Туманный Компас — новый бой: правила. Экран — в battle-ui.js. Пока живёт только в «Пробном бою» рядом со старым.
+// Туманный Компас — бой: правила. Экран — в battle-ui.js, бой внутри партии (карта, лабиринты) — в battle-dun.js.
 // Враг — одно существо: здоровье, щит и намерение, которое видно заранее. У героя 5 карт в руке, заряд и инициатива.
 // Заряд: 2 в первый ход, 3 во второй, потом 4. Сколько карт играть — дело стиля (B2STY) и колоды: пять мелких или одна большая.
 // Прибавка заряда от карт срабатывает раз за ход, добор — раз или два. Инициатива — три очка на весь бой: усилить карту или взять +1 заряд.
@@ -12,7 +12,7 @@ const B2={EN0:2,ENM:4,HAND:5,HMAX:8,INI:3,BST:1.5,HP:2,   // герой: зар�
 const B2EL={steel:['⚔','сталь','стали'],fire:['🔥','огонь','огня'],poison:['☠','яд','яда'],cold:['❄','холод','холода'],bolt:['⚡','молния','молнии'],mist:['🌫','туман','тумана']},B2EM={weak:1.35,rs:.65,cap:.55};
 // кто чем бьёт, к чему слаб и к чему стоек: по теме лабиринта (порядок DTH) и отдельно для старых врагов
 const B2FEL=[['poison','fire','poison'],['mist','bolt','fire'],['steel','poison','fire'],['poison','cold','bolt'],['bolt','mist','bolt'],['cold','fire','cold'],['fire','cold','fire'],['mist','bolt','mist']],
- B2OEL={0:['mist','fire','mist'],1:['steel','bolt','poison'],2:['poison','fire',''],3:['cold','bolt','cold'],5:['steel','cold','steel'],6:['steel','bolt','poison'],7:['mist','fire','mist'],8:['mist','bolt','steel'],13:['cold','fire','cold'],14:['bolt','mist','bolt']};
+ B2OEL={0:['mist','fire','mist'],1:['steel','bolt','poison'],2:['poison','fire',''],3:['cold','bolt','cold'],4:['steel','fire',''],5:['steel','cold','steel'],6:['steel','bolt','poison'],7:['mist','fire','mist'],8:['mist','bolt','steel'],9:['steel','mist',''],10:['steel','bolt',''],11:['steel','poison',''],12:['steel','cold',''],13:['cold','fire','cold'],14:['bolt','mist','bolt'],15:['steel','fire',''],16:['steel','bolt',''],17:['steel','mist',''],18:['fire','poison','steel'],19:['bolt','fire','mist'],20:['mist','fire','poison'],21:['cold','fire','cold'],22:['poison','bolt','cold']};
 const b2fel=k=>k>=DB0?B2FEL[Math.floor((k-DB0)/DHOUR.length)]:k>=DF0&&k<DF0+24?B2FEL[Math.floor((k-DF0)/3)]:B2OEL[k]||['steel','',''];
 // что даёт вещь: особое свойство, комплект или сама её суть
 const B2AF={fire:'fire',dawn:'fire',venom:'poison',moss:'poison',stone:'steel',frost:'cold',star:'bolt',wind:'bolt',fog:'mist',echo:'mist'},B2SET={tide:'cold',hive:'poison',root:'poison',star:'bolt',trick:'mist',ice:'cold',forge:'fire',dead:'mist',salt:'steel',bone:'steel'},
@@ -43,8 +43,21 @@ const B2RULE={
 const B2DUN={h:1.15,d:1.35};
 const B2THR={h:[0,.82,1.05,1.3,1.35],d:[0,.84,1.03,1.17,1.17]};
 const B2NM={veil:.35,bare:1.5,NEED:.25,PHP:1.05,PDMG:.52,r2:{root:'forge',arch:'watch',salt:'root',hive:'arch',watch:'salt',ice:'hive',forge:'ice',sleep:'arch'}};
+// Боссы кампании живут по тем же правилам, но зовутся по-своему: Страж у Врат (8) и боссы поручений (18–22). s — подпись на поле, w — «сработало»
+const B2KR={8:'forge',18:'hive',19:'arch',20:'sleep',21:'ice',22:'root'};
+const B2RT={8:{forge:{i:'🗿',n:'Пробуждение',s:'Просыпается',hot:'просыпается',cool:'засыпает',x:'каждый ход просыпается всё больше и бьёт сильнее; холод и слабость снова клонят его в сон',h:'Берите карты на слабость и оружие холода: каждая усыпляет его на две ступени.'},watch:{h:'Две сильные карты лучше пяти слабых.'}},
+ 18:{hive:{i:'🛡',n:'Охрана',s:'Охрана',x:'пока жив хоть один охранник, начальник получает вдвое меньше урона; раз в четыре раунда прибегает новый',h:'Сначала охрана — или раны: они достают начальника и за чужими спинами.'}},
+ 19:{arch:{i:'📻',n:'Эхо в эфире',x:'повторяет всё, что слышал: карта, которую вы уже играли в этом бою, на треть слабее',h:'Нужна колода из разных карт: повторы он уже знает.'}},
+ 20:{sleep:{i:'⛓',n:'Клетка',s:'Клетка',w:'Клетка сломана!',x:'пока клетка цела, бьёт слабее, но если за ход нанести слишком много урона, пленница вырвется и ударит вдвое сильнее',h:'Бейте понемногу и кладите раны: они клетку не ломают. Ломайте, только когда сможете закрыться.'}},
+ 21:{ice:{n:'Холод поста'}},
+ 22:{root:{i:'🌊',n:'Отмель',x:'пока рядом есть утопленники, в конце раунда вода лечит его за каждого',h:'Сначала утопленники: выручат удары по всем и серия мелких карт.'}}};
+const b2rt=(r,k)=>({...B2RULE[r],...((B2RT[k]||{})[r]||{})});
+// угроза босса: у хозяев лабиринтов — в самом имени, у боссов кампании — по номеру экспедиции
+const b2lord=k=>{const F=FOES[k]||{};return!!(F.boss||F.qb)},b2th=k=>thrK(k)||(b2lord(k)&&G?thrNow():0),b2nmOf=k=>thrK(k)===4||(k===BOSS&&b2th(k)===4),b2r2=k=>!b2nmOf(k)?'':k===BOSS?'watch':B2NM.r2[b2rk(k)];
+// Кампания: сила врагов по экспедициям сезона (угроза I–IV): h, d — обычные; bh, bd — Страж (четвёртый — с завесой, как хозяева угрозы IV); qb — боссы поручений
+const B2CMP={h:[0,1.05,1.18,1.25,1.35],d:[0,1,1.27,1.48,1.62],bh:[0,.8,.95,1.05,1],bd:[0,.86,1.03,1.12,1],qb:.88};
 const b2is=(E,x)=>!!E&&(E.rule===x||E.r2===x);
-const b2rk=k=>{const b=k>=DB0?Math.floor((k-DB0)/DHOUR.length):-1;return Object.keys(B2RULE).find(x=>B2RULE[x].b===b)||''};
+const b2rk=k=>{if(B2KR[k])return B2KR[k];const b=k>=DB0?Math.floor((k-DB0)/DHOUR.length):-1;return Object.keys(B2RULE).find(x=>B2RULE[x].b===b)||''};
 const B2ST={wound:['Рана','🩸','в конце раунда теряет столько здоровья, потом рана слабеет на 1'],weak:['Слабость','⬇','бьёт на треть слабее; число — сколько раундов'],
  vuln:['Уязвимость','🎯','получает в полтора раза больше урона; число — сколько раундов'],stun:['Оглушение','💫','пропускает ход'],regen:['Регенерация','✚','в конце раунда лечится на это число, потом оно падает на 1; при полном здоровье не тратится']};
 const B2FX={dmg:['⚔','урона'],sh:['🛡','щита'],heal:['❤','здоровья'],wound:['🩸','раны'],weak:['⬇','слабости'],vuln:['🎯','уязвимости'],stun:['💫','оглушение'],regen:['✚','регенерации'],draw:['🃏','карт взять'],en:['⚡','заряда'],pow:['💪','к ударам до конца боя']};
@@ -79,10 +92,10 @@ function b2card(id){if(b2c[id])return b2c[id];const C=CARDS[id];if(!C)return nul
  if(C.up&&!['dmg','sh','heal','wound','regen'].some(k=>o[k])&&o.c>0)o.c--;
  {const s=C.up&&CARDS[base]||C,d=s.d;o.el=base==='reagent'?'poison':s.fx==='frost'||d.frz?'cold':s.fx==='storm'||d.chain?'bolt':s.fx==='fire'||s.fx==='blast'||d.burn?'fire':['wraith','mist','spirit'].includes(s.fx)?'mist':d.poison?'poison':s.it&&IT[s.it]&&IT[s.it].sl!=='hand'?b2itEl(s.it)||'steel':s.it&&b2itEl(s.it)||'steel'}
  o.n=C.n;o.id=id;o.foe=!!(o.dmg||o.wound||o.weak||o.vuln||o.stun);o.ally=!o.foe&&!o.all&&!!(o.sh||o.heal||o.regen);return b2c[id]=o}
-// колода: основа, карты призвания (первые две по две), найденные; из вещей свои карты дают только артефакты
+// колода: основа, карты призвания (первые две по две), найденные; из вещей свои карты дают только артефакты; посвящение и спутники — всегда
 function b2deck(h){const cl=ARCH_CARDS[h.arch]||[],dk=h.dk||{},d=['strike','strike','strike','guard','guard','guard','feint',...cl,...cl.slice(0,2),...(dk.a||[]).filter(id=>CARDS[id])];
  for(const id of dk.r||[]){const j=d.indexOf(id);if(j>=0)d.splice(j,1)}for(const id of dk.u||[]){const j=d.indexOf(id);if(j>=0&&CARDS[id+'_up'])d[j]=id+'_up'}
- const ex=eqList(h).filter(id=>IT[id].r&&IT[id].card).map(id=>IT[id].card).concat(setCards(h));if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card);
+ const ex=eqList(h).filter(id=>IT[id].r&&IT[id].card).map(id=>IT[id].card).concat(setCards(h));if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card,...(TITLES[h.title].sp||[]));if(G&&G.heroes&&G.heroes.includes(h))ex.push(...comps().map(k=>COMP[k].card).filter(id=>CARDS[id]));
  return[...d.slice(0,Math.max(8,30-ex.length)),...ex]}
 // характеристики: сила — удар, ловкость — щит, разум — рана, обаяние — лечение. Дорогая карта берёт от них больше.
 const b2stat=(U,s,c)=>Math.floor((U.b[s]||0)*(.4+.3*Math.min(4,c)));
@@ -97,7 +110,7 @@ function b2eff(B,i,id,bst){const U=B.hs[i],c=b2card(id),o={...c},Y=U.sty;if(o.dm
 // случайность боя идёт из его зерна: любой телефон, повторив те же действия, получит то же самое
 const b2rnd=B=>()=>{B.sd=(B.sd+0x6D2B79F5)|0;let t=Math.imul(B.sd^B.sd>>>15,1|B.sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 /* ---------- враги ---------- */
-// o — условия лабиринта: th угроза, dep глубина, el матёрый, str «Старшие», swarm «Выводок»
+// o — условия: th угроза, el матёрый, swarm лишний подручный (логово, «Выводок»), mul поправка силы; лабиринт — dep глубина, str «Старшие»; кампания — camp
 const b2st0=()=>({wound:0,weak:0,vuln:0,stun:0,regen:0});
 function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),def=z.filter(Z=>Z.t==='def'),M=[];const mk=Z=>({i:'hit',n:Z.n,v:Math.max(3,Math.round(Z.act.atk*(Z.act.hits||1)*q.d)),weak:Z.act.weak||0,vuln:Z.act.vuln||0});
  const H=hit.map(mk);if(!H.length)H.push({i:'hit',n:def[0]?def[0].n:'Удар',v:Math.max(3,Math.round(5*q.d)),weak:0,vuln:0});
@@ -106,9 +119,10 @@ function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),de
  // первый ход мягче: враг прикрывается и бьёт вполсилы — есть время осмотреться
  M.push(D[0]||{...H[0],v:Math.round(H[0].v*.6)},H[0],q.n>1?{...(H[1]||H[0]),all:1,v:Math.round((H[1]||H[0]).v*.72)}:H[1]||H[0]);if(U)M.push({i:'wind',n:U.n},U);if(D[1])M.push(D[1]);return M}
 const b2hpOf=F=>(F.z||[]).filter(Z=>Z.t!=='skl').reduce((a,Z)=>a+Z.hp,0);
-function b2foes(k,L,n,o){o=o||{};const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.boss||F.qb),G4=thrK(k)===4?B2NM:B2,q={h:B2.FHP*(1+B2.FHPL*(L-1))*(1+G4.PHP*(n-1)),d:B2.FDMG*(1+B2.FDMGL*(L-1))*(1+G4.PDMG*(n-1))*(boss?B2.BDMG:1),n},A=addsOf(k),art=F.art||'dng-'+k,nm=F.name||(DNG[k]&&DNG[k].t)||'Враг';
- const rule=b2rk(k),[el,wk,rs]=b2fel(k),hk=thrK(k),th=hk||o.th||0,nmr=hk===4?1:0,r2=nmr?B2NM.r2[rule]:'',is=x=>rule===x||r2===x;if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}if(o.dep&&!hk){q.h*=B2DUN.h;q.d*=B2DUN.d}
- {const m=(o.str?1.15:1)*(1+Math.max(0,(o.dep||0)-7)*.04);q.h*=m*(o.el?1.25:1);q.d*=m*(o.el?1.15:1)}
+function b2foes(k,L,n,o){o=o||{};const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.boss||F.qb),nmr=b2nmOf(k)?1:0,G4=nmr?B2NM:B2,q={h:B2.FHP*(1+B2.FHPL*(L-1))*(1+G4.PHP*(n-1)),d:B2.FDMG*(1+B2.FDMGL*(L-1))*(1+G4.PDMG*(n-1))*(boss?B2.BDMG:1),n},A=addsOf(k),art=F.art||'dng-'+k,nm=F.name||(DNG[k]&&DNG[k].t)||'Враг';
+ const rule=b2rk(k),[el,wk,rs]=b2fel(k),hk=thrK(k),th=hk||o.th||0,r2=b2r2(k),is=x=>rule===x||r2===x;if(o.camp&&!hk){q.h*=B2CMP[boss?'bh':'h'][th];q.d*=B2CMP[boss?'bd':'d'][th];if(boss&&k!==BOSS){q.h*=B2CMP.qb;q.d*=B2CMP.qb}}else if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}if(o.dep&&!hk){q.h*=B2DUN.h;q.d*=B2DUN.d}
+ {const m=(o.mul||1)*(o.str?1.15:1)*(1+Math.max(0,(o.dep||0)-7)*.04);// матёрый в кампании набирает силу с экспедициями
+  q.h*=m*(o.el?(o.camp?1.08+.05*th:1.25):1);q.d*=m*(o.el?(o.camp?1.03+.03*th:1.15):1)}
  const U=x=>({sh:0,st:b2st0(),pow:0,mi:0,tg:0,dn:0,im:0,el,wk,rs,...x,max:x.hp});
  const hp=Math.max(12,Math.round((Math.max(25,b2hpOf(F))+(F.p2?b2hpOf(F.p2)*.8:0))*q.h*(boss?B2.BHP:1)*(A&&!boss?.85:1))),mv=b2moves(F,q);if(is('salt'))mv.forEach(m=>{if(m.sh)m.sh=Math.round(m.sh*1.5)});
  // у босса одна длинная полоса: на двух третях и на трети зовёт приспешников, на трети ещё и меняет повадки
@@ -132,7 +146,7 @@ function b2new(list,k,d,sty,o){const L=Math.max(1,Math.round(list.reduce((a,h)=>
 const b2live=a=>a.map((u,i)=>u.dn?-1:i).filter(i=>i>=0);
 function b2take(U,n,R){for(let q=0;q<n&&U.hand.length<B2.HMAX;q++){if(!U.draw.length){if(!U.disc.length)return;U.draw=shuffle(U.disc,R);U.disc=[]}U.hand.push(U.draw.pop())}}
 const b2en=r=>Math.min(B2.ENM,B2.EN0+r-1);
-function b2round(B){B.r++;B.ph='me';if(b2is(B.es[0],'sleep'))B.es[0].hurt=0;for(const U of B.hs){if(U.dn)continue;if(!U.hold)U.sh=0;U.hold=0;U.pl=0;U.dd=U.de=U.ic=U.nh=U.fr=0;U.en=b2en(B.r)+(b2is(B.es[0],'ice')&&!B.es[0].dn?0:Math.min(B2STY[U.sty].carry,U.en));b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(B));U.end=0;
+function b2round(B){B.r++;B.ph='me';if(b2is(B.es[0],'sleep'))B.es[0].hurt=0;for(const U of B.hs){if(U.dn)continue;if(!U.hold)U.sh=0;U.hold=0;U.pl=0;U.dd=U.de=U.ic=U.nh=U.fr=U.tk=0;U.en=b2en(B.r)+(b2is(B.es[0],'ice')&&!B.es[0].dn?0:Math.min(B2STY[U.sty].carry,U.en));b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(B));U.end=0;
   // стужа: самые дорогие карты в руке замерзают на этот ход
   U.fz=b2is(B.es[0],'ice')&&!B.es[0].dn&&B.r>1?U.hand.map((id,q)=>q).sort((a,b)=>b2card(U.hand[b]).c-b2card(U.hand[a]).c).slice(0,B.es[0].ph>1?2:1):[]}
  const al=b2live(B.hs),R=b2rnd(B);B.es.forEach(E=>{if(!E.dn)E.tg=al[Math.floor(R()*al.length)]});if(B.hs[B.cur].dn)B.cur=al[0]}

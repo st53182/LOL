@@ -1,6 +1,6 @@
 // Туманный Компас — экран стола для телевизора.
 // Телевизор открывает в браузере адрес /tv, вводит код комнаты (или /tv?1234) и показывает партию крупно:
-// карту и чей ход, сцены, бой в 3D с эффектами. Играют телефоны: у экрана нет героя, он ничего не меняет,
+// карту и чей ход, сцены, бой с эффектами. Играют телефоны: у экрана нет героя, он ничего не меняет,
 // не входит в список игроков и на нём не нажимаются кнопки игры. Сервер шлёт экрану те же обновления, что и игрокам.
 const TV={on:/^\/tv\/?$/.test(location.pathname)||/[?&]tv\b/.test(location.search),lock:null};
 // короткий адрес экрана для набора пультом (is.gd ведёт на /tv основного сайта)
@@ -60,7 +60,7 @@ if(TV.on){
 function tvHelpHTML(code,open){return`<details class="tvhelp"${open?' open':''}><summary>📺 Вывести на телевизор</summary>
  <p>Откройте в браузере телевизора адрес <b>${esc(tvAddr())}</b> (один раз — потом из закладки). Телевизор покажет четыре цифры — введите их здесь:</p>
  <div class="tvpairf"><input id="tvpairin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="код с экрана"><button class="btn pri" data-a="tvpair">Подключить</button></div>
- <p class="small mut">На телевизоре будет общий стол: карта, сцены и бои в 3D. Играете вы на телефонах, как обычно. Можно и наоборот — ввести на телевизоре код комнаты <b>${esc(code)}</b>.</p>
+ <p class="small mut">На телевизоре будет общий стол: карта, сцены и бои. Играете вы на телефонах, как обычно. Можно и наоборот — ввести на телевизоре код комнаты <b>${esc(code)}</b>.</p>
  <p class="small mut">На телевизорах с Google TV (например, TCL) браузер ставится из Google Play — подойдёт любой, например TV Bro. Можно и просто транслировать экран телефона: Chrome → ⋮ → «Трансляция».</p></details>`}
 {const base=renderRoom;renderRoom=function(){base();if(UI.tv)return;const R=NET.room&&NET.room.code===NET.code?NET.room:null;if(!R)return;const c=$('#app .home .code');if(c)c.insertAdjacentHTML('afterend',tvHelpHTML(R.code))}}
 

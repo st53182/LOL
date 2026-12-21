@@ -107,7 +107,7 @@ function dunRoom(D){const r=D.r[D.p],T=DTH[D.th],O=(l,s,sk,dc,go,x)=>({l,s,sk,dc
  switch(r.t){
  case'fight':return FT(foe,0);
  case'elite':return FT(foe,1);
- case'boss':{const b=dunBoss(D),H=DHOUR[(b-DB0)%DHOUR.length];return{t:FOES[b].name,a:FOES[b].art,x:'Хозяин лабиринта знал, что вы придёте. '+(H?'Осторожно: '+H.x+'.':'')+' У него две жизни и стойки, следующую видно заранее.',o:[O('Бросить вызов',null,null,0,null,{fight:b}),back]}}
+ case'boss':{const b=dunBoss(D),H=DHOUR[(b-DB0)%DHOUR.length];return{t:FOES[b].name,a:FOES[b].art,x:'Хозяин лабиринта знал, что вы придёте. '+(H?'Осторожно: '+H.x+'.':'')+' Перед боем загляните в разведку: у него своё правило и слабое место.',o:[O('Бросить вызов',null,null,0,null,{fight:b}),back]}}
  case'trap':{const t=DTRAP[k%DTRAP.length];return{t:'Ловушка',a:'dr-trap',x:t[0],o:t[1].map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();if(ok){dunGive(D,h,{xp:3,...(k%3===0?{gold:3}:{})},c);return'Ловушка осталась голодной.'}
    const v=3+Math.floor(D.d/3);dunGive(D,h,{hp:-v},c);dunHs(D).forEach(x=>{if(x!==h)dunHurt(x,1)});if(D.pi.length>1)c.push({t:'−1 здоровья остальным',c:'b'});return t[2]}))}}
  case'evt':{const e=DEVT[k%DEVT.length];return{t:e.t,a:e.a,x:e.x,o:[...e.o.map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();dunGive(D,h,ok?o[5]:o[7],c);if(ok)dunXtra(D,o[8],c);return ok?o[4]:o[6]},{cost:o[8]&&o[8].cost})),O('Пройти мимо',null,null,0,()=>{done();return'Не каждая дверь здесь — ваша.'})]}}

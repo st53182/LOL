@@ -5,9 +5,9 @@
 const THR=[null,{r:'I',n:'слабая',h:.88,a:.9,bh:.95,ba:.95},{r:'II',n:'обычная',h:1,a:1,bh:1,ba:1},{r:'III',n:'высокая',h:1.15,a:1.08,bh:1.15,ba:1.08},{r:'IV',n:'запредельная',h:1.35,a:1.18,bh:1.35,ba:1.18}];
 const THR_H=[1,2,2,3,3,4],thrDep=d=>d>=7?4:d>=5?3:d>=3?2:1,thrK=k=>k>=DB0&&k<DB0+DBODY.length*DHOUR.length?THR_H[(k-DB0)%DHOUR.length]:0;
 const thrCamp=()=>G&&G.camp&&!G.wk?Math.min(4,(G.camp.n|0)+1):2;
-const thrNow=()=>!G?2:G.dun?thrDep(G.dun.d):G.spar?thrK(G.spar.k)||2:G.sortie?2:thrCamp();
+const thrNow=()=>!G?2:G.dun?thrDep(G.dun.d):G.sortie?2:thrCamp();
 const thrTxt=t=>'Угроза '+THR[t].r+' · '+THR[t].n;
-// обычный бой: в лабиринте рост с глубиной уже есть, угроза добавляет силы самому хозяину; в кампании — всем врагам
+// опыт и старая заготовка боя: в лабиринте рост с глубиной уже есть, угроза добавляет силы самому хозяину; в кампании — всем врагам
 {const base=foeScale;foeScale=function(){const s=base(),D=G&&G.dun,t=THR[thrNow()];if(D){const b=D.fg&&D.fg.k>=DB0;return b?{...s,h:s.h*t.bh,a:s.a*t.ba}:s}return{...s,h:s.h*t.h,a:s.a*t.a}}}
 
 /* ---------- трофеи хозяев ---------- */
