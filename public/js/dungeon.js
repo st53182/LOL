@@ -183,17 +183,38 @@ function dunRecord(D){if(D.st!=='win'||UI.tv)return;const key=D.s+':'+D.d;PROF.d
 const dunBest=()=>PROF.dun&&PROF.dun.best|0;
 
 /* ---------- вход с карты и забег с главного экрана ---------- */
-TY.dun=['Подземелье','i-lift','#e0a8ff'];MF.dun='#5b3f86';PEEK_T.dun='Спуск в лабиринт: ловушки, загадки, добыча и хозяин внизу. План каждый раз новый.';
+TY.dun=['Вход в лабиринт','i-lift','#e0a8ff'];MF.dun='#5b3f86';PEEK_T.dun='Спуск в лабиринт: ловушки, загадки, добыча и хозяин внизу. План каждый раз новый.';
 {const base=rawEnc;rawEnc=function(i){const c=G.cells[i];if(c.t!=='dun')return base(i);const T=DTH[int(c.dth,0,DTH.length-1,0)];return{tag:'Подземелье',col:TY.dun[2],title:T.n,text:T.x,opts:[{l:'Уйти',leave:1}]}}}
 {const base=encArt;encArt=function(i){const c=G.cells[i];return c.t==='dun'?'dun-'+DTH[int(c.dth,0,DTH.length-1,0)].id:base(i)}}
 {const base=enter;enter=function(i){const c=G.cells[i];if(c.t!=='dun'||c.done)return base(i);G.enc=null;G.dun=dunNew({d:Math.max(1,int(c.dd,1,99,1)),th:int(c.dth,0,DTH.length-1,0),cell:i});log(act().name+' находит спуск: '+DTH[G.dun.th].n+'.');commit();render()}}
-function dunPlace(){const R=mulberry((G.seed^0x3d1c7)>>>0),L=Math.max(1,Math.round(partyLvl()/2));
- const put=(cs,start,land,n)=>{const ok=(c,i)=>['none','event','dialog','dig'].includes(c.t)&&freeCell({...c,t:'none'},i)&&!c.mid&&!c.gf&&c.gf!==0&&!c.bat&&dist(i,start)>=2&&!c.done&&!c.rev;
-  for(let q=0;q<n;q++){let L2=cs.map((c,i)=>c.t==='none'&&ok(c,i)?i:-1).filter(i=>i>=0);if(!L2.length)L2=cs.map((c,i)=>ok(c,i)?i:-1).filter(i=>i>=0);// долина занята почти вся: тогда вход встаёт на место одной из опасностей (кроме логова) или загадок
-   if(!L2.length)L2=cs.map((c,i)=>['danger','riddle','art'].includes(c.t)&&!c.lair&&!c.relic&&ok({...c,t:'none'},i)?i:-1).filter(i=>i>=0);if(!L2.length)return;const i=L2[Math.floor(R()*L2.length)],T=DTH.map((t,j)=>t.lands.includes(land)?j:-1).filter(j=>j>=0);
-   Object.assign(cs[i],{t:'dun',dth:T[Math.floor(R()*T.length)],dd:Math.max(1,L+(land==='valley'?0:1)),done:false})}};
- put(G.cells,G.start,'valley',1);for(const id in G.maps||{})if(G.maps[id].cells)put(G.maps[id].cells,G.maps[id].start,id,1)}
-{const base=makeGame;makeGame=function(...a){const r=base(...a);try{if(G&&!UI.sortie)dunPlace()}catch(e){console.warn('подземелья:',e.message)}return r}}
+// Спуски на картах экспедиции. В долине два, в остальных землях по одному; первый в каждой земле отмечен на карте сразу, даже в тумане.
+// o: {R — случайность, n — сколько, show — виден сразу, any — можно и на открытых или пройденных местах}
+function dunPut(cs,start,land,o){const R=o.R||Math.random,L=Math.max(1,Math.round(partyLvl()/2)),cur=land===(G.cur||'valley'),out=[];
+ const ok=(c,i)=>freeCell({...c,t:'none'},i)&&!c.mid&&c.gf==null&&!c.bat&&!c.roam&&!c.ctm&&dist(i,start)>=2&&(o.any||(!c.done&&!c.rev))&&!(cur&&G.heroes.some(h=>h.pos===i)),find=f=>cs.map((c,i)=>f(c)&&ok(c,i)?i:-1).filter(i=>i>=0);
+ for(let q=0;q<(o.n||1);q++){let P=find(c=>c.t==='none'||(o.any&&c.done&&['event','dialog','dig','danger','art','dun'].includes(c.t)));if(!P.length)P=find(c=>['event','dialog','dig'].includes(c.t));
+  // земля занята почти вся: тогда вход встаёт на место одной из опасностей (кроме логова), загадок или находок
+  if(!P.length)P=find(c=>['danger','riddle','art'].includes(c.t)&&!c.lair&&!c.relic);if(!P.length)break;
+  const i=P[Math.floor(R()*P.length)],T=DTH.map((t,j)=>t.lands.includes(land)?j:-1).filter(j=>j>=0);
+  Object.assign(cs[i],{t:'dun',dth:T[Math.floor(R()*T.length)],dd:Math.max(1,L+(land==='valley'?0:1)),done:false});delete cs[i].seen;if(o.show&&!q)cs[i].rev=true;out.push(i)}
+ return out}
+const dunLands=()=>[[G.cur||'valley',G.cells,G.start],...Object.keys(G.maps||{}).filter(l=>l!==(G.cur||'valley')&&G.maps[l].cells).map(l=>[l,G.maps[l].cells,G.maps[l].start])];
+function dunPlace(){const R=mulberry((G.seed^0x3d1c7)>>>0);for(const[l,cs,st]of dunLands())if(!dunPut(cs,st,l,{R,n:l==='valley'?2:1,show:1}).length&&!dunPut(cs,st,l,{R,any:1,show:1}).length){
+  // совсем нет места: снимаем обычную встречу, которая ждала своего условия (c.wk), лучше не логово
+  const P=cs.map((c,i)=>['riddle','art','dialog','dig','event','danger'].includes(c.t)&&dist(i,st)>=2&&!c.rev&&c.q==null&&c.sq==null&&c.dil==null&&c.urg==null&&c.gf==null&&!['gq','jq','duo','mid','relic','clue'].some(k=>c[k])?i:-1).filter(i=>i>=0).sort((a,b)=>(cs[a].lair||0)-(cs[b].lair||0));
+  if(P.length){const c=cs[P[0]];delete c.wk;delete c.lair;c.t='none';dunPut(cs,st,l,{R,any:1,show:1})}}
+ log('На карте отмечен спуск в лабиринт. Говорят, внизу есть чем поживиться — и кому.')}
+// экспедиции, начатые до появления лабиринтов, получают спуски на ходу; пройденный лабиринт через несколько дней сменяет новый
+function dunRefresh(){if(!G||UI.mkG||G.sortie||G.spar||G.fin||G.dun)return false;let ch=0;
+ for(const[l,cs,st]of dunLands()){const D=cs.filter(c=>c.t==='dun');if(!D.length)ch+=dunPut(cs,st,l,{any:1,show:1}).length;
+  else if(l===(G.cur||'valley')&&G.turn===0&&G.day>1&&G.day%4===1&&D.every(c=>c.done)){const n=dunPut(cs,st,l,{any:1,show:1});if(n.length){ch++;log('Земля просела: на месте '+num(n[0])+' открылся новый спуск в лабиринт.');toast('Открылся новый спуск в лабиринт')}}}
+ return ch>0}
+{const base=startTurn;startTurn=function(){base();try{dunRefresh()}catch(e){console.warn('спуски:',e.message)}}}
+{const base=makeGame;makeGame=function(...a){let r;UI.mkG=1;try{r=base(...a)}finally{UI.mkG=0}try{if(G&&!UI.sortie)dunPlace()}catch(e){console.warn('подземелья:',e.message)}return r}}
+{const base=markerSVG;markerSVG=function(c,X,Y){return base(c,X,Y)+(c.t==='dun'&&!c.done&&c.rev?`<circle cx="${X+TT/2}" cy="${Y+TT/2+2}" r="34" fill="none" stroke="#e0a8ff" stroke-width="4" stroke-dasharray="7 6" class="wake"/>`:'')}}
+{const base=exploreLabel;exploreLabel=function(c){return c.t==='dun'?'Спуститься в лабиринт':base(c)}}
+{const base=peekHTML;peekHTML=function(){const h=base(),c=G&&UI.peek!=null&&G.cells[UI.peek];return h&&c&&c.t==='dun'&&c.rev&&!c.done?h.replace(PEEK_T.dun,esc(DTH[int(c.dth,0,DTH.length-1,0)].n)+', глубина '+int(c.dd,1,99,1)+'. '+PEEK_T.dun):h}}
+{const base=notebookHTML;notebookHTML=function(){const L=G.sortie?[]:dunLands().flatMap(([l,cs])=>cs.map((c,i)=>c.t==='dun'&&c.rev&&!c.done?[l,c]:null).filter(Boolean));
+ return base().replace('<h3 class="h3">Слухи</h3>',(L.length?'<h3 class="h3">Спуски в лабиринты</h3>'+L.map(([l,c])=>`<div class="rum"><b>Место ${int(c.n,1,99,1)}${l!==(G.cur||'valley')?' · '+esc(mapName(l)):''}</b><p class="small">${esc(DTH[int(c.dth,0,DTH.length-1,0)].n)}, глубина ${int(c.dd,1,99,1)}.</p></div>`).join(''):'')+'<h3 class="h3">Слухи</h3>')}}
 function dunRun(list,d){if(!list.length)return;UI.sortie=1;try{makeGame(list,null,'short')}finally{UI.sortie=0}G.sortie=1;G.run=1;G.tev=null;G.enc=null;G.ph={s:'act',noX:0};G.dun=dunNew({d,run:1});UI.sheet=null;UI.scr='game'}
 const dunDep=()=>Math.max(1,Math.min(dunBest()+1,UI.dep||LS.get('tk.dep',1)));
 

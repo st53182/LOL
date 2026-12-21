@@ -69,3 +69,5 @@ Object.assign(A,DUN_A,CT_A);for(const k in DUN_A)NORENDER.add(k);['cttake','ctpa
 // на телевизоре лабиринт тоже виден
 {const base=curSheet;curSheet=function(){if(UI.tv&&G&&G.dun&&!G.fight&&UI.scr==='game')return{kind:'dun'};return base()}}
 {const base=renderGame;renderGame=function(){base();const m=$('#mapctl');if(m&&!G.sortie)m.insertAdjacentHTML('beforeend',ctMark())}}
+// продолженная на этом телефоне экспедиция без спусков получает их сразу, не дожидаясь следующего хода
+if(G&&!online())try{if(dunRefresh()){commit();render()}}catch(e){console.warn('спуски:',e.message)}
