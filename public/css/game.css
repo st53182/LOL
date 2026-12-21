@@ -1162,3 +1162,14 @@ html.tv .tvfit .pz,html.tv .tvfit .pz1,html.tv .tvfit .pz3{margin-left:0}
 html.tv .b2>.b2say,html.tv .b2>.b2en,html.tv .b2>.b2hand,html.tv .b2>.b2wt4,html.tv .b2>.b2endt{display:none!important}html.tv .fight.b2{max-width:none;margin:0}html.tv .fight.b2>.bf{height:calc(100dvh - 24px)!important}
 html.tv .b2 .bf:not(.b3d) .pmini{top:64px;left:18px;gap:16px}html.tv .b2 .bf:not(.b3d) .pmini .unit{top:auto;bottom:auto}html.tv .b2 .ulw>*{font-size:18px}html.tv .b2 .zones .zh{font-size:18px}html.tv .b2 .zones .zi{font-size:20px}
 .b2tk{display:block;width:100%;min-height:44px;padding:4px 10px;line-height:1.2}.b2tk small{display:block;font-weight:400;opacity:.8}
+/* эффекты сильных карт */
+.sfcv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7;border-radius:inherit}
+.sfcard{position:fixed;z-index:60;pointer-events:none;transform-style:preserve-3d;perspective:900px;will-change:transform,filter}
+.sfin{position:absolute;inset:0;border-radius:9%/7%;padding:3.5%;background:linear-gradient(160deg,#fff6dc,var(--c1) 22%,#2a2118 48%,var(--c1) 78%,#fff3cf);box-shadow:0 0 0 1px #000a,0 0 34px 4px var(--c1),0 0 90px 10px var(--c2),0 24px 50px #000b;overflow:hidden;display:flex;flex-direction:column}
+.sfart{flex:1;min-height:0;border-radius:6% 6% 0 0;overflow:hidden;background:#0c1114}.sfart .cart{display:block;width:100%;height:100%;object-fit:cover;position:static}
+.sfin b{background:linear-gradient(180deg,#241c14,#0f0c09);color:#ffeec4;font:700 clamp(15px,1.25em,30px)/1.1 "Alegreya SC",serif;text-align:center;padding:7px 6px 6px;text-shadow:0 1px 0 #000,0 0 12px var(--c1);border-top:1px solid var(--c1)}
+.sfin small{background:#0f0c09;color:#cdbd97;font-size:12px;text-align:center;padding:0 4px 5px;margin-top:-1px}
+.sffoil{position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.75) 44%,var(--c1) 50%,rgba(255,255,255,.55) 56%,transparent 68%) 130% 0/260% 100% no-repeat;mix-blend-mode:color-dodge;opacity:.5;animation:sffoil .85s ease-in-out both}
+@keyframes sffoil{from{background-position:130% 0}to{background-position:-40% 0}}
+.sffly{box-shadow:0 0 0 2px var(--c1),0 0 26px 4px var(--c1)}
+.fcap.sfname{font-size:30px;top:20%}html.tv .bf .fcap.sfname{font-size:54px}html.tv .sfin b{font-size:34px}html.tv .sfin small{font-size:20px}

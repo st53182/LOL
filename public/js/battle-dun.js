@@ -40,7 +40,7 @@ const b2alive=S=>UI.b2===S&&(S.g?UI.scr==='game'&&!!(G&&G.fight&&G.fight.b2&&G.f
 {const base=curSheet;curSheet=function(){if(UI.hideFight&&G&&G.fight&&!UI.tv&&myFight())UI.hideFight=null;const s=base();return s&&s.kind==='fight'&&b2S()?{kind:'b2'}:s}}
 // после отрисовки: вступление, след полосок и повтор чужого хода
 function b2seen(){const S=b2S();if(!S||!document.querySelector('#sheet .b2'))return;b2lag();const x=G.fight.b2x||{seq:0};if(S.fresh){S.fresh=0;S.seq=x.seq;S.mine=myFight();if(!x.seq){try{sfxLoad()}catch(e){}b2intro()}return}
- if(S.busy)return;const m=myFight();if(x.seq!==S.seq){S.seq=x.seq;if(x.t==='card'&&CARDS[x.id]){const lead=b2throw(x.id,x.tg,x.i);if(x.bst)b2cap('Усилено ♦','brk',350,1300);b2fx(x.ev||[],lead)}else if(x.t==='foe'&&x.from){b2showFoe(S,JSON.parse(JSON.stringify(x.from)));return}else{if(x.t==='talk')b2talkCap(x);if(x.ev)b2fx(x.ev)}}
+ if(S.busy)return;const m=myFight();if(x.seq!==S.seq){S.seq=x.seq;if(x.t==='card'&&CARDS[x.id]){const lead=b2throw(x.id,x.tg,x.i,x.bst);if(x.bst)b2cap('Усилено ♦','brk',350,1300);b2fx(x.ev||[],lead)}else if(x.t==='foe'&&x.from){b2showFoe(S,JSON.parse(JSON.stringify(x.from)));return}else{if(x.t==='talk')b2talkCap(x);if(x.ev)b2fx(x.ev)}}
  if(online()&&m&&!S.mine&&!UI.tv){toast('Ваш ход в бою!');turnSignal()}S.mine=m}
 {const base=runFx;runFx=function(){if(G&&G.fight&&G.fight.b2){b2seen();return}base()}}
 // конец боя: добыча, карты в колоду и «Дальше» — как в обычном бою
