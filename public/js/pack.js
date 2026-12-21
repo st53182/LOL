@@ -188,7 +188,7 @@ n_hold|Держать дверь|def|block8 weak1 c2|an explorer holding a woode
 n_ghost|Тихая тропа|def|block3 draw2|explorers sneaking on a narrow path past a sleeping giant
 n_moss|Моховая повязка|def|block3 regen3|a bandage of glowing green moss on an arm
 n_plan|Чертёж на песке|skl|draw2 weak1 c2|a hand drawing a battle plan in the sand by lantern light
-n_joke|Глупая шутка|skl|weak2 heal1|a laughing explorer telling a joke by a campfire while a monster looks confused
+n_joke|Глупая шутка|skl|weak2 heal1|a laughing explorer waving his arms by a campfire while a puzzled hairy monster scratches its head
 n_scream|Крик в эфир|skl|vuln2 weak1 c2|an explorer shouting into a field radio, sound waves visible
 n_stare|Смотреть в упор|skl|weak1 vuln1 en1 c2|a close duel of stares between an explorer and a faceless figure
 n_tea|Привал с чаем|skl|heal3 all c2|explorers sharing hot tea around a small stove
@@ -201,7 +201,7 @@ n_rune|Знак на камне|skl|vuln1 poison2 draw1 c2|a hand tracing a glow
 n_spider|Чужой яд|skl|poison5|venom dripping from a fang into a glass vial
 n_hypno|Маятник|skl|stun1 x draw1 c2|a pocket watch swinging hypnotically before a beast
 n_bait|Приманка|skl|vuln2 block3|a piece of meat hanging as bait, a beast sniffing it
-n_echo|Эхо в тумане|skl|weak1 draw2 c2|ghostly echoes of an explorer appearing in the fog
+n_echo|Эхо в тумане|skl|weak1 draw2 c2|three translucent ghostly copies of the same explorer in khaki field jacket and wide-brimmed hat stepping out of the fog behind him
 n_magnesium|Магниевая вспышка|skl|stun1 vuln1 x c2|an old camera magnesium flash blinding monsters
 n_notes|Шпаргалка|skl|draw3 x|a hand holding small crumpled notes with sketches
 n_wind|По ветру|skl|en1 draw1 regen1 c2|an explorer running with the wind, coat flying
