@@ -37,3 +37,5 @@ Object.assign(A,{
  cshopf(d){if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.f=d.v},
  cshopb(d){const h=shopHero(),id=d.id;if(!h||!UI.sheet||UI.sheet.kind!=='cshop'||!shopCards().includes(id)||heroBusy(h))return;const p=shopPrice(id),k=dkOf(h);if(h.gold<p||k.a.length>=DK_MAXA||shopOwn(h,id)>=SHOP.max)return;
   const full=dkFull(h);UI.sheet.hid=h.id;h.gold-=p;k.a.push(id);if(full)k.r.push(id);saveR();syncPick(h);try{sfx('card',0,.5)}catch(e){}toast('«'+CARDS[id].n+'» — '+(full?'в запасе: колода полна':'в колоде'))}});
+// последний скрипт: теперь загружено всё, рисуем главный экран начисто
+if(UI.scr==='home')render();

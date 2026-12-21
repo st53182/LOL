@@ -10,7 +10,8 @@ function sparPick(){if(Math.random()<.15){const b=sparBosses();return{k:b[Math.f
 // раньше пробный бой шёл отдельной экспедицией; сохранённый такой бой не выдаём за настоящую
 if(G&&G.spar&&!online()){G=null;commit()}
 // список врагов
-function sparHTML(){const v=UI.sparK==null?'':String(UI.sparK),opt=k=>`<option value="${k}" ${v===String(k)?'selected':''}>${esc(sparName(k))}</option>`;
+function sparHTML(){if(typeof THR==='undefined')return'';// threat.js ещё не загрузился: экран нарисуется снова, когда всё будет готово
+ const v=UI.sparK==null?'':String(UI.sparK),opt=k=>`<option value="${k}" ${v===String(k)?'selected':''}>${esc(sparName(k))}</option>`;
  const groups=SPAR_LANDS.filter(([l])=>sparLandFoes(l).length).map(([l,n])=>`<optgroup label="${n}">${sparLandFoes(l).map(opt).join('')}</optgroup>`).join('')+`<optgroup label="Лабиринты">${FOES.map((F,k)=>k>=DF0&&k<=DMIM?k:-1).filter(k=>k>=0).map(opt).join('')}</optgroup>${[[1,0,'глубина 1–2'],[2,1,'глубина 3–4'],[3,3,'глубина 5–6'],[4,5,'глубина 7 и дальше']].map(([t,h,x])=>`<optgroup label="Хозяева · угроза ${THR[t].r}, ${x}">${DBODY.map((_,b)=>DB0+b*DHOUR.length+h).map(opt).join('')}</optgroup>`).join('')}<optgroup label="Боссы кампании">${sparBosses().map(opt).join('')}</optgroup>`;
  return`<select id="sparsel" style="width:100%;min-height:44px;margin-top:4px"><option value="" ${v===''?'selected':''}>Случайный враг</option>${groups}</select>`}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='sparsel'){UI.sparK=e.target.value===''?null:+e.target.value;render()}});

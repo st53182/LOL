@@ -119,6 +119,16 @@ const b2rnd=B=>()=>{B.sd=(B.sd+0x6D2B79F5)|0;let t=Math.imul(B.sd^B.sd>>>15,1|B.
 /* ---------- враги ---------- */
 // o — условия: th угроза, el матёрый, swarm лишний подручный (логово, «Выводок»), mul поправка силы; лабиринт — dep глубина, str «Старшие»; кампания — camp
 const b2st0=()=>({wound:0,weak:0,vuln:0,stun:0,regen:0});
+// Чем враг ранит: p — яд (проходит сквозь щит), f — ожог, b — кровотечение (эти два — только если удар пробил щит).
+// Метка по номеру врага, у хозяев лабиринтов — по стихии тела. Кого нет — не ранит.
+const B2BITE={0:'b',2:'p',4:'b',5:'b',16:'b',18:'b',22:'p',23:'p',24:'b',25:'p',27:'b',29:'b',30:'p',32:'p',34:'p',36:'b',37:'p',38:'b',40:'p',41:'f',42:'p',43:'f',44:'b',45:'b'},
+ B2BT={p:['☠','яд','poison','проходит сквозь щит; помогут защита от яда, «Оберег путника» или лечение','Яд'],f:['🔥','ожог','fire','только если удар пробьёт щит','Ожог'],b:['🩸','кровь','steel','только если удар пробьёт щит','Кровотечение']},
+ B2WND={p:.13,f:.32,b:.32,MIN:2,MAX:{p:4,f:8,b:8},CUT:.85};
+const b2bite=k=>B2BITE[k]||(k>=DB0?({poison:'p',fire:'f',steel:'b'})[b2fel(k)[0]]||'':'');
+// яд слабее, потому что щит от него не спасает; первый обычный удар и приём ранят, за это сам удар чуть слабее
+function b2arm(mv,t){if(!t)return mv;const H=mv.find(m=>m.i==='hit'),U=mv.find(m=>m.i==='ult'&&m.v);for(const m of [H,U])if(m){m.wound=Math.max(B2WND.MIN,Math.min(B2WND.MAX[t],Math.round(m.v*B2WND[t])));m.wt=t;m.v=Math.max(2,Math.round(m.v*B2WND.CUT))}return mv}
+// сколько раны достанется герою: защита от стихии её уменьшает
+const b2wnd=(H,M)=>M.wound?Math.max(1,Math.round(M.wound*(1-((H&&H.res||{})[B2BT[M.wt][2]]||0)))):0;
 function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),def=z.filter(Z=>Z.t==='def'),M=[];const mk=Z=>({i:'hit',n:Z.n,v:Math.max(3,Math.round(Z.act.atk*(Z.act.hits||1)*q.d)),weak:Z.act.weak||0,vuln:Z.act.vuln||0});
  const H=hit.map(mk);if(!H.length)H.push({i:'hit',n:def[0]?def[0].n:'Удар',v:Math.max(3,Math.round(5*q.d)),weak:0,vuln:0});
  const D=def.map(Z=>({i:'guard',n:Z.n,sh:Math.round(Z.hp*B2.GRD*q.h),v:Math.max(2,Math.round((Z.act.atk||2)*(Z.act.hits||1)*q.d*.55))}));
@@ -131,10 +141,10 @@ function b2foes(k,L,n,o){o=o||{};const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.bos
  {const m=(o.mul||1)*(o.str?1.15:1)*(1+Math.max(0,(o.dep||0)-7)*.04);// матёрый в кампании набирает силу с экспедициями
   q.h*=m*(o.el?(o.camp?1.08+.05*th:1.25):1);q.d*=m*(o.el?(o.camp?1.03+.03*th:1.15):1)}
  const U=x=>({sh:0,st:b2st0(),pow:0,mi:0,tg:0,dn:0,im:0,el,wk,rs,...x,max:x.hp});
- const hp=Math.max(12,Math.round((Math.max(25,b2hpOf(F))+(F.p2?b2hpOf(F.p2)*.8:0))*q.h*(boss?B2.BHP:1)*(A&&!boss?.85:1))),mv=b2moves(F,q);if(is('salt'))mv.forEach(m=>{if(m.sh)m.sh=Math.round(m.sh*1.5)});
+ const hp=Math.max(12,Math.round((Math.max(25,b2hpOf(F))+(F.p2?b2hpOf(F.p2)*.8:0))*q.h*(boss?B2.BHP:1)*(A&&!boss?.85:1))),bt=b2bite(k),mv=b2arm(b2moves(F,q),bt);if(is('salt'))mv.forEach(m=>{if(m.sh)m.sh=Math.round(m.sh*1.5)});
  // у босса одна длинная полоса: на двух третях и на трети зовёт приспешников, на трети ещё и меняет повадки
- const es=[U({name:nm,art,hp,mv,boss:boss?1:0,el1:o.el?1:0,rule,r2,nm:nmr,ph:0,...(F.p2?{p2:{n:F.p2.name,mv:b2moves(F.p2,q)}}:{})})];
- if(A){const a=ADDS[A[0]],v=Math.max(2,Math.round(a.atk*(a.hits||1)*q.d*(boss?.5:.6))),T={name:a.n,art:a.art,hp:Math.max(5,Math.round(a.hp*q.h*(boss?.7:.8))),add:1,mv:[{i:'hit',n:'Удар',v,weak:a.weak||0,vuln:a.vuln||0}]};
+ const es=[U({name:nm,art,hp,mv,boss:boss?1:0,el1:o.el?1:0,rule,r2,nm:nmr,ph:0,...(F.p2?{p2:{n:F.p2.name,mv:b2arm(b2moves(F.p2,q),bt)}}:{})})];
+ if(A){const a=ADDS[A[0]],v=Math.max(2,Math.round(a.atk*(a.hits||1)*q.d*(boss?.5:.6))),T={name:a.n,art:a.art,hp:Math.max(5,Math.round(a.hp*q.h*(boss?.7:.8))),add:1,mv:[{i:'hit',n:'Удар',v,weak:a.weak||0,vuln:a.vuln||0,...(['wolf','wasp'].includes(A[0])?{wound:1,wt:'b'}:{})}]};
   if(boss)es[0].sm={...T,el,wk,rs};for(let i=0;i<(boss?(is('root')||is('hive')?(n>2?2:1):0)+(o.swarm?1:0):Math.min(2,n<2?1:A[1])+(o.swarm?1:0));i++)es.push(U(T))}
  const M=es[0];if(is('hive'))M.gd=es.length-1;if(is('forge')){M.ht=0;M.hk=Math.max(1,Math.round(Math.max(...mv.map(m=>m.v||0))*.09))}if(is('sleep')){M.hurt=0;M.th=Math.round(M.max*.11)}return es}
 const b2sumMax=B=>B.hs.length>2?3:2;
@@ -218,7 +228,7 @@ function b2act(B,i){const ev=[],E=B.es[i],al=b2live(B.hs);if(!E||E.dn||!al.lengt
  if(E.mi%E.mv.length===0&&!E.add){const v=Math.max(1,Math.round(Math.max(...E.mv.map(m=>m.v||0))*B2.RAGE));E.pow+=v;ev.push({w,t:'pow',v})}
  if(M.i==='wind'){ev.push({w,t:'wind',n:M.n});return ev}
  if(M.sh){E.sh+=M.sh;ev.push({w,t:'sh',v:M.sh})}if(M.heal){const b=E.hp;E.hp=Math.min(E.max,E.hp+M.heal);ev.push({w,t:'heal',v:E.hp-b})}
- const T=M.all?al:[al.includes(E.tg)?E.tg:al[0]];for(const j of T){const H=B.hs[j];if(M.v&&!M.all&&b2pet(B)){const v=b2guard(B,b2val(E,H,b2fog(B,E,M.v)),ev);if(v){const b=Math.min(H.sh,v);H.sh-=b;const l=Math.min(H.hp,v-b);H.hp-=l;ev.push({w:'h'+j,t:'dmg',v:l,b})}}else if(M.v)b2hit(E,H,b2fog(B,E,M.v),ev,'h'+j);if(M.weak){b2add(H,'weak',M.weak,ev,'h'+j);H.fw=1}if(M.vuln){b2add(H,'vuln',M.vuln,ev,'h'+j);H.fv=1}}
+ const T=M.all?al:[al.includes(E.tg)?E.tg:al[0]];for(const j of T){const H=B.hs[j],h0=H.hp;let hit=1;if(M.v&&!M.all&&b2pet(B)){const v=b2guard(B,b2val(E,H,b2fog(B,E,M.v)),ev);hit=v>0;if(v){const b=Math.min(H.sh,v);H.sh-=b;const l=Math.min(H.hp,v-b);H.hp-=l;ev.push({w:'h'+j,t:'dmg',v:l,b})}}else if(M.v)b2hit(E,H,b2fog(B,E,M.v),ev,'h'+j);if(M.wound&&hit&&H.hp>0&&(M.wt==='p'||H.hp<h0))b2add(H,'wound',b2wnd(H,M),ev,'h'+j);if(M.weak){b2add(H,'weak',M.weak,ev,'h'+j);H.fw=1}if(M.vuln){b2add(H,'vuln',M.vuln,ev,'h'+j);H.fv=1}}
  if(b2is(E,'forge')){E.ht++;E.pow+=E.hk;ev.push({w,t:'hot'})}
  b2lost(B);return ev}
 // конец раунда: раны, лечение, счётчики. То, что враг наложил в этом раунде, начинает убывать со следующего
@@ -233,8 +243,8 @@ function b2foeAll(B){B.ph='foe';b2petAct(B);for(let i=0;i<B.es.length&&B.ph==='f
 const b2root=M=>Math.max(2,Math.round(M.max*.05));
 // намерение словами и числом: что сделает враг и кого заденет
 function b2int(B,i){if(B.d)return{i:'',s:'',v:0};const E=B.es[i],M=b2mv(E),many=B.hs.length>1;if(E.st.stun)return{i:'stun',s:'Оглушён: пропустит ход'};if(M.i==='wind'){const U=E.mv[(E.mi+1)%E.mv.length];return{i:'wind',n:M.n,s:'Готовит «'+M.n+'» — сработает через ход'+(U.v?': удар '+b2val(E,null,U.v)+(many?' каждому':''):'')}}
- const T=B.hs[E.tg],v=M.v?b2val(E,M.all?(many?null:B.hs[0]):T,b2fog(B,E,M.v)):0,p=[];if(M.v)p.push(many?'удар '+v+' → '+(M.all?'все':T.name):'ударит на '+v);if(M.sh)p.push(many?'щит '+M.sh:'закроется щитом '+M.sh);if(M.heal)p.push('вылечится на '+M.heal);if(M.weak)p.push('ослабит');if(M.vuln)p.push('сделает уязвимым'+(many&&M.all?'и':''));
- const s=p.join(', ')||'выжидает';return{i:M.i,n:M.n,v,all:M.all?1:0,tg:E.tg,s:s[0].toUpperCase()+s.slice(1)}}
+ const T=B.hs[E.tg],v=M.v?b2val(E,M.all?(many?null:B.hs[0]):T,b2fog(B,E,M.v)):0,p=[];if(M.v)p.push(many?'удар '+v+' → '+(M.all?'все':T.name):'ударит на '+v);if(M.sh)p.push(many?'щит '+M.sh:'закроется щитом '+M.sh);if(M.wound)p.push(B2BT[M.wt][1]+' '+b2wnd(M.all&&many?null:M.all?B.hs[0]:T,M));if(M.heal)p.push('вылечится на '+M.heal);if(M.weak)p.push('ослабит');if(M.vuln)p.push('сделает уязвимым'+(many&&M.all?'и':''));
+ const s=p.join(', ')||'выжидает';return{i:M.i,n:M.n,v,wd:M.wound?B2BT[M.wt][0]+b2wnd(M.all?null:T,M):'',all:M.all?1:0,tg:E.tg,s:s[0].toUpperCase()+s.slice(1)}}
 // сколько прилетит герою в этот ход врага, уже за вычетом щита
 function b2inc(B,j){if(B.d)return 0;let n=0,g=(b2pet(B)||{hp:0}).hp;const H=B.hs[j],al=b2live(B.hs);B.es.forEach((E,i)=>{if(E.dn||E.st.stun)return;const M=b2mv(E);if(!M.v)return;if(M.all){n+=b2val(E,H,b2fog(B,E,M.v));return}const t=al.includes(E.tg)?E.tg:al[0],v=b2val(E,B.hs[t],b2fog(B,E,M.v)),k=Math.min(g,v);g-=k;if(t===j)n+=v-k});return Math.max(0,n-H.sh)}
 // бот для настройки баланса: перебирает ходы по одному (и с усилением) и берёт лучший
