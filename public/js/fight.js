@@ -151,7 +151,9 @@ function startFight(i,k){const c=G.cells[i],h=act();c.seen=true;if(k==null)k=c.k
  G.fight=f;G.enc=null;UI.hideFight=null;UI.csel=null;UI.aim=null;UI.uinfo=null;commit();render()}
 
 function addsFlee(f,ev,at){(f.adds||[]).forEach((a,i)=>{if(a.done)return;a.done=true;a.fled=1;if(ev)ev.push({t:'close',who:'a'+i,k:'flee',d:at})})}
-function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';delete c.ez;addsFlee(f,ev,at);
+function winFight(f,h,ev,at){const c=G.cells[f.cell];f.over='win';
+ // остаток регенерации не пропадает: после победы она долечивает героя
+ f.ps.forEach((m,p)=>{const x=fhOf(f,p),n=m.st.regen;if(!n||m.dn||x.hp<=0)return;const b=x.hp;x.hp=Math.min(hpMax(x),x.hp+n*(n+1)/2);m.st.regen=0;if(x.hp>b)ev.push({t:'heal',who:uid(p),v:x.hp-b,d:at+300})});delete c.ez;addsFlee(f,ev,at);
  const others=f.pi.map((_,p)=>fhOf(f,p)).filter(x=>x!==h);
  if(foeOf(f).boss){const chips=apply(h,{xp:6});others.forEach(x=>apply(x,{xp:6}));if(others.length)chips.push({t:'Опыт отряду: +6 каждому',c:'g'});chips.unshift({t:'Страж повержен',c:'s'});f.res={chips};G.over='win';
   fl(f,'Страж рассыпается. Колосс открывает глаза, туман уходит в землю, и дорога домой ясна.');log(h.name+' побеждает Стража Спящего Колосса!')}
@@ -188,8 +190,10 @@ function playCard(k,tg,boost){const f=G.fight;if(!f||f.over)return;UI.uinfo=null
  if(d.all){const al=fAlive(f);al.forEach(q=>{const m=f.ps[q],x=fhOf(f,q),w=uid(q);
    if(b){m.block+=b;ev.push({t:'blk',who:w,v:b,d:t0+80})}
    if(d.heal){const b0=x.hp;x.hp=Math.min(hpMax(x),x.hp+d.heal);if(x.hp>b0)ev.push({t:'heal',who:w,v:x.hp-b0,d:t0+140})}
-   if(d.fury){m.st.fury+=d.fury;ev.push({t:'st',who:w,k:'ярость +'+d.fury,d:t0+200})}});
-  p.push('весь отряд: '+[b?'+'+b+' брони':'',d.heal?'+'+d.heal+' здоровья':'',d.fury?'ярость +'+d.fury:''].filter(Boolean).join(', '))}
+   if(d.fury){m.st.fury+=d.fury;ev.push({t:'st',who:w,k:'ярость +'+d.fury,d:t0+200})}
+   for(const[k2,n]of [['regen','регенерация'],['thorns','шипы']])if(d[k2]){m.st[k2]+=d[k2];ev.push({t:'st',who:w,k:n+' +'+d[k2],d:t0+240})}
+   if(d.keep)m.st.keep=1});
+  p.push('весь отряд: '+[b?'+'+b+' брони':'',d.heal?'+'+d.heal+' здоровья':'',d.fury?'ярость +'+d.fury:'',d.regen?'регенерация +'+d.regen:'',d.thorns?'шипы +'+d.thorns:''].filter(Boolean).join(', '))}
  else if(b){if(c.t==='def'&&zi>=0){const l=hurtZone(f,zi,Math.round(zoneBlk(f,b)*(f.sta==='guard'?1.5:1)),ev,0,'press');p.push(zn+' прижата на '+l)}
   else if(ally>=0&&f.ps[ally]){f.ps[ally].block+=b;p.push(fhOf(f,ally).name+' под прикрытием: +'+b+' брони');ev.push({t:'blk',who:uid(ally),v:b,d:0})}
   else{me.block+=b;p.push('+'+b+' брони');ev.push({t:'blk',who:mu,v:b,d:0})}}
@@ -199,7 +203,7 @@ function playCard(k,tg,boost){const f=G.fight;if(!f||f.over)return;UI.uinfo=null
  if(c.t==='skl'&&zi>=0&&!fo.z[zi].done){fo.z[zi].v--;fo.z[zi].c=Math.max(0,(fo.z[zi].c||0)-1);ev.push({t:'tick',who:'z'+zi,d:60});p.push('приём '+zn+' сбит');if(fo.z[zi].v<=0)closeZone(f,zi,ev,240)}
  if(d.keep){me.st.keep=1;p.push('броня останется');ev.push({t:'st',who:mu,k:'броня держится',d:120})}
  if(d.heal&&!d.all){const b0=h.hp;h.hp=Math.min(hpMax(h),h.hp+d.heal);p.push('+'+(h.hp-b0)+' здоровья');ev.push({t:'heal',who:mu,v:h.hp-b0,d:0})}
- for(const[k2,n]of [['fury','ярость'],['thorns','шипы'],['regen','регенерация']])if(d[k2]&&!(d.all&&k2==='fury')){me.st[k2]+=d[k2];p.push(n+' +'+d[k2]);ev.push({t:'st',who:mu,k:n+' +'+d[k2],d:120})}
+ for(const[k2,n]of [['fury','ярость'],['thorns','шипы'],['regen','регенерация']])if(d[k2]&&!d.all){me.st[k2]+=d[k2];p.push(n+' +'+d[k2]);ev.push({t:'st',who:mu,k:n+' +'+d[k2],d:120})}
  // статусы ложатся на главного врага; оглушение по подручному сковывает только его
  const solo=ai>=0&&!c.aoe&&!d.rnd&&!d.chain;if(d.stun&&solo&&!f.adds[ai].done){f.adds[ai].frz=1;ev.push({t:'st',who:'a'+ai,k:'оглушён',d:t+80});p.push(tgName(f,tg)+' оглушён')}
  for(const[k2,n]of [['weak','ослаблен'],['vuln','уязвим'],['poison','яд'],['bleed','кровотечение'],['stun','оглушён'],['burn','горит']])if(d[k2]&&!(k2==='stun'&&solo)&&!allClosed(f)){fo.st[k2]+=d[k2];p.push('враг: '+n);ev.push({t:'st',who:'foe',k:n+(k2==='stun'?'':' '+d[k2]),d:t+80})}
@@ -266,7 +270,7 @@ function endRound(){const f=G.fight,h=act();if(!f||f.over)return;const fo=f.foe,
  if(!stunned||Object.keys(lost).length){t+=200;const ls=Object.entries(lost).filter(([,v])=>v>0).map(([p,v])=>(f.pi.length>1?fhOf(f,+p).name+' −':'вы теряете ')+v).join(', ');
   fl(f,'Ход врага: '+(ls||'никто не ранен')+(f.pi.length>1?'':' здоровья')+(back?', враги получают '+back+' в ответ':'')+'.')}
  f.ps.forEach((m,p)=>{const x=fhOf(f,p);if(m.dn||x.hp<=0)return;
-  if(m.st.regen){const b=x.hp;x.hp=Math.min(hpMax(x),x.hp+m.st.regen);m.st.regen--;if(x.hp>b){ev.push({t:'heal',who:uid(p),v:x.hp-b,d:t});t+=200}}
+  if(m.st.regen&&x.hp<hpMax(x)){const b=x.hp;x.hp=Math.min(hpMax(x),x.hp+m.st.regen);m.st.regen--;if(x.hp>b){ev.push({t:'heal',who:uid(p),v:x.hp-b,d:t});t+=200}}
   for(const s of ['weak','vuln'])if(m.st[s])m.st[s]--});
  for(const s of ['weak','vuln'])if(fo.st[s])fo.st[s]--;
  if(fo.st.bleed)fo.st.bleed--;
@@ -324,7 +328,7 @@ const GOOD_ST=['fury','thorns','regen','keep'];
 const ST_I={weak:'⇩',vuln:'◎',poison:'☠',bleed:'🩸',stun:'💫',fury:'⚔',thorns:'✴',regen:'✚',keep:'🛡',burn:'🔥',frz:'❄'};
 const ST_X={weak:'бьёт на четверть слабее',vuln:'получает в полтора раза больше урона',poison:'в ход врага яд разъедает самую слабую зону на своё число, потом слабеет',
  burn:'в ход врага огонь бьёт на своё число (у главного врага — самую крепкую зону), потом слабеет',bleed:'каждый удар врага ранит его самого на это число, потом слабеет',stun:'пропускает ход',
- fury:'столько урона прибавляет каждой карте атаки до конца боя',thorns:'кто ударит героя, получит столько урона в ответ',regen:'в конце хода врага лечит на своё число, потом слабеет',
+ fury:'столько урона прибавляет каждой карте атаки до конца боя',thorns:'кто ударит героя, получит столько урона в ответ',regen:'после удара врага лечит на своё число, потом слабеет на 1; при полном здоровье не тратится, а остаток долечивает после победы',
  keep:'броня не сгорает в конце раунда',frz:'скован льдом и пропустит следующий удар'};
 const ST_R={weak:1,vuln:1};
 const stPills=o=>Object.keys(ST_N).map(k=>o[k]?`<span class="stp ${GOOD_ST.includes(k)?'g':'b'} s-${k}" title="${esc(ST_N[k]+': '+ST_X[k]+(ST_R[k]?'; раундов: '+o[k]:''))}">${ST_I[k]} ${ST_N[k]}${k==='keep'||k==='stun'?'':' '+o[k]}</span>`:'').join('');
