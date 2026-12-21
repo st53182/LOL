@@ -92,13 +92,15 @@ function cleanB2(B){if(!B||typeof B!=='object'||!Array.isArray(B.hs)||!Array.isA
  const hs=B.hs.slice(0,4).map(H=>{H=H&&typeof H==='object'?H:{};const max=n(H.max,1,9999,1),res={},b={};for(const k in B2EL){const v=+(H.res&&H.res[k]);if(v>0)res[k]=Math.min(B2EM.cap,v)}ST.forEach(k=>b[k]=n(H.b&&H.b[k],0,60,0));
   const o={id:s(H.id,40),name:s(H.name,18),arch:ARCH[H.arch]?H.arch:Object.keys(ARCH)[0],color:col(H.color),hp:n(H.hp,0,max,max),max,st:st(H.st),sty:B2STY[H.sty]?H.sty:'even',wel:el(H.wel,''),res,b,fz:ints(H.fz),cat:cards(H.cat,300),draw:cards(H.draw),hand:cards(H.hand,B2.HMAX),disc:cards(H.disc)};
   for(const[k,m]of [['sh',9999],['pow',999],['en',30],['pl',99],['dn',1],['hold',1],['ini',9],['dd',9],['de',1],['ic',1],['nh',1],['fr',1],['fw',1],['fv',1],['tk',1],['end',1],['ix',3]])o[k]=n(H[k],0,m,0);return o});
- return{id:s(B.id,40),k:n(B.k,0,FOES.length-1,0),L:n(B.L,1,99,1),r:n(B.r,1,999,1),ph:['me','foe','win','lose'].includes(B.ph)?B.ph:'me',cur:n(B.cur,0,hs.length-1,0),seq:0,sd:n(B.sd,-2147483648,2147483647,1),mod:B2MOD[B.mod]?B.mod:'',hs,es:B.es.slice(0,5).map(E=>foe(E))}}
-const B2EV=['dmg','sh','heal','wound','weak','vuln','stun','regen','en','pow','come','form','dead','flee','gaze','wake','hot','cool','skip','wind','immune'];
+ const pet=P=>{if(!P||typeof P!=='object')return undefined;const max=n(P.max,1,9999,1);return{name:s(P.name),art:s(P.art,40),el:el(P.el,'steel'),hp:n(P.hp,0,max,max),max,atk:n(P.atk,0,999,1),wound:n(P.wound,0,99,0),weak:n(P.weak,0,3,0),heal:n(P.heal,0,99,0),sh:n(P.sh,0,9999,0),st:st(P.st),pow:n(P.pow,0,999,0),dn:P.dn?1:0,add:1}};
+ hs.forEach((o,i)=>{const p=pet(B.hs[i]&&B.hs[i].pet);if(p)o.pet=p});
+ return{...(B.pet?{pet:pet(B.pet)}:{}),id:s(B.id,40),k:n(B.k,0,FOES.length-1,0),L:n(B.L,1,99,1),r:n(B.r,1,999,1),ph:['me','foe','win','lose'].includes(B.ph)?B.ph:'me',cur:n(B.cur,0,hs.length-1,0),seq:0,sd:n(B.sd,-2147483648,2147483647,1),mod:B2MOD[B.mod]?B.mod:'',hs,es:B.es.slice(0,5).map(E=>foe(E))}}
+const B2EV=['dmg','sh','heal','wound','weak','vuln','stun','regen','en','pow','come','form','dead','flee','gaze','wake','hot','cool','skip','wind','immune','call','bite'];
 function cleanB2x(x){if(!x||typeof x!=='object')return{seq:0,t:'new'};const n=v=>Math.max(0,Math.min(99999,Math.round(+v)||0)),o={seq:n(x.seq),t:['card','foe','ch','sty','pass','talk','new'].includes(x.t)?x.t:'sty'};
  if(o.t==='talk')o.ok=x.ok?1:0;
- if(o.t==='card'){if(!CARDS[x.id])return{seq:o.seq,t:'sty'};o.id=x.id;o.tg=/^(foe|[ap]\d)$/.test(x.tg)?x.tg:'foe';o.i=Math.min(3,n(x.i));o.bst=x.bst?1:0}
+ if(o.t==='card'){if(!CARDS[x.id])return{seq:o.seq,t:'sty'};o.id=x.id;o.tg=/^(foe|m0|[ap]\d)$/.test(x.tg)?x.tg:'foe';o.i=Math.min(3,n(x.i));o.bst=x.bst?1:0}
  if(o.t==='foe'){o.from=cleanB2(x.from);if(!o.from)return{seq:o.seq,t:'sty'}}
- if(Array.isArray(x.ev))o.ev=x.ev.slice(0,40).filter(e=>e&&/^[eh]\d$/.test(e.w)&&B2EV.includes(e.t)).map(e=>{const q={w:e.w,t:e.t,v:n(e.v),b:n(e.b)};for(const k of ['wk','rs','mir','wd','st'])if(e[k])q[k]=n(e[k]);return q});return o}
+ if(Array.isArray(x.ev))o.ev=x.ev.slice(0,40).filter(e=>e&&/^[ehm]\d$/.test(e.w)&&B2EV.includes(e.t)).map(e=>{const q={w:e.w,t:e.t,v:n(e.v),b:n(e.b)};for(const k of ['wk','rs','mir','wd','st'])if(e[k])q[k]=n(e[k]);return q});return o}
 
 /* ---------- карты вне боя ---------- */
 // цена и действие карты показаны так, как она сработает в бою

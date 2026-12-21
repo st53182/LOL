@@ -234,3 +234,22 @@ const setCnt=h=>{const n={};eqList(h).forEach(id=>{const s=IT[id]&&IT[id].set;if
 const setB=(h,s)=>{const n=setCnt(h);let v=0;for(const k in n)if(n[k]>=2)v+=SETS[k].b[s]||0;return v};
 const setCards=h=>{const n=setCnt(h);return Object.keys(n).filter(k=>n[k]>=3).map(k=>SETS[k].card)};
 const setStr=it=>{const S=it&&it.set&&SETS[it.set];if(!S)return'';return'Комплект «'+S.n+'»: 2 вещи — '+Object.entries(S.b).map(([k,v])=>SN[k].toLowerCase()+' +'+v).join(', ')+'; 3 вещи — карта «'+CARDS[S.card].n+'»'};
+
+/* ---------- карты вызова ---------- */
+// Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
+// имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина). Правила — в battle.js
+const PACK_PETS=`
+m_moth|Позвать мотылька|Лунный мотылёк|df-14|1|8|3|mist|
+m_slug|Радужный слизень|Радужный слизень|df-19|1|12|1|poison|heal2
+m_wolf|Белый волк|Белый волк|card-n_wolf|2|14|5|mist|
+m_mole|Разбудить копателя|Слепой копатель|df-1|2|22|4|steel|
+m_moss|Мшистый заступник|Мшистый заступник|dng-1|3|40|5|steel|
+m_miner|Поднять шахтёра|Соляной шахтёр|df-6|3|20|6|steel|
+m_spider|Ледяной паук|Ледяной паук|df-17|3|16|4|cold|weak1
+m_scorp|Соляной скорпион|Соляной скорпион|df-7|3|14|3|poison|wound1
+m_honey|Медовар|Медовар|df-9|3|20|2|poison|heal3
+m_root|Корневик|Корневик|df-0|4|36|4|poison|heal2
+m_owl|Ночная сова|Ночная сова|df-13|4|22|7|bolt|
+m_stoker|Кочегар без тени|Кочегар без тени|df-20|4|18|5|fire|wound1
+m_yeti|Снежный старик|Снежный старик|df-16|5|38|10|cold|`;
+for(const ln of PACK_PETS.trim().split('\n')){const[id,n,pn,art,c,hp,atk,el,x]=ln.split('|'),m=(x||'').match(/^([a-z]+)(\d+)$/),C={n,t:'skl',c:1,d:{},pic:art,fx:'spirit',pet:{n:pn,art,c:+c,hp:+hp,atk:+atk,el,...(m?{[m[1]]:+m[2]}:{})}};CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id};RWD.push(id)}
