@@ -11,7 +11,7 @@ function acctPush(){if(!acctOn()||!NET_OK)return;clearTimeout(pushT);pushT=setTi
   if(r.status===401)acctLost();else if(!r.ok)throw 0}
  catch(e){list.forEach(h=>delete sentJ[h.id])}},700)}
 async function acctSync(){if(!acctOn()||!NET_OK)return;
- try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+AUTH.token}});if(r.status===401){acctLost();return}if(!r.ok)return;const j=await r.json();
+ try{const r=await fetch('/api/me',{headers:{Authorization:'Bearer '+AUTH.token}});if(r.status===401){acctLost();return}if(!r.ok)return;const j=await r.json();AUTH.gift=j.gift?1:0;LS.set(AUTH_K,AUTH);
   if(typeof profFromServer==='function')profFromServer(j.profile);const srv=(Array.isArray(j.heroes)?j.heroes:[]).map(cleanHero).filter(Boolean);
   const local=srv.length?roster.filter(h=>!h.sample):roster;const by=new Map(local.map(h=>[h.id,h]));
   for(const s of srv){const l=by.get(s.id);if(!l||(+s.upd||0)>(+l.upd||0))by.set(s.id,{...s,pt:l&&l.pt});sentJ[s.id]=JSON.stringify(heroPayload(by.get(s.id)))}

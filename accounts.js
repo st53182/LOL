@@ -43,7 +43,7 @@ async function register(login, pass) {
     catch (e) { if (e.code === '23505') throw err('Такой логин уже занят.'); throw e; }
   } else {
     if (mem.users.some(u => u.login_l === login.toLowerCase())) throw err('Такой логин уже занят.');
-    uid = mem.users.length + 1; mem.users.push({ id: uid, login, login_l: login.toLowerCase(), salt, hash });
+    uid = mem.users.length + 1; mem.users.push({ id: uid, login, login_l: login.toLowerCase(), salt, hash, created: new Date() });
   }
   return { token: await newSession(uid), login };
 }
@@ -58,8 +58,8 @@ async function login(login, pass) {
 }
 async function auth(token) {
   await init(); if (!/^[a-f0-9]{64}$/.test(token || '')) return null;
-  if (pool) { const r = await pool.query('select u.id, u.login from tk_sessions s join tk_users u on u.id=s.user_id where s.token_hash=$1', [sha(token)]); return r.rows[0] || null; }
-  const uid = mem.sessions.get(sha(token)); const u = mem.users.find(x => x.id === uid); return u ? { id: u.id, login: u.login } : null;
+  if (pool) { const r = await pool.query('select u.id, u.login, u.created from tk_sessions s join tk_users u on u.id=s.user_id where s.token_hash=$1', [sha(token)]); return r.rows[0] || null; }
+  const uid = mem.sessions.get(sha(token)); const u = mem.users.find(x => x.id === uid); return u ? { id: u.id, login: u.login, created: u.created } : null;
 }
 async function logout(token) { await init(); if (pool) await pool.query('delete from tk_sessions where token_hash=$1', [sha(token || '')]); else mem.sessions.delete(sha(token || '')); }
 // герой: только данные, без локального портрета (он большой); не больше 64 КБ

@@ -1,5 +1,5 @@
 // Картинки листами: одна картинка нейросети — сетка из нескольких, потом нарезаем. В 9–16 раз дешевле, чем по одной.
-// Запуск: node scripts/gen-sheets.js <items|cards|foes|scenes|bosses> [--only=0,1] [--force] [--max=5] [--slice]
+// Запуск: node scripts/gen-sheets.js <items|cards|cards2|foes|scenes|bosses> [--only=0,1] [--force] [--max=5] [--slice]
 // --only — номера листов, --slice — только нарезать уже полученные листы, --max — остановиться, потратив столько долларов.
 // Описания берутся из самой игры (public/js/pack.js и public/js/dun-data.js). Ключ — из .env, как в gen-art.js. Готовое не перерисовывается.
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),sharp=require('sharp'),{execFile}=require('child_process');
@@ -10,7 +10,7 @@ const kind=process.argv[2],args=process.argv.slice(3),arg=k=>(args.find(a=>a.sta
 const only=arg('only').split(',').filter(Boolean).map(Number),force=args.includes('--force'),sliceOnly=args.includes('--slice'),MAX=+arg('max')||3;
 const ctx={console,localStorage:{getItem:()=>null},document:{querySelector(){}}};vm.createContext(ctx);
 const src=f=>{const p=path.join(ROOT,'public/js',f);return fs.existsSync(p)?fs.readFileSync(p,'utf8')+'\n':''};
-vm.runInContext(src('data.js')+src('pack.js')+src('dun-data.js')+`;globalThis.X={items:PACK_IT.map(id=>({id:'item-'+id,p:IT[id].en})),cards:PACK_CD.map(id=>({id:'card-'+id,p:CARDS[id].en})),
+vm.runInContext(src('data.js')+src('pack.js')+src('dun-data.js')+`;globalThis.X={items:PACK_IT.map(id=>({id:'item-'+id,p:IT[id].en})),cards:PACK_CD.map(id=>({id:'card-'+id,p:CARDS[id].en})),cards2:typeof PACK_CD2==='object'?PACK_CD2.map(id=>({id:'card-'+id,p:CARDS[id].en})):null,
  ...(typeof DUN_ART==='object'?DUN_ART:{})}`,ctx);
 const STYLE='Style: painterly gouache illustration for a premium cooperative adventure board game, bold readable shapes, warm faded 1970s film colours (ochre, teal, rust, olive) with eerie green accents in the mysterious parts, soft atmospheric fog, cinematic light.';
 const WORLD='Setting: an alternate-history late 1970s in a parallel universe; expeditions explore an uncharted land beyond a wall of perpetual fog: canvas tents, khaki field clothes, kerosene lamps, cyclopean ruins of a non-human civilization with spiral sigils. Adventure and wonder with quiet cosmic dread, no gore. No flags, no national symbols, no Soviet, Russian or Eastern-bloc vehicles, uniforms or insignia. Original world and original creatures.';
@@ -19,7 +19,7 @@ const K={items:{c:4,r:4,asp:'1:1',w:256,q:80,inset:.035,head:'item icons for a g
  cards:{c:3,r:3,asp:'4:3',w:360,q:78,inset:.03,head:'separate small illustrations for combat cards. Every cell: one dynamic scene readable at small size, filling its cell completely'},
  foes:{c:2,r:2,asp:'4:3',w:640,q:78,inset:.025,head:'separate illustrations of monsters met in an underground labyrinth. Every cell: one menacing creature or group, centered, facing the viewer, dramatic light, filling its cell completely'},
  scenes:{c:2,r:2,asp:'4:3',w:640,q:78,inset:.025,head:'separate scene illustrations for an adventure game. Every cell fills completely'},
- bosses:{c:1,r:1,asp:'4:3',w:720,q:80,inset:.03,head:''}}[kind];
+ bosses:{c:1,r:1,asp:'4:3',w:720,q:80,inset:.03,head:''}}[kind==='cards2'?'cards':kind];
 if(!K||!ctx.X[kind]){console.error('Нет набора '+kind);process.exit(1)}
 const one=arg('one').split(',').filter(Boolean);if(one.length)Object.assign(K,{c:1,r:1});
 const L=one.length?ctx.X[kind].filter(x=>one.includes(x.id)):ctx.X[kind],per=K.c*K.r,sheets=[];for(let i=0;i<L.length;i+=per)sheets.push(L.slice(i,i+per));

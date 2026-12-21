@@ -37,13 +37,15 @@ const boostCost=c=>Math.max(1,c.c||0);
 function boostD(d){const o={...d};for(const k of ['dmg','block','heal','poison','bleed','regen','thorns','burn'])if(o[k])o[k]=Math.ceil(o[k]*1.5);for(const k of ['weak','vuln','fury'])if(o[k])o[k]+=1;return o}
 function defTarget(f,id){const tl=targetsOf(f,id);if(!tl.length)return null;const c=CARDS[id];if(UI.aim!=null&&tl.includes(UI.aim))return UI.aim;return c.t==='def'?'me':tl[0]}
 // колода героя: основа и призвание плюс найденные карты, минус отложенные в запас, с улучшениями (h.dk = {a: найдены, r: в запасе, u: улучшены}).
-// В бой идёт не больше DK_MAX карт: карты вещей, спутников и посвящения входят всегда, лишние найденные остаются за бортом.
+// В бой идёт не больше DK_MAX карт: карты артефактов, комплектов, спутников и посвящения входят всегда, лишние найденные остаются за бортом.
 const DK_MAX=30;
-function deckParts(h){const d=['strike','strike','guard','guard','feint',...(ARCH_CARDS[h.arch]||[])],dk=h.dk||{};
+// Этот же список показывает редактор: что в нём — то и в бою, и отложенное в запас в бой не попадёт
+const dkCore=h=>{const cl=ARCH_CARDS[h.arch]||[];return['strike','strike','strike','guard','guard','guard','feint',...cl,...cl.slice(0,2)]};
+function deckParts(h){const d=dkCore(h),dk=h.dk||{};
  d.push(...(dk.a||[]).filter(id=>CARDS[id]));for(const id of dk.r||[]){const j=d.indexOf(id);if(j>=0)d.splice(j,1)}
  for(const id of dk.u||[]){const j=d.indexOf(id);if(j>=0&&CARDS[id+'_up'])d[j]=id+'_up'}
- const ex=[...(G&&G.heroes&&G.heroes.includes(h)?comps().map(k=>COMP[k].card):[])];for(const id of eqList(h))if(IT[id].card)ex.push(IT[id].card);ex.push(...setCards(h));if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card,...(TITLES[h.title].sp||[]));return{core:d,ex}}
-function deckOf(h){const{core,ex}=deckParts(h);return[...core.slice(0,Math.max(0,DK_MAX-ex.length)),...ex]}
+ const ex=[...(G&&G.heroes&&G.heroes.includes(h)?comps().map(k=>COMP[k].card):[])];for(const id of eqList(h))if(IT[id].r&&IT[id].card)ex.push(IT[id].card);ex.push(...setCards(h));if(h.title&&TITLES[h.title])ex.push(TITLES[h.title].card,...(TITLES[h.title].sp||[]));return{core:d,ex:ex.filter(id=>CARDS[id])}}
+function deckOf(h){const{core,ex}=deckParts(h);return[...core.slice(0,Math.max(8,DK_MAX-ex.length)),...ex]}
 function drawN(f,n,m){m=m||ME(f);for(let k=0;k<n;k++){if(!m.draw.length){if(!m.disc.length)break;m.draw=shuffle(m.disc);m.disc=[]}m.hand.push(m.draw.pop())}}
 function fl(f,t){f.log.unshift(t);f.log.length=Math.min(f.log.length,4)}
 // У некоторых врагов две фазы: когда здоровье первой кончается, враг встаёт снова с новыми зонами (F.p2).

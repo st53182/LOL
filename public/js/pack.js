@@ -235,6 +235,42 @@ const setB=(h,s)=>{const n=setCnt(h);let v=0;for(const k in n)if(n[k]>=2)v+=SETS
 const setCards=h=>{const n=setCnt(h);return Object.keys(n).filter(k=>n[k]>=3).map(k=>SETS[k].card)};
 const setStr=it=>{const S=it&&it.set&&SETS[it.set];if(!S)return'';return'Комплект «'+S.n+'»: 2 вещи — '+Object.entries(S.b).map(([k,v])=>SN[k].toLowerCase()+' +'+v).join(', ')+'; 3 вещи — карта «'+CARDS[S.card].n+'»'};
 
+/* ---------- карты на разные стратегии ---------- */
+// id | имя | тип | вид заклинания | действие числами боя (ключи — в battle.js) | описание для картинки
+// b_ — для приспешника, q_ — снять состояния и под разные стратегии. Метка rare — в лавке не продаётся.
+const PACK_NEW=`
+b_fangs|Точёные клыки|skl||c1 draw1 pb.atk3|an explorer sharpening the fangs of a big white fog wolf with a file by lantern light
+b_feed|Сытный паёк|def||c1 sh5 pb.hp16 pb.atk1|an explorer feeding a huge friendly mossy creature from a mess tin
+b_sic|Фас!|skl||c1 vuln1 pb.act1|an explorer pointing forward, a fog wolf leaping at the enemy
+b_howl|Общий вой|atk|spirit|c1 dmg5 pb.atk2|an explorer and a white wolf howling together at a pale moon
+b_venom|Ядовитая слюна|skl||c2 dmg4 pb.wound1 pb.atk1|an ice spider with glowing green venom dripping from its fangs
+b_shield|Живой заслон|def||c2 sh11 pb.hp18 pb.atk2|a massive root creature standing in front of an explorer, shielding them
+b_fire|Общий костёр|def||c2 heal7 pb.hp8 pb.heal2|a wounded explorer and a shaggy creature warming at the same small campfire
+b_last|Последний приказ|atk|spirit|rare c2 dmg7 draw1 pb.sac1|a loyal spirit beast dissolving into bright light as it charges forward
+b_alpha|Вожак стаи|skl|roar|rare c3 sh6 pow1 pb.atk4 pb.hp16|an enormous armoured white wolf with an explorer's hand on its mane
+q_gauze|Тугая повязка|def||c1 heal2 cl=wound cw3|hands tightly bandaging a bleeding forearm, close view
+q_salts|Нюхательная соль|skl||c1 draw1 cl=weak+vuln|a dazed explorer waking up from a small glass vial of smelling salts
+q_wash|Живая вода|def||c2 sh7 cl=all cw3|an explorer washing their face in a glowing clear spring among ruins
+q_camp|Общий лазарет|def||c2 sh3 heal2 all cl=all cw2|a field hospital tent at night, a medic treating several explorers on cots
+q_charm|Оберег путника|def||c1 sh2 wrd1|a hand holding a small carved wooden amulet that glows and pushes dark fog away
+q_back|Вернуть хворь|skl|wraith|rare c3 weak1 mir cw2|an explorer pushing a cloud of dark sickness out of their own body toward a monster
+q_crack|Вскрыть панцирь|atk||c2 dmg6 brk|a crowbar cracking open the stone shell of a beast, shards flying
+q_bash|Щитом в лоб|atk||c2 dmg4 dsh.9|an explorer smashing a round metal shield into a monster's face
+q_wall|Стена терпения|def||rare c3 sh21 hold|an explorer waiting calmly behind a tall wall of stacked stones while claws scratch at it
+q_rip|Разбередить рану|atk||c2 dmg6 pw1.2|a hooked blade catching an old glowing wound on a beast's side
+q_rot|Зараза ползёт|skl||rare c2 wound1 dbl4|green poison veins spreading quickly over a stone monster's body
+q_corner|Прижатый к стене|atk||c2 dmg9 low9|a battered explorer with their back to a cave wall striking out fiercely
+q_pact|Кровавая плата|atk||c1 dmg12 self6|an explorer cutting their palm, a red glowing blade in the other hand
+q_sip|Выпить тепло|atk|wraith|c2 dmg8 ls.5 el=cold|frosty glowing threads of warmth flowing from a monster into an explorer's hand
+q_breath|Глубокий вдох|def||c1 nx2|an explorer with closed eyes breathing in slowly on a cold cliff edge, vapour in the air
+q_new|Сменить план|skl||c0 re1|an explorer crumpling a map and pulling a fresh one from a leather case
+q_finale|Финальный росчерк|atk||c1 dmg2 cmb3|a fast swordlike stroke of a machete leaving a trail of light, final blow
+q_rest|Долгий привал|def||c2 regen4|explorers sleeping peacefully beside a stove in a canvas tent while fog waits outside`;
+const PACK_CD2=[];
+for(const ln of PACK_NEW.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,b2:o};if(fx)C.fx=fx;
+ for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^pb\.([a-z]+)(\d+)$/)))(o.pb=o.pb||{})[m[1]]=+m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ if(o.pb)C.pb=1;CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};PACK_CD2.push(id);RWD.push(id)}
+
 /* ---------- карты вызова ---------- */
 // Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
 // имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина). Правила — в battle.js

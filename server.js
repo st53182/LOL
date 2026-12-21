@@ -13,6 +13,8 @@ const story = require('./story');
 const portrait = require('./portrait');
 const modules = require('./modules');
 const accounts = require('./accounts');
+// подарок в лавке карт (public/js/shop.js) — тем, кто завёл аккаунт до этого дня
+const GIFT_T = Date.parse('2026-12-23T00:00:00Z');
 const chron = require('./chron');
 const stats = require('./stats');
 const weekly = require('./weekly');
@@ -85,7 +87,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/logout' && req.method === 'POST') { accounts.logout(bearer(req)).then(() => json(res, 200, { ok: true })).catch(() => json(res, 200, { ok: true })); return; }
   if (url.pathname === '/api/me' && req.method === 'GET') {
-    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, heroes: await accounts.heroesGet(u.id), profile: await accounts.profileGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
+    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, gift: +new Date(u.created) < GIFT_T ? 1 : 0, heroes: await accounts.heroesGet(u.id), profile: await accounts.profileGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
     return;
   }
   if (url.pathname === '/api/profile' && req.method === 'PUT') return bodyRoute(req, res, 160 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.profilePut(u.id, b && b.profile); });

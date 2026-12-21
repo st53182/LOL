@@ -218,8 +218,11 @@ async function startStory(){if(!NET.storyOn||!G)return;const seed=G.seed,main=aw
 const col=c=>/^#[0-9a-fA-F]{6}$/.test(c)?c:'#9db0ac';
 const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math.min(b,v)):d};
 // колода героя: найденные карты (до 10), убранные из основы (до 4), улучшенные
+// v: 2 — колода уже считается по новому списку. Раньше редактор не показывал третьи удар и защиту и вторые карты призвания:
+// если игрок убрал в запас всё, что видел, убираем и их
+function dkFix(d,arch){if(!d||d.v===2||!ARCH[arch])return d;const cl=(ARCH_CARDS[arch]||[]).slice(0,2),n=(a,x)=>a.filter(y=>y===x).length;for(const x of ['strike','guard',...cl]){const own=(cl.includes(x)?1:2)+n(d.a,x);if(n(d.r,x)>=own)d.r.push(x)}d.v=2;return d}
 function cleanDk(d){if(!d||typeof d!=='object')return null;const ids=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&CARDS[x]).slice(0,n);
- const o={a:ids(d.a,40),r:ids(d.r,40),u:ids(d.u,40).filter(x=>CARDS[x+'_up'])};return o.a.length||o.r.length||o.u.length?o:null}
+ const o={a:ids(d.a,40),r:ids(d.r,60),u:ids(d.u,60).filter(x=>CARDS[x+'_up'])};if(d.v===2)o.v=2;return o.a.length||o.r.length||o.u.length?o:null}
 function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
  const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));
@@ -229,7 +232,7 @@ function cleanHero(h){if(!h||typeof h!=='object')return null;
  if('ini' in h)h.ini=int(h.ini,0,9,0);
  h.kw=Array.isArray(h.kw)?[...new Set(h.kw)].filter(k=>KW[k]):[];
  if(h.title&&!TITLES[h.title])delete h.title;h.played=Array.isArray(h.played)?h.played.filter(x=>typeof x==='string'&&/^[a-f0-9]{12}$/.test(x)).slice(-100):[];if('sta' in h)h.sta=int(h.sta,0,20,0);
- h.dk=cleanDk(h.dk);if(!h.dk)delete h.dk;delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
+ h.dk=dkFix(cleanDk(h.dk),h.arch);if(!h.dk)delete h.dk;delete h.pt;h.ph=typeof h.ph==='string'&&/^[a-f0-9]{16,64}$/.test(h.ph)?h.ph:null;h.look=cleanLook(h.look);
  h.scars=int(h.scars,0,3,0);if(typeof cleanTal==='function'){h.tal=cleanTal(h);if(h.bd)h.bd=cleanBd(h.bd)}if(h.cmp)h.cmp=cleanCmp(h.cmp);if(h.chron)h.chron=cleanChron(h.chron);h.scx=h.scx?1:0;h.pl=int(h.pl,0,3,0);h.watch=h.watch?1:0;if('sn' in h)h.sn=int(h.sn,0,20,0);if('oil' in h)h.oil=int(h.oil,0,OIL_MAX,0);
  if(!['combo','even','heavy'].includes(h.b2s))delete h.b2s;if('hp' in h)h.hp=int(h.hp,0,999,1);if('pos' in h){h.pos=int(h.pos,0,W*H-1,0);h.prev=int(h.prev,0,W*H-1,h.pos)}
  if(h.gain){const g=h.gain;h.gain={xp:int(g.xp,-99999,99999,0),gold:int(g.gold,-99999,99999,0),items:Array.isArray(g.items)?g.items.filter(i=>IT[i]):[]}}

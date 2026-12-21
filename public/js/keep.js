@@ -10,9 +10,9 @@ function cleanProf(p){p=p&&typeof p==='object'?p:{};const a=p.atl&&typeof p.atl=
  const base={};if(p.base&&typeof p.base==='object')for(const k of Object.keys(p.base).slice(0,12))base[String(k).slice(0,12)]=int(p.base[k],0,5,0);
  const mail=(Array.isArray(p.mail)?p.mail:[]).filter(m=>m&&m.id).slice(-40).map(m=>({id:String(m.id).slice(0,40),f:String(m.f||'').slice(0,40),t:String(m.t||'').slice(0,80),x:String(m.x||'').slice(0,700),at:int(m.at,0,9e15,0),r:m.r?1:0}));
  const dn=p.dun&&typeof p.dun==='object'?p.dun:{};
- return{atl,cc,base,mail,dun:{best:int(dn.best,0,99,0),n:int(dn.n,0,99999,0),last:String(dn.last||'').slice(0,40)},runs:int(p.runs,0,99999,0),upd:int(p.upd,0,9e15,0)}}
+ return{atl,cc,base,mail,dun:{best:int(dn.best,0,99,0),n:int(dn.n,0,99999,0),last:String(dn.last||'').slice(0,40)},runs:int(p.runs,0,99999,0),gift:int(p.gift,0,99,0),upd:int(p.upd,0,9e15,0)}}
 let PROF=cleanProf(LS.get('tk.prof',null));
-function profMerge(a,b){a=cleanProf(a);b=cleanProf(b);const o={atl:{},cc:{},base:{},mail:[],dun:{best:Math.max(a.dun.best,b.dun.best),n:Math.max(a.dun.n,b.dun.n),last:a.upd>=b.upd?a.dun.last:b.dun.last},runs:Math.max(a.runs,b.runs),upd:Math.max(a.upd,b.upd)};
+function profMerge(a,b){a=cleanProf(a);b=cleanProf(b);const o={atl:{},cc:{},base:{},mail:[],dun:{best:Math.max(a.dun.best,b.dun.best),n:Math.max(a.dun.n,b.dun.n),last:a.upd>=b.upd?a.dun.last:b.dun.last},runs:Math.max(a.runs,b.runs),gift:Math.max(a.gift,b.gift),upd:Math.max(a.upd,b.upd)};
  for(const k of ATLK)o.atl[k]=[...new Set([...a.atl[k],...b.atl[k]])];
  for(const k of new Set([...Object.keys(a.cc),...Object.keys(b.cc)]))o.cc[k]=Math.max(a.cc[k]||0,b.cc[k]||0);
  for(const k of new Set([...Object.keys(a.base),...Object.keys(b.base)]))o.base[k]=Math.max(a.base[k]||0,b.base[k]||0);

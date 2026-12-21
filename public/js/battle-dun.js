@@ -91,11 +91,11 @@ function cleanB2(B){if(!B||typeof B!=='object'||!Array.isArray(B.hs)||!Array.isA
   for(const k of ['gd','ht','hk','hurt','th'])if(E[k]!=null)o[k]=n(E[k],0,99999,0);if(E.p2)o.p2={n:s(E.p2.n),mv:mv(E.p2.mv)};if(E.sm)o.sm=foe(E.sm,1);return o};
  const hs=B.hs.slice(0,4).map(H=>{H=H&&typeof H==='object'?H:{};const max=n(H.max,1,9999,1),res={},b={};for(const k in B2EL){const v=+(H.res&&H.res[k]);if(v>0)res[k]=Math.min(B2EM.cap,v)}ST.forEach(k=>b[k]=n(H.b&&H.b[k],0,60,0));
   const o={id:s(H.id,40),name:s(H.name,18),arch:ARCH[H.arch]?H.arch:Object.keys(ARCH)[0],color:col(H.color),hp:n(H.hp,0,max,max),max,st:st(H.st),sty:B2STY[H.sty]?H.sty:'even',wel:el(H.wel,''),res,b,fz:ints(H.fz),cat:cards(H.cat,300),draw:cards(H.draw),hand:cards(H.hand,B2.HMAX),disc:cards(H.disc)};
-  for(const[k,m]of [['sh',9999],['pow',999],['en',30],['pl',99],['dn',1],['hold',1],['ini',9],['dd',9],['de',1],['ic',1],['nh',1],['fr',1],['fw',1],['fv',1],['tk',1],['end',1],['ix',3]])o[k]=n(H[k],0,m,0);return o});
+  for(const[k,m]of [['sh',9999],['pow',999],['en',30],['pl',99],['dn',1],['hold',1],['ini',9],['dd',9],['de',1],['ic',1],['nh',1],['fr',1],['fw',1],['fv',1],['tk',1],['end',1],['ix',3],['wrd',3],['nx',9]])o[k]=n(H[k],0,m,0);return o});
  const pet=P=>{if(!P||typeof P!=='object')return undefined;const max=n(P.max,1,9999,1);return{name:s(P.name),art:s(P.art,40),el:el(P.el,'steel'),hp:n(P.hp,0,max,max),max,atk:n(P.atk,0,999,1),wound:n(P.wound,0,99,0),weak:n(P.weak,0,3,0),heal:n(P.heal,0,99,0),sh:n(P.sh,0,9999,0),st:st(P.st),pow:n(P.pow,0,999,0),dn:P.dn?1:0,add:1}};
  hs.forEach((o,i)=>{const p=pet(B.hs[i]&&B.hs[i].pet);if(p)o.pet=p});
  return{...(B.pet?{pet:pet(B.pet)}:{}),id:s(B.id,40),k:n(B.k,0,FOES.length-1,0),L:n(B.L,1,99,1),r:n(B.r,1,999,1),ph:['me','foe','win','lose'].includes(B.ph)?B.ph:'me',cur:n(B.cur,0,hs.length-1,0),seq:0,sd:n(B.sd,-2147483648,2147483647,1),mod:B2MOD[B.mod]?B.mod:'',hs,es:B.es.slice(0,5).map(E=>foe(E))}}
-const B2EV=['dmg','sh','heal','wound','weak','vuln','stun','regen','en','pow','come','form','dead','flee','gaze','wake','hot','cool','skip','wind','immune','call','bite'];
+const B2EV=['dmg','sh','heal','wound','weak','vuln','stun','regen','en','pow','come','form','dead','flee','gaze','wake','hot','cool','skip','wind','immune','call','bite','clr','ward','wblk','brk','nx'];
 function cleanB2x(x){if(!x||typeof x!=='object')return{seq:0,t:'new'};const n=v=>Math.max(0,Math.min(99999,Math.round(+v)||0)),o={seq:n(x.seq),t:['card','foe','ch','sty','pass','talk','new'].includes(x.t)?x.t:'sty'};
  if(o.t==='talk')o.ok=x.ok?1:0;
  if(o.t==='card'){if(!CARDS[x.id])return{seq:o.seq,t:'sty'};o.id=x.id;o.tg=/^(foe|m0|[ap]\d)$/.test(x.tg)?x.tg:'foe';o.i=Math.min(3,n(x.i));o.bst=x.bst?1:0}
@@ -106,7 +106,7 @@ function cleanB2x(x){if(!x||typeof x!=='object')return{seq:0,t:'new'};const n=v=
 // цена и действие карты показаны так, как она сработает в бою
 {const base=cardHTML;cardHTML=function(id,k,h,f,can,sel){const s=base(id,k,h,f,can,sel),c=!f&&b2card(id);if(!c)return s;const el=(c.dmg||c.wound)&&c.el!=='steel'?B2EL[c.el][0]+' ':'';
  return s.replace(/aria-label="[^"]*"/,'aria-label="'+esc(c.n+', цена '+c.c+'. '+b2words(c))+'"').replace(/<span class="cc"[^>]*>[^<]*<\/span>/,'<span class="cc" title="Цена в зарядах">'+c.c+'</span>').replace(/<span class="ctx">[\s\S]*?<\/span>/,'<span class="ctx">'+el+esc(b2words(c))+'</span>')}}
-{const base=deckHTML;deckHTML=function(id){return base(id).replace('<div class="dkhead">','<p class="small mut">К этой колоде в бою добавляются ещё удар, защита и две карты призвания. Карты обычных вещей не участвуют — только артефактов: вещи дают характеристики, стихию и защиту.</p><div class="dkhead">')}}
+{const base=deckHTML;deckHTML=function(id){return base(id).replace('<div class="dkhead">','<p class="small mut">В бою будут ровно эти карты. Обычные вещи карт не дают — только характеристики, стихию и защиту.</p><div class="dkhead">')}}
 // карточка героя: колода и что дают характеристики
 deckLine=function(h){const n={};b2deck(h).forEach(id=>n[id]=(n[id]||0)+1);const rs=dkRes(h).length,s=k=>Math.max(0,eff(h,k)-2),L=[['str','удары'],['agi','щит'],['mind','раны'],['cha','лечение']].filter(x=>s(x[0])).map(x=>SN[x[0]].toLowerCase()+' — '+x[1]);
  return`<h3 class="h3">Колода боя · ${b2deck(h).length}${rs?' · в запасе '+rs:''}</h3>${b2kit(h,null,'no')}<div class="hand2 mini">${Object.keys(n).map(id=>cardHTML(id,0,h,null,false).replace('<b>',n[id]>1?`<span class="cn">×${n[id]}</span><b>`:'<b>')).join('')}</div>

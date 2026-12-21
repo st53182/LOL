@@ -1188,5 +1188,17 @@ html.tv .bf .unit.add.pet,html.tv .du .adds .unit.add{width:220px;grid-template-
 html.tv .b2.du .bf:not(.b3d) .adds .unit.add{bottom:auto;top:auto}
 .dulo .card2{opacity:1;filter:none}.dulo .dkc{width:168px}
 /* лавка карт */
-.shopf{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin:12px 0 0}.shopf button{font-size:13px;padding:4px 2px}.shoph{margin-top:10px}
+.shopf{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin:12px 0 0}.shopf button{font-size:13px;padding:4px 2px}.shoph{margin-top:10px}
 .shopg .card2{opacity:1;filter:none}
+/* лавка: герой с золотом всегда на виду, надетые вещи, подарок */
+.shbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin:12px 0 10px;padding:8px 12px;border:1px solid var(--gold);border-radius:12px;background:var(--panel2);box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.shbar img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.shbar span{flex:1;min-width:0;line-height:1.25}.shbar b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.shbar small{color:var(--mut);font-size:13px}
+.shbar strong{display:flex;align-items:center;gap:6px;color:var(--gold);font-size:24px;font-variant-numeric:tabular-nums}.shbar strong i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f2c14e 45%,#a87417);box-shadow:inset 0 0 0 2px rgba(120,80,10,.45)}
+.shgift{display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;border-radius:12px;background:rgba(242,193,78,.14);border:1px dashed var(--gold)}.shgift p{margin:0;flex:1}.shgift .btn{flex:none}
+.shgear{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.shit{display:grid;justify-items:center;align-content:start;gap:4px;padding:6px 4px;min-height:84px;border:1px dashed #3d5663;border-radius:10px;background:var(--panel2);color:var(--ink);font-size:13px;line-height:1.15;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.shit:disabled{opacity:1;color:var(--mut)}.shit.on{border-style:solid;border-color:#4b6a78}.shit.r{border-color:#7a5fc0}.shit.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.shit .sico{width:40px;height:40px}.shinf{margin:8px 0 0}
+.shopg .lo{color:var(--coral)}
+@media(max-width:560px){.shgear{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* значки новых карт */
+.b2fx .k-x{white-space:nowrap}
