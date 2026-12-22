@@ -58,7 +58,7 @@ const b2lord=k=>{const F=FOES[k]||{};return!!(F.boss||F.qb)},b2th=k=>thrK(k)||(b
 const B2CMP={h:[0,1.05,1.18,1.25,1.35],d:[0,1,1.27,1.48,1.62],bh:[0,.8,.95,1.05,1],bd:[0,.86,1.03,1.12,1],qb:.88};
 const b2is=(E,x)=>!!E&&(E.rule===x||E.r2===x);
 const b2rk=k=>{if(B2KR[k])return B2KR[k];const b=k>=DB0?Math.floor((k-DB0)/DHOUR.length):-1;return Object.keys(B2RULE).find(x=>B2RULE[x].b===b)||''};
-const B2ST={wound:['Рана','🩸','в конце раунда теряет столько здоровья, потом рана слабеет на 1'],weak:['Слабость','⬇','бьёт на треть слабее; число — сколько раундов'],
+const B2ST={wound:['Рана','🩸','в конце раунда теряет столько здоровья, потом рана слабеет на 1'],weak:['Слабость','⬇','удары слабее: 1 — на треть, 3 — вдвое, 5 — на две трети; каждый раунд спадает на 1'],
  vuln:['Уязвимость','🎯','получает в полтора раза больше урона; число — сколько раундов'],stun:['Оглушение','💫','пропускает ход'],regen:['Регенерация','✚','в конце раунда лечится на это число, потом оно падает на 1; при полном здоровье не тратится']};
 const B2FX={dmg:['⚔','урона'],sh:['🛡','щита'],heal:['❤','здоровья'],wound:['🩸','раны'],weak:['⬇','слабости'],vuln:['🎯','уязвимости'],stun:['💫','оглушение'],regen:['✚','регенерации'],draw:['🃏','карт взять'],en:['⚡','заряда'],pow:['💪','к ударам до конца боя']};
 
@@ -185,11 +185,13 @@ const b2mv=E=>E.mv[E.mi%E.mv.length];
 // сколько ударит с поправками: слабость бьющего, уязвимость цели
 // el — стихия удара: у героя её несёт карта, у врага она своя
 const b2elm=(T,v,el,S)=>!T||!el?v:T.res?Math.round(v*(1-(T.res[el]||0))*(S&&S.nm&&(T.res[el]||0)<B2NM.NEED?B2NM.bare:1)):T.nm&&T.wk!==el?Math.floor(v*B2NM.veil):T.wk===el?Math.ceil(v*B2EM.weak):T.rs===el?Math.floor(v*B2EM.rs):v;
-const b2val=(S,T,v,el)=>{v+=S.pow||0;if(b2is(S,'sleep'))v=Math.round(v*(S.hurt>S.th?1.6:.8));if(S.st.weak)v=Math.floor(v*2/3);if(T&&T.st.vuln)v=Math.floor(v*1.5);v=b2elm(T,v,el||S.el,S);if(T&&T.gd&&S.hand)v=Math.ceil(v/2);return Math.max(0,v)};
+// слабость копится: чем больше наложено, тем слабее удар. Доля, на которую он слабее, по числу слабости; предел 5, у боссов 3 — иначе отряд вчетвером держал бы их беспомощными
+const B2WK=[0,1/3,.43,.52,.6,.67],b2wk=n=>B2WK[Math.min(B2WK.length-1,n||0)];
+const b2val=(S,T,v,el)=>{v+=S.pow||0;if(b2is(S,'sleep'))v=Math.round(v*(S.hurt>S.th?1.6:.8));if(S.st.weak)v=Math.floor(v*(1-b2wk(S.st.weak))+1e-9);if(T&&T.st.vuln)v=Math.floor(v*1.5);v=b2elm(T,v,el||S.el,S);if(T&&T.gd&&S.hand)v=Math.ceil(v/2);return Math.max(0,v)};
 function b2hit(S,T,v,ev,w,el){v=b2val(S,T,v,el);if(T.cap)v=Math.min(v,T.cap);const b=Math.min(T.sh,v);T.sh-=b;const l=Math.min(T.hp,v-b);T.hp-=l;ev.push({w,t:'dmg',v:l,b,...(S.hand&&T.wk&&T.wk===el?{wk:1}:S.hand&&(T.nm||T.rs&&T.rs===el)?{rs:T.nm?2:1}:{})});
  if(b2is(T,'sleep')){const o=T.hurt>T.th;T.hurt+=l;if(!o&&T.hurt>T.th&&T.hp>0)ev.push({w,t:'wake'})}
  if(b&&b2is(T,'salt')&&S.hand){const v2=Math.ceil(b/2),b2=Math.min(S.sh,v2);S.sh-=b2;S.hp=Math.max(0,S.hp-(v2-b2));ev.push({w:'h'+S.ix,t:'dmg',v:v2-b2,b:b2,mir:1})}return l}
-const b2add=(T,k,v,ev,w)=>{if(!v)return;if(T.wrd&&(k==='stun'||B2BAD.includes(k))){T.wrd--;ev.push({w,t:'wblk'});return}T.st[k]=k==='weak'||k==='vuln'?Math.min(3,T.st[k]+v):T.st[k]+v;ev.push({w,t:k,v})};
+const b2add=(T,k,v,ev,w)=>{if(!v)return;if(T.wrd&&(k==='stun'||B2BAD.includes(k))){T.wrd--;ev.push({w,t:'wblk'});return}T.st[k]=k==='weak'?Math.max(T.st[k],Math.min(T.boss?3:B2WK.length-1,T.st[k]+v)):k==='vuln'?Math.min(3,T.st[k]+v):T.st[k]+v;ev.push({w,t:k,v})};
 // снять плохие состояния: L — 'all' или список
 // рана снимается не вся, а до cw единиц: иначе одна повязка обесценивает целую колоду ран
 function b2clear(H,L,cw,ev,w){let n=0;for(const k of L==='all'?B2BAD:L.split(' '))if(H.st[k]){H.st[k]-=k==='wound'?Math.min(cw,H.st[k]):H.st[k];n++}if(n)ev.push({w,t:'clr',v:n});return n}
