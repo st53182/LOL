@@ -40,8 +40,7 @@ const B2RULE={
 // Кошмар: босс, которого без подготовки не пройти. Завеса гасит всё, кроме слабого места; без защиты от его стихии он бьёт куда больнее;
 // правил два — своё и чужое (r2). NEED — сколько защиты нужно
 // обитатели лабиринта крепче одиночных врагов из «Пробного боя», чтобы к хозяину приходили потрёпанными
-// по глубине: с третьей ярусов два, поэтому каждый отдельный бой мягче — иначе третья глубина была обрывом
-const B2DUN={h:[1.15,1.15,1.15,1,1.03,1.05,1.08,1.12],d:[1.35,1.35,1.35,1.08,1.12,1.15,1.2,1.26]},b2dq=(k,d)=>B2DUN[k][Math.min(7,Math.max(0,d|0))];
+const B2DUN={h:1.15,d:1.35};
 const B2THR={h:[0,.82,1.05,1.3,1.35],d:[0,.84,1.03,1.17,1.17]};
 const B2NM={veil:.35,bare:1.5,NEED:.25,PHP:1.05,PDMG:.52,r2:{root:'forge',arch:'watch',salt:'root',hive:'arch',watch:'salt',ice:'hive',forge:'ice',sleep:'arch'}};
 // Боссы кампании живут по тем же правилам, но зовутся по-своему: Страж у Врат (8) и боссы поручений (18–22). s — подпись на поле, w — «сработало»
@@ -150,9 +149,7 @@ function b2moves(F,q){const z=F.z||[],hit=z.filter(Z=>Z.t==='atk'&&Z.act.atk),de
  M.push(D[0]||{...H[0],v:Math.round(H[0].v*.6)},H[0],q.n>1?{...(H[1]||H[0]),all:1,v:Math.round((H[1]||H[0]).v*.72)}:H[1]||H[0]);if(U)M.push({i:'wind',n:U.n},U);if(D[1])M.push(D[1]);return M}
 const b2hpOf=F=>(F.z||[]).filter(Z=>Z.t!=='skl').reduce((a,Z)=>a+Z.hp,0);
 function b2foes(k,L,n,o){o=o||{};const F=foeNorm(FOES[k]||FOES[0]),boss=!!(F.boss||F.qb),nmr=b2nmOf(k)?1:0,G4=nmr?B2NM:B2,q={h:B2.FHP*(1+B2.FHPL*(L-1))*(1+G4.PHP*(n-1)),d:B2.FDMG*(1+B2.FDMGL*(L-1))*(1+G4.PDMG*(n-1))*(boss?B2.BDMG:1),n},A=addsOf(k),art=F.art||'dng-'+k,nm=F.name||(DNG[k]&&DNG[k].t)||'Враг';
- const rule=b2rk(k),[el,wk,rs]=b2fel(k),hk=thrK(k),th=hk||o.th||0,r2=b2r2(k),is=x=>rule===x||r2===x;if(o.camp&&!hk){q.h*=B2CMP[boss?'bh':'h'][th];q.d*=B2CMP[boss?'bd':'d'][th];if(boss&&k!==BOSS){q.h*=B2CMP.qb;q.d*=B2CMP.qb}}else if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}if(o.dep&&!hk){q.h*=b2dq('h',o.dep);q.d*=b2dq('d',o.dep)}
- // хозяева третьей и четвёртой глубины чуть мягче: к ним приходят уже после двух ярусов
- if(o.dep>=3&&o.dep<5&&hk){q.h*=.92;q.d*=.92}
+ const rule=b2rk(k),[el,wk,rs]=b2fel(k),hk=thrK(k),th=hk||o.th||0,r2=b2r2(k),is=x=>rule===x||r2===x;if(o.camp&&!hk){q.h*=B2CMP[boss?'bh':'h'][th];q.d*=B2CMP[boss?'bd':'d'][th];if(boss&&k!==BOSS){q.h*=B2CMP.qb;q.d*=B2CMP.qb}}else if(th){q.h*=B2THR.h[th];q.d*=B2THR.d[th]}if(o.dep&&!hk){q.h*=B2DUN.h;q.d*=B2DUN.d}
  {const m=(o.mul||1)*(o.str?1.15:1)*(1+Math.max(0,(o.dep||0)-7)*.04);// матёрый в кампании набирает силу с экспедициями
   q.h*=m*(o.el?(o.camp?1.08+.05*th:1.25):1);q.d*=m*(o.el?(o.camp?1.03+.03*th:1.15):1)}
  const U=x=>({sh:0,st:b2st0(),pow:0,mi:0,tg:0,dn:0,im:0,el,wk,rs,...x,max:x.hp});
