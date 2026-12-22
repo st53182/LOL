@@ -349,7 +349,7 @@ x_mirror|Кривое зеркало|skl|secret|c1 sec=big scp1|a warped old mir
 x_grudge|Последнее слово|skl|secret|c1 sec=petdead spd2 sw3|the ghost of a fallen wolf leaping at a monster's throat, its master shouting behind
 x_bell|Сторожевой колокол|def|secret|c1 sec=guard ssh7 sdr2|a small brass alarm bell on a string ringing in the fog at the edge of a camp
 j_cliff|Обрушить утёс|atk|quake|c3 chn dmg56 big1.6|an enormous cliff collapsing on a giant monster, dust and boulders
-j_guard|Разбудить стража|skl|sigil|c3 chn pet=Каменный_страж,dng-6,54,13,steel csh10|a colossal stone guardian opening glowing eyes as an explorer finishes a chalk ritual circle
+j_guard|Разбудить стража|skl|sigil|c3 chn pet=Каменный_страж,dng-6,48,10,steel,2 csh10|a colossal stone guardian opening glowing eyes as an explorer finishes a chalk ritual circle
 j_prayer|Долгая молитва|def|beam|c2 chn heal19 regen2 cl=all cw6 csh8|an explorer meditating inside a column of warm golden light falling from the sky
 j_brew|Сварить зелье|skl|sigil|c1 chn en5 draw3 csh9|a bubbling cauldron over a campfire with glowing blue liquid, explorer adding herbs
 j_plague|Вызреть чуме|skl|bog|c2 chn wound7 weak2 aoe el=poison|a huge pulsating glowing green mushroom about to burst its spores over monsters
@@ -382,20 +382,31 @@ v_deep|Глубже в землю|skl|quake|c1 fdb draw1|glowing spiral roots of
 v_pulse|Пульс земли|skl|quake|c1 fpl|a glowing circular shock wave pulsing out of the ground from an explorer's palm
 v_hunt|Охота по следу|atk||c1 dmg3 pb.act1 fac|a beast leaping twice at a monster, two motion trails, explorer pointing the way
 L_avatar|Воплощение поля|skl|sigil|leg c4 x psf2|a gigantic elemental avatar made of land, storm and roots towering over a battlefield
-L_tempest|Вечная гроза|atk|storm|leg c3 x dmg8 fld=storm ffv ach el=bolt|an endless raging thunderstorm with a glowing eye in the clouds, chains of lightning everywhere`;
+L_tempest|Вечная гроза|atk|storm|leg c3 x dmg8 fld=storm ffv ach el=bolt|an endless raging thunderstorm with a glowing eye in the clouds, chains of lightning everywhere
+v_body|Грудью заслонить|def|quake|c1 pb.grd2 pb.hp8 sh3|a big loyal beast throwing itself in front of an explorer to take a monster's claw strike, shielding them with its body
+e_fire|Огненная стрела|atk|fire|c1 dmg6 el=fire|an explorer launching a narrow blazing arrow of fire from an open palm
+e_ball|Огненный шар|atk|blast|c2 dmg9 aoe el=fire|a roaring ball of fire exploding among a group of beasts
+e_ice|Ледяное копьё|atk|frost|c1 dmg6 el=cold|a long sharp spear of ice flying at a stone brute, frost trail behind
+e_blizz|Буран|atk|frost|c2 dmg5 weak1 aoe el=cold|a howling blizzard of ice shards sweeping over several monsters
+e_bolt|Искровой разряд|atk|storm|c1 dmg6 el=bolt|bright electric sparks shooting from an explorer's fingertips into a beast
+e_venom|Ядовитая стрела|atk|bog|c1 dmg3 wound2 el=poison|a glowing green venom dart dripping poison striking a monster
+e_spore|Облако спор|atk|bog|c2 wound3 aoe el=poison|a spreading cloud of glowing green spores surrounding several creatures
+e_mist|Рука мглы|atk|mist|c1 dmg4 sh4 el=mist|a giant ghostly hand of pale fog grabbing a monster
+e_prism|Призма стихий|skl|sigil|c1 prm draw1|a crystal prism in an explorer's hand splitting light into fire, ice, lightning and poison beams
+e_storm|Буря стихий|atk|blast|c3 dmg15 rx2 el=fire|a swirling vortex of fire, ice and lightning combined striking one huge monster`;
 for(const ln of PACK_X.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};
- for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4]}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4],...(p[5]?{grd:+p[5]}:{})}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}
 
 /* ---------- карты вызова ---------- */
 // Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
-// имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина, gr — удар растёт каждый ход). Правила — в battle.js
+// имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина, gr — удар растёт каждый ход, grd2 — заслоняет хозяина). Правила — в battle.js
 const PACK_PETS=`
 m_moth|Позвать мотылька|Лунный мотылёк|df-14|1|8|3|mist|
 m_slug|Радужный слизень|Радужный слизень|df-19|1|12|1|poison|heal2
 m_wolf|Белый волк|Белый волк|card-n_wolf|2|14|5|mist|
 m_mole|Разбудить копателя|Слепой копатель|df-1|2|22|4|steel|
-m_moss|Мшистый заступник|Мшистый заступник|dng-1|3|40|5|steel|
+m_moss|Мшистый заступник|Мшистый заступник|dng-1|3|30|3|steel|grd2
 m_miner|Поднять шахтёра|Соляной шахтёр|df-6|3|20|6|steel|
 m_spider|Ледяной паук|Ледяной паук|df-17|3|15|3|cold|weak1
 m_scorp|Соляной скорпион|Соляной скорпион|df-7|3|14|3|poison|wound1
@@ -409,5 +420,7 @@ m_eel|Бумажный угорь|Бумажный угорь|df-4|2|10|2|mist|w
 m_jelly|Чернильная медуза|Чернильная медуза|df-5|2|16|2|mist|weak1
 m_shroom|Грибная матка|Грибная матка|df-2|4|14|1|poison|gr1 wound1
 m_cent|Костяная многоножка|Костяная многоножка|df-22|3|14|3|mist|gr1
-m_boiler|Живой котёл|Живой котёл|df-18|5|26|2|fire|gr2`;
+m_boiler|Живой котёл|Живой котёл|df-18|5|26|2|fire|gr2
+m_crawl|Позвать ползуна|Песчаный ползун|dng-5|2|20|1|steel|grd2
+m_guide|Поднять проводника|Замёрзший проводник|df-15|3|24|3|cold|grd2 weak1`;
 for(const ln of PACK_PETS.trim().split('\n')){const[id,n,pn,art,c,hp,atk,el,x]=ln.split('|'),m=(x||'').split(' ').map(w=>w.match(/^([a-z]+)(\d+)$/)).filter(Boolean),C={n,t:'skl',c:1,d:{},pic:art,fx:'spirit',pet:{n:pn,art,c:+c,hp:+hp,atk:+atk,el,...Object.fromEntries(m.map(q=>[q[1],+q[2]]))}};CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id};RWD.push(id)}

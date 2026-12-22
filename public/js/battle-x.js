@@ -35,7 +35,7 @@ const b2keep=(B,U)=>U.hold?U.sh:b2fk(B)==='ruins'?Math.floor(U.sh/2):0;
 
 /* ---------- печати колоды ---------- */
 // Колода, собранная вокруг одной темы, получает печать: постоянную прибавку. Разом действуют не больше двух — самые полные.
-const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf)f.push('wall');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
+const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf)f.push('wall');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(B2ELS.includes(c.el)&&(c.dmg||c.wound||c.weak)||c.prm||c.rx)f.push('elem');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
 const B2SEAL={
  venom:{i:'🩸',n:'Яд и кровь',q:9,x:'раны от ваших карт больше на 1'},
  wall:{i:'🛡',n:'Крепость',q:10,x:'каждый ход начинаете с 4 щита, в дуэли — с 8'},
@@ -45,6 +45,7 @@ const B2SEAL={
  light:{i:'❤',n:'Милосердие',q:7,x:'лечение от карт больше на 2'},
  ctrl:{i:'🎯',n:'Дурман',q:9,x:'первая слабость или уязвимость за ход держится на 1 дольше'},
  spark:{i:'⚡',n:'Громовержец',q:6,x:'цепные молнии перескакивают лишний раз, молнии бьют сильнее на 2'},
+ elem:{i:'🔮',n:'Стихии',q:9,x:'стихийные реакции сильнее в полтора раза, в дуэли — на четверть'},
  giant:{i:'🔨',n:'Тяжёлая рука',q:7,x:'карты ценой 3 и больше сильнее на 3 (урон и щит)'},
  swift:{i:'🌀',n:'Вихрь',q:18,x:'третья карта хода даёт взять ещё одну'}};
 const b2sealN=ids=>{const n={};for(const id of ids)for(const f of b2fams(b2card(id)))n[f]=(n[f]||0)+1;return n};
@@ -54,7 +55,7 @@ const b2seal=(U,k)=>!!(U&&U.seal&&U.seal.includes(k));
 /* ---------- поправки к карте: поле, печати, связки ---------- */
 function b2effX(B,U,c,o,bst){const k=b2fk(B),f=k&&B2FD[k];
  if(b2seal(U,'venom')&&o.wound)o.wound++;if(b2seal(U,'light')&&o.heal)o.heal+=2;if(b2seal(U,'giant')&&c.c>=3){if(o.dmg)o.dmg+=3;if(o.sh)o.sh+=3}
- if(c.psf){const S=B2SPIR[k]||B2SPIR[''],q=b2stat(U,'cha',c.c),m=(k?1:.6)*(bst?B2.BST:1),b=c.psf>1?[48,13]:[22,6];o.pet={n:S[0],art:S[1],el:S[2],hp:Math.round((b[0]*m+q*1.5)*(B.d?1:1+.05*((B.L||1)-1))),atk:Math.round((b[1]*m+q/2)*(B.d?1:1+.05*((B.L||1)-1)))}}
+ if(c.psf){const S=B2SPIR[k]||B2SPIR[''],q=b2stat(U,'cha',c.c),m=(k?1:.6)*(bst?B2.BST:1),b=c.psf>1?[48,13]:[22,6];o.pet={n:S[0],art:S[1],el:S[2],...(k==='ruins'?{grd:2}:{}),hp:Math.round((b[0]*m+q*1.5)*(B.d?1:1+.05*((B.L||1)-1))),atk:Math.round((b[1]*m+q/2)*(B.d?1:1+.05*((B.L||1)-1)))}}
  if(b2seal(U,'spark')&&o.el==='bolt'&&o.dmg)o.dmg+=2;if(c.gel)o.dmg+=c.gel*Math.min(8,U.cat.filter(x=>(b2card(x)||{}).el==='bolt').length);
  if(o.pet&&b2seal(U,'pack'))o.pet={...o.pet,hp:o.pet.hp+6,atk:o.pet.atk+1};
  if(!U.ctl&&b2seal(U,'ctrl')){if(o.weak)o.weak++;else if(o.vuln)o.vuln++}
@@ -62,6 +63,16 @@ function b2effX(B,U,c,o,bst){const k=b2fk(B),f=k&&B2FD[k];
  if(f){const m=B.F.x?2:1;if(f.el&&f.el===o.el&&o.dmg)o.dmg+=5*m;if(k==='bog'&&o.wound)o.wound+=2*m;if(k==='ruins'&&o.sh)o.sh+=4*m;if(k==='grove'&&o.heal)o.heal+=3*m;if(k==='fog'&&o.dmg&&!U.nh&&o.el!=='mist')o.dmg=Math.max(1,o.dmg-7);if(k==='core'&&o.dmg)o.dmg=Math.ceil(o.dmg*1.5);if(c.fon)o.dmg+=c.fon;if(c.fbx)o.dmg=c.fbx*b2rounds(B)}
  else if(c.fbx)o.dmg=6;
  if(c.sec)o.c=Math.max(0,o.c-(b2seal(U,'trick')?1:0)-(k==='fog'?1:0));if(U.dis&&!c.xen)o.c=Math.max(0,o.c-U.dis);return o}
+
+/* ---------- стихийные реакции ---------- */
+// Любая карта огня, холода, молнии, яда или тумана оставляет на враге метку своей стихии (E.em). Следующая карта другой стихии
+// вступает с меткой в реакцию и стирает её. Удары, которым стихию дало оружие, меток не ставят. Сила реакции растёт от разума.
+const B2ELS=['fire','cold','bolt','poison','mist'],B2REA={'cold+fire':{i:'♨',n:'Пар',x:'удар паром и слабость 1'},'fire+poison':{i:'💥',n:'Взрыв газа',x:'взрыв по всем врагам'},'bolt+fire':{i:'🔆',n:'Перегрузка',x:'сильный удар'},'bolt+cold':{i:'🔷',n:'Сверхпроводимость',x:'цепная молния и уязвимость 1'},'cold+poison':{i:'🧪',n:'Ледяной яд',x:'рана 4'},'bolt+poison':{i:'🩸',n:'Разряд в крови',x:'двойной урон от раны врага'},mist:{i:'🌀',n:'Марево',x:'вам щит и карта'}},B2REK=Object.keys(B2REA);
+const b2reaK=(a,b)=>a==='mist'||b==='mist'?'mist':[a,b].sort().join('+');
+function b2react(B,i,j,c,id,ev){const E=B.es[j],U=B.hs[i],el=(b2card(id)||{}).el,w='e'+j;if(!E||E.dn||E.hp<=0)return;if(c.prm){E.em='any';ev.push({w,t:'mark'});return}if(!B2ELS.includes(el)||!(c.dmg||c.wound||c.weak||c.vuln))return;
+ const a=E.em;if(!a||a===el||B.d&&(U.rxn||0)>=1){if(a!==el)ev.push({w,t:'mark'});E.em=el;return}
+ const k=a==='any'?({fire:'bolt+fire',cold:'cold+fire',bolt:'bolt+cold',poison:'cold+poison',mist:'mist'})[el]:b2reaK(a,el),p=Math.floor((U.b.mind||0)*(B.d?.4:.7))+(B.d?0:Math.round((B.L||1)*.4)),q=(c.rx||1)*(b2seal(U,'elem')?B.d?1.25:1.5:1)*(B.d?.7:1),n=v=>Math.round((v+p)*q);E.em='';U.rxn=(U.rxn||0)+1;ev.push({w,t:'react',v:B2REK.indexOf(k)});
+ if(k==='cold+fire'){b2raw(E,n(8),ev,w);if(E.hp>0)b2add(E,'weak',1,ev,w)}else if(k==='bolt+fire')b2raw(E,n(13),ev,w);else if(k==='fire+poison')B.es.forEach((O,z)=>{if(!O.dn&&O.hp>0)b2raw(O,n(9),ev,'e'+z)});else if(k==='bolt+cold'){b2raw(E,n(4),ev,w);b2chain(B,j,n(7),2,'bolt',ev);if(E.hp>0)b2add(E,'vuln',1,ev,w)}else if(k==='cold+poison')b2add(E,'wound',Math.round((4+p*.34)*q),ev,w);else if(k==='bolt+poison')b2raw(E,n(Math.min(12,E.st.wound)*2),ev,w);else{const v=n(6);U.sh+=v;ev.push({w:'h'+i,t:'sh',v});b2take(U,1,b2rnd(B))}}
 
 /* ---------- секреты ---------- */
 const SECS=()=>SECS.L||(SECS.L=Object.keys(CARDS).filter(id=>!CARDS[id].up&&CARDS[id].b2&&CARDS[id].b2.sec)),CHNS=()=>CHNS.L||(CHNS.L=Object.keys(CARDS).filter(id=>!CARDS[id].up&&CARDS[id].b2&&CARDS[id].b2.chn));
@@ -84,7 +95,7 @@ const b2trigAll=(B,on,S,ev,sw,x)=>{if(B.d)return;for(const[j,H]of B.hs.entries()
 function b2pact(U,ev,w,S,sw){const q=(U.sec||[]).findIndex(x=>x[0]==='L_pact');if(q<0||U.hp>0||U.dn)return false;U.sec.splice(q,1);U.hp=Math.max(1,Math.round(U.max*.25));if(ev)ev.push({w,t:'secret',v:SECS().indexOf('L_pact')},{w,t:'saved'});if(S&&!(S.dm&&S.dm[0])){S.dm=[3,20];if(ev&&sw)ev.push({w:sw,t:'doom',v:3})}return true}
 
 /* ---------- начало хода: прибавки поля и печатей, подготовленная карта ---------- */
-function b2begin(B,i,ev){const U=B.hs[i],k=b2fk(B),w='h'+i;U.env=U.shb=U.hlb=U.pk=U.dis=U.lk=U.ctl=0;U.tg=[];if(U.dn)return;
+function b2begin(B,i,ev){const U=B.hs[i],k=b2fk(B),w='h'+i;U.rxn=U.env=U.shb=U.hlb=U.pk=U.dis=U.lk=U.ctl=0;U.tg=[];if(U.dn)return;
  // ловкость: щит каждый ход; «Кладка»: погибший зверь возвращается
  {const v=Math.floor((U.b.agi||0)*(B.d?1.2:.6));if(v>0){U.sh+=v;ev.push({w,t:'sh',v})}}
  {const O=B.d?U:B;if(O.egg&&!b2pet(B)){const L=b2petLost(B);if(L){O.egg=0;const Q=JSON.parse(JSON.stringify(L)),g=Q.g||{};for(const q of B2PG)if(g[q]){const v=Math.ceil(g[q]/2);if(q==='hp')Q.max-=v;else Q[q]=Math.max(q==='atk'?1:0,Q[q]-v);g[q]-=v}Object.assign(Q,{dn:0,sh:0,st:b2st0(),pow:0,hp:Math.max(1,Math.round(Q.max*.6))});if(B.d){U.pet=Q;delete U.lp}else B.pet=Q;ev.push({w:'m0',t:'call'})}}}

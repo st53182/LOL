@@ -5,8 +5,8 @@ const SHOP={max:2,price:{0:6,1:6,2:9,3:13},pet:3,gifts:[100,300]};
 const shopCards=()=>SHOP.list||(SHOP.list=RWD.filter(id=>{const c=b2card(id);return c&&c.c<=(c.pet||c.pb||c.chn?3:2)&&!CARDS[id].leg&&!CARDS[id].rare&&!c.x&&!c.stun&&!(c.en&&!c.chn)&&!(c.aoe&&c.dmg>5&&!c.chn)}).sort((a,b)=>b2card(a).c-b2card(b).c||CARDS[a].n.localeCompare(CARDS[b].n,'ru')));
 const shopPrice=id=>SHOP.price[b2card(id).c]+(CARDS[id].pet?SHOP.pet:0);
 // раздел прилавка: удары, защита (щит и лечение), хитрости, снятие плохих состояний, вызов приспешников, карты для них и против чужих, поле, секреты, подготовка, связки, необычные
-const shopKind=id=>{const c=b2card(id);return c.fld||c.fon||c.fex||c.fbx?'fld':c.sec?'sec':c.chn?'chn':id[0]==='y'?'syn':id[0]==='w'?'odd':c.pet?'call':c.pb||c.pat?'pet':c.vsp||c.pst||c.unb?'vs':c.cl||c.wrd?'cln':c.dmg?'atk':c.sh||c.heal||c.regen&&!c.pow?'def':'skl'};
-const SHOP_T=[['all','Все'],['atk','Удары'],['def','Защита'],['skl','Хитрости'],['cln','Снять вред'],['call','Вызов'],['pet','Усилить зверя'],['vs','Против зверя'],['fld','Поле'],['sec','Секреты'],['chn','Подготовка'],['syn','Связки'],['odd','Необычные']];
+const shopKind=id=>{const c=b2card(id);return c.fld||c.fon||c.fex||c.fbx?'fld':c.sec?'sec':c.chn?'chn':id[0]==='e'&&id[1]==='_'?'elm':id[0]==='y'?'syn':id[0]==='w'?'odd':c.pet?'call':c.pb||c.pat?'pet':c.vsp||c.pst||c.unb?'vs':c.cl||c.wrd?'cln':c.dmg?'atk':c.sh||c.heal||c.regen&&!c.pow?'def':'skl'};
+const SHOP_T=[['all','Все'],['atk','Удары'],['def','Защита'],['skl','Хитрости'],['cln','Снять вред'],['call','Вызов'],['pet','Усилить зверя'],['vs','Против зверя'],['fld','Поле'],['sec','Секреты'],['chn','Подготовка'],['syn','Связки'],['elm','Заклинания'],['odd','Необычные']];
 const shopHero=()=>{const S=UI.sheet||{},free=roster.filter(h=>!h.watch);return free.find(h=>h.id===S.hid)||free.find(h=>h.id===UI.myHero&&!heroBusy(h))||free.find(h=>!heroBusy(h))||free[0]};
 const shopOwn=(h,id)=>dkOf(h).a.filter(x=>x===id).length+(ARCH_CARDS[h.arch]||[]).filter(x=>x===id).length;
 // подарки: старые (SHOP.gifts) отмечены в профиле (gift — сколько уже забрал), новые раздаёт и считает сервер (GIFTS в accounts.js)

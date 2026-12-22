@@ -135,7 +135,7 @@ function dunPick(q){const D=G&&G.dun,e=D&&D.ev;if(!dunMine()||!e||e.ph!=='pick'|
  if(o.back){D.p=D.pv;D.ev=null;commit();render();return}
  if(o.stay){D.ev=null;r.d=0;D.stay=1;commit();render();return}
  if(o.win){dunEnd('win',o.win);return}
- if(o.down){D.fl++;dunHs(D).forEach(x=>{x.hp=Math.min(hpMax(x),x.hp+4)});D.li=Math.min(D.lm+6,D.li+5);D.ev=null;dunFloor(D);dunLog(D,'Ярус '+(D.fl+1)+'. '+DTH[D.th].fl[D.fl%4]);dunPass(D);commit();render();return}
+ if(o.down){D.fl++;dunHs(D).forEach(x=>{x.hp=Math.min(hpMax(x),x.hp+Math.max(4,Math.round(hpMax(x)*.35)))});D.li=Math.min(D.lm+6,D.li+5);D.ev=null;dunFloor(D);dunLog(D,'Ярус '+(D.fl+1)+'. '+DTH[D.th].fl[D.fl%4]);dunPass(D);commit();render();return}
  if(o.cost){h.gold-=o.cost;if(h.gain)h.gain.gold-=o.cost}
  if(o.buyLi){dunXtra(D,{li:4},[]);toast('+4 света');commit();render();return}
  if(o.snk){if(Math.random()<dunWake(D,e.n)){dunLog(D,'Он просыпается!');r.d=1;D.ev=null;dunFight(DF0+D.th*3+1,{amb:1});return}
