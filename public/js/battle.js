@@ -220,7 +220,7 @@ function b2play(B,i,ci,t,bst){const ev=[];if(!b2can(B,i,ci))return ev;const U=B.
  if(stop);else if(c.sec){U.sec=[...(U.sec||[]),[CARDS[id].base||id,(bst?1:0)|(CARDS[id].up?2:0)]];ev.push({w:'h'+i,t:'hide'})}
  else if(c.chn){U.chn=[id,bst?1:0,t|0];U.lk=1;U.en=0;ev.push({w:'h'+i,t:'chn'});if(c.csh){U.sh+=c.csh;ev.push({w:'h'+i,t:'sh',v:c.csh})}}
  else b2run(B,i,c,id,t,ev);
- B.rcut=null;if(!stop)b2circle(B,i,c,id,ev);b2done(B,i,stop?{c:c.c,el:c.el,n:c.n}:c,id,ev);if(ep&&ep.dn&&foe.hp>0)b2trig(B,foe,'petdead',U,ev,'e0','h'+i,{P:ep});
+ B.rcut=null;if(!stop)b2circle(B,i,c,id,ev,t);b2done(B,i,stop?{c:c.c,el:c.el,n:c.n}:c,id,ev);if(ep&&ep.dn&&foe.hp>0)b2trig(B,foe,'petdead',U,ev,'e0','h'+i,{P:ep});
  if(foe&&foe.hp>0&&foe.hp*2<foe.max&&!foe.dn)b2trig(B,foe,'low',U,ev,'e0','h'+i);b2dead(B,ev);b2lost(B,ev);b2logFill(B,lg,ev);return ev}
 // действие карты без цены и руки
 function b2run(B,i,c,id,t,ev){const U=B.hs[i],foe=B.d?B.es[0]:null;if(c.fld){b2fdSet(B,c.fld,ev,U,'h'+i);if(c.ffv)B.F.n=40}if(c.fpet){const Q=b2pet(B);b2fdSet(B,B2FEL2[Q?Q.el:'']||'grove',ev,U,'h'+i)}if(c.fdb&&b2fk(B)){B.F.x=1;ev.push({w:'h'+i,t:'deep'})}if(c.ach){U.ach=1;ev.push({w:'h'+i,t:'eng'})}if(c.egg){(B.d?U:B).egg=1;ev.push({w:'h'+i,t:'egg'})}if(foe&&(c.fld||c.sh||c.heal))b2trig(B,foe,'guard',U,ev,'e0','h'+i);if(c.fex&&b2fk(B))B.F.n=Math.min(40,B.F.n+c.fex*(B.d?2:1));
@@ -299,7 +299,7 @@ const b2gaze=M=>Math.max(2,Math.round(Math.max(...M.mv.map(m=>m.v||0))*.35));
 // ход одного врага
 function b2act(B,i){const ev=[],E=B.es[i],al=b2live(B.hs);if(!E||E.dn||!al.length)return ev;const w='e'+i;E.sh=b2fk(B)==='ruins'?Math.floor(E.sh/2):0;
  // оглушённый босс приём не теряет, а откладывает; после этого два хода его не оглушить
- if(E.st.stun){E.st.stun=0;E.im=E.boss?3:1;ev.push({w,t:'skip'});if(!E.boss&&b2mv(E).i==='ult')E.mi++;return ev}if(E.im)E.im--;
+ if(E.st.stun){E.st.stun=0;E.im=Math.max(E.im||0,E.boss?3:1);ev.push({w,t:'skip'});if(!E.boss&&b2mv(E).i==='ult')E.mi++;return ev}if(E.im)E.im--;
  let M=b2mv(E);E.mi++;
  // каждый полный круг ходов враг злее: отсидеться за щитом не выйдет
  if(E.mi%E.mv.length===0&&!E.add){const v=Math.max(1,Math.round(Math.max(...E.mv.map(m=>m.v||0))*B2.RAGE));E.pow+=v;ev.push({w,t:'pow',v})}
