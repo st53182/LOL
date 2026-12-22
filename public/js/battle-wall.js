@@ -20,7 +20,7 @@ function b2wlTake(W,v,el,o){const K=B2WL[W.k],m=(K.wk===el?2:1)*(o.m||1),h=Math.
 function b2wlHurt(B,s,W,d,ev){if(d<=0)return;W.hp-=d;ev.push({w:'w'+s,t:'dmg',v:d,b:0});if(W.hp<=0)b2wlDrop(B,s,ev)}
 // ответ стены тому, кто ударил
 function b2wlBack(W,T,ev,w,k){const v=Math.max(1,Math.round(W.v*(k||1)));if(W.k==='fire'||W.k==='bolt'){b2raw(T,b2elm(T.res?T:null,v,W.k),ev,w);if(W.k==='bolt'&&T.hp>0)b2add(T,'weak',1,ev,w)}else if(W.k==='thorn')b2add(T,'wound',v,ev,w)}
-const b2wlN=(B,U,v)=>Math.round((v+b2stat(U,'agi',2))*(1+b2px(B,U,'wl')/100)*(B.d?1:1+.06*((B.L||1)-1)));
+const b2wlN=(B,U,v)=>Math.round((v+b2stat(U,'agi',2))*(1+b2px(B,U,'wl')/100)*(b2seal(U,'mason')?1.33:1)*(B.d?1:1+.06*((B.L||1)-1)));
 const b2wlV=(B,U,k)=>k==='ice'||k==='stone'||k==='mist'?0:k==='thorn'?2:Math.round(((k==='fire'?6:4)+Math.floor((U.b.mind||0)*.6))*(B.d?1:1+.06*((B.L||1)-1)));
 // карта, которая строит, чинит, ломает или обходит стены: до удара
 function b2wallPre(B,i,c,ev){const U=B.hs[i],E=b2wall(B,1);
@@ -28,7 +28,7 @@ function b2wallPre(B,i,c,ev){const U=B.hs[i],E=b2wall(B,1);
  if(c.wtk&&E){const H=b2wlHost(B,0);delete b2wlHost(B,1).wall;H.wall={...E,n:Math.max(E.n,2)};ev.push({w:'w0',t:'wtake'})}
  if(c.wby){U.ovr=1;ev.push({w:'h'+i,t:'wleap'})}
  if(c.wbm&&b2wall(B,0))b2wlDrop(B,0,ev);
- if(c.wal){const O=b2wall(B,0),same=O&&O.k===c.wal;b2wlSet(B,0,c.wal,b2wlN(B,U,c.whp)+(same?Math.round(O.hp*.5):0),b2wlV(B,U,c.wal),3,ev)}
+ if(c.wal){const O=b2wall(B,0),same=O&&O.k===c.wal;b2wlSet(B,0,c.wal,b2wlN(B,U,c.whp)+(same?Math.round(O.hp*.5):0),b2wlV(B,U,c.wal),b2seal(U,'mason')?4:3,ev)}
  if(c.wfx){const W=b2wall(B,0);if(W){const v=b2wlN(B,U,c.wfx);W.hp+=v;W.max=Math.max(W.max,W.hp);W.n=Math.min(6,W.n+1);ev.push({w:'w0',t:'wfix',v})}}}
 // удар картой героя по врагу за стеной: возвращает, какой силы удар идёт дальше
 function b2wallHit(B,i,v,c,ev,aim){const U=B.hs[i],W=b2wall(B,1),ph=b2phys(c);if(!W||U.ovr&&!aim)return v;const r=b2wlTake(W,Math.max(1,b2val(U,null,v,c.el)),c.el,{phys:ph,aim,m:c.wbk});b2wlHurt(B,1,W,r.d,ev);if(ph){b2wlBack(W,U,ev,'h'+i,U.wdr?.5:1);if(W.v)U.wdr=1}return U.hp<=0?0:Math.round(v*r.left)}
@@ -55,6 +55,7 @@ const b2wlAge=(B,s,ev)=>{const W=b2wall(B,s);if(W&&--W.n<=0)b2wlDrop(B,s,ev)};
 const B2PX={sp:{n:'заклинания и чары',cap:40},ph:{n:'удары оружием',cap:40},fire:{n:'огонь',cap:40},cold:{n:'холод',cap:40},bolt:{n:'молния',cap:40},poison:{n:'яд и раны',cap:40},mist:{n:'туман',cap:40},pa:{n:'удар зверей',cap:50},pl:{n:'здоровье зверей',cap:60},ls:{n:'вытягивание здоровья',cap:15},wl:{n:'прочность стен',cap:60},sh:{n:'щит',cap:25},hl:{n:'лечение',cap:50},cir:{n:'круги стихий',cap:60}};
 const pwStr=p=>Object.keys(p).filter(k=>B2PX[k]).map(k=>B2PX[k].n+' +'+p[k]+'%').join(', ');
 function b2power(h){const o={};for(const id of eqList(h)){const p=IT[id]&&IT[id].pw;if(p)for(const k in p)o[k]=Math.min(B2PX[k].cap,(o[k]||0)+p[k])}return Object.fromEntries(Object.keys(B2PX).filter(k=>o[k]).map(k=>[k,o[k]]))}
+const MSN={h:4,s:3}; // печать «Зодчий»: прибавка к лечению и щиту за своей стеной, в дуэли вдвое больше
 const b2px=(B,U,k)=>U&&U.px&&U.px[k]?U.px[k]*(B&&B.d?.5:1):0;
 // свойства вещей: p — сила на первом ранге, на втором ×1,5, на третьем ×2
 const GAFP={fire:{fire:8},venom:{poison:8},star:{bolt:8},frost:{cold:8},fog:{mist:8},thorn:{wl:12},blood:{ls:3},beast:{pa:9},stone:{sh:5},wind:{ph:5},echo:{cir:12},dawn:{hl:12},moss:{pl:12},rune:{sp:8},alpha:{pa:6,pl:8},leech:{ls:4},fort:{wl:15,sh:3},edge:{ph:8},ring:{cir:12,sp:3}},GAFR=[0,1,1.5,2];
@@ -64,7 +65,7 @@ for(const id in IT){const it=IT[id];if(!it.sl||it.pw)continue;const e=b2itEl(id)
 {const base=b2effX;b2effX=function(B,U,c,o,bst){o=base(B,U,c,o,bst);const X=k=>b2px(B,U,k),el=B2PX[o.el]?X(o.el):0,mg=!b2phys(c)&&!c.pet,up=(k,p)=>{if(o[k]&&p)o[k]=Math.round(o[k]*(1+p/100)+1e-9)};
  if(o.dmg){up('dmg',(mg?X('sp'):X('ph'))+el);const l=X('ls');if(l)o.lsp=l/100}up('bmb',X('sp')+el);if(o.wound)up('wound',X('poison')+(mg?X('sp')*.5:0));up('sh',X('sh'));up('heal',c.rwd?0:X('hl'));up('regen',X('hl'));
  if(o.pet&&(X('pa')||X('pl')))o.pet={...o.pet,atk:Math.round(o.pet.atk*(1+X('pa')/100)),hp:Math.round(o.pet.hp*(1+X('pl')/100))};if(o.pb&&(X('pa')||X('pl')))o.pb={...o.pb,...(o.pb.atk?{atk:Math.round(o.pb.atk*(1+X('pa')/100))}:{}),...(o.pb.hp?{hp:Math.round(o.pb.hp*(1+X('pl')/100))}:{})};
- const W=b2wall(B,0);if(c.wbm)o.dmg+=W?Math.round(W.hp*(B.d?.8:.7)):0;if(c.won&&W)o.dmg+=c.won;return o}}
+ const W=b2wall(B,0);if(c.wbm)o.dmg+=W?Math.round(W.hp*(B.d?.8:.7)):0;if(c.won&&W)o.dmg+=c.won;if(W&&o.dmg&&mg&&b2seal(U,'mason'))o.dmg+=4;if(W&&b2seal(U,'mason')){if(o.heal&&!c.rwd)o.heal+=MSN.h*(B.d?2:1);if(o.sh&&!c.wal)o.sh+=MSN.s*(B.d?2:1)}return o}}
 
 /* ---------- слова ---------- */
 {const base=b2wordsX;b2wordsX=function(c){const p=base(c);if(c.wal)p.push('ставит перед вами: '+B2WL[c.wal].n.toLowerCase()+', прочность от '+c.whp+' (с ловкостью больше), на 3 хода — '+B2WL[c.wal].x);if(c.wfx)p.push('чинит вашу стену на '+c.wfx+' и продлевает её на ход');if(c.wbr)p.push('сначала сносит стену врага');if(c.wbk)p.push('стену бьёт сильнее в '+c.wbk+' раза');if(c.wby)p.push('до конца хода ваши удары обходят стену врага');if(c.wbm)p.push('обрушивает вашу стену на врага: чем она прочнее, тем больнее');if(c.won)p.push('+'+c.won+' урона, пока стоит ваша стена');if(c.wtk)p.push('забирает стену врага себе');return p}}

@@ -35,10 +35,11 @@ const b2keep=(B,U)=>U.hold?U.sh:b2fk(B)==='ruins'?Math.floor(U.sh/2):0;
 
 /* ---------- печати колоды ---------- */
 // Колода, собранная вокруг одной темы, получает печать: постоянную прибавку. Разом действуют не больше двух — самые полные.
-const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf||c.wal||c.wfx||c.wbm||c.won)f.push('wall');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(B2ELS.includes(c.el)&&(c.dmg||c.wound||c.weak)||c.prm||c.rx)f.push('elem');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
+const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf||c.wal||c.wfx||c.wbm||c.won)f.push('wall');if(c.wal||c.wfx||c.wbm||c.won||c.wtk)f.push('mason');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(B2ELS.includes(c.el)&&(c.dmg||c.wound||c.weak)||c.prm||c.rx)f.push('elem');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
 const B2SEAL={
  venom:{i:'🩸',n:'Яд и кровь',q:9,x:'раны от ваших карт больше на 1'},
  wall:{i:'🛡',n:'Крепость',q:10,x:'каждый ход начинаете с 4 щита, в дуэли — с 8'},
+ mason:{i:'🧱',n:'Зодчий',q:4,x:'ваши стены прочнее на треть и стоят на ход дольше; пока стоит ваша стена, заклинания и чары бьют сильнее на 4, лечение больше на 4, щит от карт — на 3 (в дуэли на 8 и 6)'},
  pack:{i:'🐾',n:'Стая',q:7,x:'ваши приспешники приходят с +6 здоровья и +1 к удару'},
  land:{i:'🗺',n:'Хозяин земли',q:5,x:'поле держится на раунд дольше'},
  trick:{i:'🂠',n:'Тайник',q:4,x:'секреты дешевле на 1'},

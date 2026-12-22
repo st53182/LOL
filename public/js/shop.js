@@ -13,7 +13,7 @@ const shopOwn=(h,id)=>dkOf(h).a.filter(x=>x===id).length+(ARCH_CARDS[h.arch]||[]
 const shopGift0=()=>acctOn()&&AUTH.gift?SHOP.gifts.slice(PROF.gift||0).reduce((a,v)=>a+v,0):0,shopGiftS=()=>acctOn()?(AUTH.gifts||[]).reduce((a,v)=>a+v,0):0,shopGift=()=>shopGift0()+shopGiftS();
 // что на герое и какие карты ему подойдут
 function shopGear(h,S){const g=b2gear(h),r=b2resT(g.res),pick=IT[h.eq&&h.eq[S.it]]?S.it:'',it=pick&&IT[h.eq[pick]],e=it&&b2itEl(h.eq[pick]),W={str:'удары',agi:'щит',mind:'раны, молнии и поле',cha:'лечение и приспешники'},top=ST.filter(s=>W[s]).sort((a,b)=>eff(h,b)-eff(h,a))[0];
- return`<h3 class="h3">Надето</h3><div class="shgear">${SLOTS.map(([k,nm])=>{const id=h.eq&&h.eq[k],x=id&&IT[id];return`<button class="shit ${x?'on':''} ${x&&x.r?'r':''} ${k===pick?'sel':''}" ${x?`data-a="cshopi" data-v="${k}" aria-pressed="${k===pick}"`:'disabled'} aria-label="${nm}: ${x?esc(x.n):'пусто'}">${x?aimg('item-'+id,'sico'):'<span class="sico ph"></span>'}<span>${x?esc(x.n):nm}</span></button>`}).join('')}</div>
+ return`<h3 class="h3">Надето</h3><div class="shgear">${SLOTS.map(([k,nm])=>{const id=h.eq&&h.eq[k],x=id&&IT[id];return`<button class="shit ${x?'on':''} ${x&&x.r?'r':''} ${k===S.it?'sel':''}" ${x?`data-a="cshopi" data-v="${k}" aria-pressed="${k===pick}"`:`data-a="cshopi" data-v="${k}" aria-pressed="${k===S.it}"`} aria-label="${nm}: ${x?esc(x.n):'пусто'}">${x?aimg('item-'+id,'sico'):'<span class="sico ph"></span>'}<span>${x?esc(x.n):nm}</span>${slotBadge(h,k)}</button>`}).join('')}</div>${SLN[S.it]?slotHTML(h,S.it,!heroBusy(h)):''}
  ${it?`<p class="small shinf"><b>${esc(it.n)}</b>: ${bstr(it)||'без прибавок'}${e?`. ${it.sl==='hand'?'Ваши стальные удары бьют стихией «'+B2EL[e][1]+'»':'Защищает от '+B2EL[e][2]+' на '+Math.round(b2itRes(h.eq[pick])*100)+'%'} ${B2EL[e][0]}`:''}${it.r&&it.card&&CARDS[it.card]?`. Даёт карту «${esc(CARDS[it.card].n)}»`:''}.</p>`:''}
  <p class="small mut">${ST.map(s=>SN[s]+' '+eff(h,s)).join(' · ')}. Лучше всего ложатся ${W[top]}.${g.wel?' Удары: '+B2EL[g.wel][0]+' '+B2EL[g.wel][1]+'.':''}${r?' Защита: '+r+'.':''}${pwStr(b2power(h))?' <b>Сила вещей:</b> '+pwStr(b2power(h))+'.':''}</p>`}
 function cshopHTML(S){const h=shopHero(),t=SHOP_T.some(x=>x[0]===S.f)?S.f:'all';if(!h)return'<h2>Лавка карт</h2><p class="mut">Сначала создайте героя.</p><button class="btn" data-a="close" style="width:100%">Закрыть</button>';
@@ -30,7 +30,7 @@ function cshopHTML(S){const h=shopHero(),t=SHOP_T.some(x=>x[0]===S.f)?S.f:'all';
  <div class="ctl2" style="margin-top:12px"><button class="btn" data-a="deck" data-id="${esc(h.id)}">Колода героя</button><button class="btn pri" data-a="close">Закрыть</button></div>`}
 {const base=sheetHTML;sheetHTML=function(S){return S&&S.kind==='cshop'?cshopHTML(S):base(S)}}
 Object.assign(A,{
- cshop(d){UI.sheet={kind:'cshop',hid:d.id||null,f:'all'}},
+ cshop(d){UI.sheet={kind:'cshop',hid:d.id||null,f:SHOP_T.some(x=>x[0]===d.f)?d.f:'all'}},
  cshoph(d){if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.hid=d.id},
  cshopi(d){const S=UI.sheet;if(S&&S.kind==='cshop')S.it=S.it===d.v?'':d.v},
  async cgift(){const h0=shopHero();if(!h0||heroBusy(h0)||!shopGift()||UI.giftOn)return;UI.giftOn=1;const id=h0.id;let v=shopGift0();if(v){PROF.gift=SHOP.gifts.length;saveProf()}

@@ -9,8 +9,8 @@ function needIt(){if(needIt.s)return needIt.s;const s=new Set();Object.values(HA
  Object.values(EP).forEach(e=>Object.values(e.n||{}).forEach(n=>(n.opts||[]).forEach(o=>{if(o.item)s.add(o.item)})));return needIt.s=s}
 const isLock=(h,id)=>(h.lock||[]).includes(id);
 // лишнее: не лучше надетого на том же месте (или в рюкзаке уже есть три вещи лучше), не под замком, не реликвия и не последняя нужная в пути
-function junkOf(h){const out=[],left={};allIt(h).forEach(x=>{const b=baseIt(x);left[b]=(left[b]||0)+1});
- h.inv.map((id,k)=>({id,k})).filter(({id})=>IT[id].sl&&!IT[id].sup&&!isLock(h,id)).sort((a,b)=>gscore(h,a.id)-gscore(h,b.id)).forEach(o=>{
+function junkOf(h){const out=[],left={},best=new Set(Object.values(fitBest(h).eq));allIt(h).forEach(x=>{const b=baseIt(x);left[b]=(left[b]||0)+1});
+ h.inv.map((id,k)=>({id,k})).filter(({id})=>IT[id].sl&&!IT[id].sup&&!isLock(h,id)&&!best.has(id)).sort((a,b)=>gscore(h,a.id)-gscore(h,b.id)).forEach(o=>{
   const b=baseIt(o.id),w=h.eq&&h.eq[IT[o.id].sl];const s=gscore(h,o.id),sl=IT[o.id].sl;if((!w||s>gscore(h,w))&&h.inv.filter((x,q)=>q!==o.k&&IT[x].sl===sl&&gscore(h,x)>s).length<3)return;if(needIt().has(b)&&left[b]<2)return;left[b]--;out.push(o)});return out}
 function sellJunk(h){const L=junkOf(h);if(!L.length)return false;const g=L.reduce((a,o)=>a+sellPrice(o.id),0),ks=new Set(L.map(o=>o.k));
  h.inv=h.inv.filter((_,k)=>!ks.has(k));h.gold+=g;if(h.gain)h.gain.gold+=g;toast('Продано вещей: '+L.length+', +'+g+' золота');if(UI.sheet&&UI.sheet.kind==='bag')log(h.name+' продаёт лишнее: вещей — '+L.length+', +'+g+' зол.');UI.junk=0;return true}
@@ -51,15 +51,30 @@ function rollLoot(h,rare){const mates=G&&G.heroes&&G.heroes.includes(h)?G.heroes
   for(let q=0;q<2;q++){const L=q&&R()<.4?GRAR:GCOM,rk=rankFor(lvl,R),aa=Object.keys(GAFF);c.stock.push(L[Math.floor(R()*L.length)]+'~'+aa[Math.floor(R()*aa.length)]+(rk>1?rk:''))}c.stock=[...new Set(c.stock)].slice(0,8)});
  put(G.cells,1);Object.values(G.maps||{}).forEach((m,z)=>put(m.cells,z+2));return r}}
 
+/* ---------- место на герое: что туда подойдёт ---------- */
+const slotFit=(h,sl)=>h.inv.map((id,k)=>({id,k})).filter(x=>IT[x.id]&&IT[x.id].sl===sl).sort((a,b)=>fitOf(h,sl,b.id)-fitOf(h,sl,a.id)||gscore(h,b.id)-gscore(h,a.id));
+const slotBadge=(h,sl)=>{const L=slotFit(h,sl),L0=L[0];if(!L0)return'';const up=fitUp(h,L0.id);return`<span class="slb ${up?'up':''}" aria-hidden="true">${up?'▲ ':''}${L.length}</span>`};
+// чем станет герой, если надеть id (или снять, если пусто): разница по характеристикам, здоровью и силе вещей
+function slotDiff(h,sl,id){const q={...h,eq:{...h.eq,[sl]:id||null},inv:[]},o=[],P=b2power(h),Q=b2power(q),put=(n,v,u)=>{if(v)o.push(`<span class="${v>0?'up':'lo'}">${n} ${v>0?'+':'−'}${Math.abs(v)}${u||''}</span>`)};
+ for(const s of ST)put(SN[s],bonus(q,s)[0]-bonus(h,s)[0]);put('Здоровье',hpMax(q)-hpMax(h));for(const k in B2PX)put(B2PX[k].n,(Q[k]||0)-(P[k]||0),'%');return o.join(', ')}
+function slotHTML(h,sl,can){const w=h.eq&&h.eq[sl],L=slotFit(h,sl),line=(id,btn,on)=>{const it=IT[id],e=b2itEl(id),cd=it.card&&CARDS[it.card],d=on?'':slotDiff(h,sl,id),p=on?0:Math.round(fitPct(h,sl,id)),y=fitWhy(h,id);
+  return`<div class="slrow ${on?'on':''} ${it.r?'r':''}">${aimg('item-'+id,'iico')}<div><b>${esc(it.n)}</b><div class="small mut">${on?'надето · ':''}${bstr(it)||'без прибавок'}${e?' · '+B2EL[e][0]+(sl==='hand'?' удары: ':' защита: ')+B2EL[e][1]:''}</div>${cd?`<div class="small mut">карта «${esc(cd.n)}»: ${esc(cardFx(cd,h,null))}</div>`:''}${on?'':`<div class="small sld">${d||'<span class="mut">характеристики не изменятся</span>'}</div>${w&&p?`<div class="small sld"><span class="${p>0?'up':'lo'}">Ваша колода ${p>0?'сильнее':'слабее'} примерно на ${Math.abs(p)}%</span></div>`:''}`}${y?`<div class="small mut">Помогает: ${y}</div>`:''}</div>${btn}</div>`};
+ return`<div class="slbox" id="slbox"><div class="slh"><b>${SLN[sl]}</b><button class="btn sm ghost" data-a="slotx">Свернуть</button></div>
+ ${w?line(w,can?`<button class="btn sm" data-a="uneq" data-s="${sl}">Снять</button>`:'',1):'<p class="small mut">Сейчас пусто.</p>'}
+ ${L.length?`<p class="small mut">Подойдёт из рюкзака: ${L.length}. Сверху то, что лучше подходит вашей колоде.</p>${L.map(({id})=>line(id,can?`<button class="btn sm pri" data-a="sleq" data-id="${id}" aria-label="Надеть: ${esc(IT[id].n)}">Надеть</button>`:'')).join('')}`:'<p class="small mut">В рюкзаке нет вещей для этого места. Они попадаются в сундуках, у торговцев и после боёв.</p>'}${can||!L.length?'':'<p class="small mut">Сейчас переодеться нельзя.</p>'}</div>`}
+const slShow=()=>setTimeout(()=>{const e=document.getElementById('slbox');if(e)e.scrollIntoView({block:'nearest',behavior:'smooth'})},60);
+A.slot=d=>{UI.slot=UI.slot===d.s?'':d.s;if(UI.slot)slShow()};A.slotx=()=>{UI.slot='';if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.it=''};
+A.sleq=d=>gearDo(h=>{const k=h.inv.indexOf(d.id),n=k>=0&&IT[d.id].n;if(k<0||!equip(h,k))return false;if(G&&G.heroes&&G.heroes.includes(h))log(h.name+' надевает «'+n+'».');toast('Надето: '+n);return true});
+
 /* ---------- рюкзак ---------- */
 const byUse=h=>{const n={};h.inv.forEach((id,k)=>{if(IT[id].use)(n[id]=n[id]||[]).push(k)});return n};
 function bagHTML(h,o){const J=junkOf(h),js=new Set(J.map(x=>x.k)),sum=J.reduce((a,x)=>a+sellPrice(x.id),0),can=o.eq,uses=byUse(h);
  const gear=h.inv.map((id,k)=>({id,k})).filter(x=>IT[x.id].sl).sort((a,b)=>SLOTS.findIndex(s=>s[0]===IT[a.id].sl)-SLOTS.findIndex(s=>s[0]===IT[b.id].sl)||gscore(h,b.id)-gscore(h,a.id));
- const row=({id,k})=>{const w=h.eq&&h.eq[IT[id].sl],up=!w||gscore(h,id)>gscore(h,w);
+ const row=({id,k})=>{const up=fitUp(h,id);
   const cd=IT[id].card&&CARDS[IT[id].card],t=cd?'карта «'+esc(cd.n)+'»':'';
-  return itemRow(id,k,o).replace(t||'\0',t&&t+': '+esc(cardFx(cd,h,null))).replace('</b>','</b>'+(up?' <span class="gup" title="Лучше надетого">▲</span>':'')).replace('class="item ','class="item gitem '+(js.has(k)&&UI.junk?'junk ':''))
+  return itemRow(id,k,o).replace(t||'\0',t&&t+': '+esc(cardFx(cd,h,null))).replace('</b>','</b>'+(up?' <span class="gup" title="Лучше надетого для вашей колоды">▲</span>':'')).replace('class="item ','class="item gitem '+(js.has(k)&&UI.junk?'junk ':''))
    .replace(/<\/div>$/,can?`<button class="glk ${isLock(h,id)?'on':''}" data-a="lockit" data-id="${id}" aria-pressed="${isLock(h,id)}" aria-label="${isLock(h,id)?'Снять замок':'Не продавать'}: ${esc(IT[id].n)}" title="Замок: вещь не попадёт в «лишнее»">${isLock(h,id)?'🔒':'🔓'}</button></div>`:'</div>')};
- const sellBox=can&&J.length?`<div class="jbox">${UI.junk?`<p class="small">Уйдут вещи не лучше надетых и те, вместо которых уже есть три лучше, — ниже они отмечены. Нужную оставьте замком 🔓. Последняя верёвка, сапоги и другие вещи для трудной местности не продаются.</p><div class="ctl2"><button class="btn pri" data-a="junkgo">Продать ${J.length} за ${sum} зол.</button><button class="btn ghost" data-a="junk">Отмена</button></div>`
+ const sellBox=can&&J.length?`<div class="jbox">${UI.junk?`<p class="small">Уйдут вещи не лучше надетых и те, вместо которых уже есть три лучше (подходящие под колоду останутся), — ниже они отмечены. Нужную оставьте замком 🔓. Последняя верёвка, сапоги и другие вещи для трудной местности не продаются.</p><div class="ctl2"><button class="btn pri" data-a="junkgo">Продать ${J.length} за ${sum} зол.</button><button class="btn ghost" data-a="junk">Отмена</button></div>`
   :`<button class="btn" data-a="junk">Продать лишнее: ${J.length} · +${sum} зол.</button>`}</div>`:'';
  return`<h3 class="h3">Рюкзак</h3>${can?`<label class="asl"><input type="checkbox" data-a="asell" ${h.asl?'checked':''}> Слабые находки сразу продавать</label>`:''}${sellBox}
  <div class="items">${Object.entries(uses).map(([id,ks])=>itemRow(id,ks[0],o).replace('class="item ','class="item gitem ').replace('</b>',ks.length>1?` ×${ks.length}</b>`:'</b>')).join('')}${gear.map(row).join('')||(Object.keys(uses).length?'':'<p class="mut">Пусто.</p>')}</div>`}

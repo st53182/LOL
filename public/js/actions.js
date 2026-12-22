@@ -100,7 +100,7 @@ function flyFrom(t){if(!t)return;const r=t.getBoundingClientRect();UI.fly={x:r.l
 function syncPick(h){if(NET.room&&NET.room.players.some(p=>p.pid===NET.pid&&p.hero.id===h.id))wsSend({t:'pick',hero:strip(h)})}
 function gearDo(fn){const S=UI.sheet;if(!S)return;
  if(S.kind==='bag'){if(!myTurn()||!G)return;if(fn(act()))commit();return}
- if(S.kind==='hero'){const h=roster.find(x=>x.id===S.id);if(!h||heroBusy(h))return;if(fn(h)){saveR();syncPick(h)}}}
+ if(S.kind==='hero'||S.kind==='cshop'){const h=S.kind==='cshop'?shopHero():roster.find(x=>x.id===S.id);if(!h||heroBusy(h))return;if(fn(h)){saveR();syncPick(h)}}}
 
 /* ---------- запуск ---------- */
 {const q=new URLSearchParams(location.search).get('room');if(q)UI.codeDraft=q.replace(/\D/g,'').slice(0,4)}
