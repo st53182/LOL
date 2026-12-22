@@ -2,9 +2,32 @@
 // Postgres по DATABASE_URL (таблицы tk_*), без него — в памяти (для локальной проверки).
 const crypto = require('crypto');
 let pool = null, ready = null;
-const mem = { users: [], sessions: new Map(), heroes: new Map(), portraits: new Map() };
+const mem = { users: [], sessions: new Map(), heroes: new Map(), portraits: new Map(), gifts: new Map() };
 const LOGIN_RE = /^[A-Za-zА-Яа-яЁё0-9_.\-]{3,24}$/;
 const MAX_HEROES = 12;
+// Подарки золотом: кому — решается один раз, при первом запуске сервера с этим подарком, и записывается в tk_gifts. Забрать можно один раз.
+// from — с какого времени игрок должен был играть (герой, профиль или вход), made — аккаунт заведён раньше этого времени. Строка с user_id 0 — отметка «уже роздано».
+const GIFTS = [{ k: 'd2112', gold: 500, from: '2026-12-21T00:00:00+02:00', made: '2026-12-22T00:00:00+02:00' }];
+async function giftDeal(g) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    const m = await c.query('insert into tk_gifts (user_id, k, gold, took) values (0, $1::text, 0, now()) on conflict do nothing returning k', [g.k]);
+    if (m.rowCount) {
+      const r = await c.query(`insert into tk_gifts (user_id, k, gold) select u.id, $1::text, $2::int from tk_users u where u.created < $4::timestamptz and (
+        exists (select 1 from tk_heroes h where h.user_id = u.id and h.upd >= $5::bigint) or exists (select 1 from tk_profile p where p.user_id = u.id and p.upd >= $5::bigint)
+        or exists (select 1 from tk_sessions s where s.user_id = u.id and s.created >= $3::timestamptz)) on conflict do nothing`, [g.k, g.gold, g.from, g.made, Date.parse(g.from)]);
+      console.log('подарок ' + g.k + ': игроков', r.rowCount);
+    }
+    await c.query('commit');
+  } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+}
+async function giftsGet(uid) { await init(); if (pool) return (await pool.query('select k, gold from tk_gifts where user_id=$1 and took is null order by created', [uid])).rows; return (mem.gifts.get(uid) || []).filter(g => !g.took).map(g => ({ k: g.k, gold: g.gold })); }
+async function giftTake(uid) {
+  await init(); if (pool) return { gold: (await pool.query('update tk_gifts set took = now() where user_id=$1 and took is null returning gold', [uid])).rows.reduce((a, r) => a + r.gold, 0) };
+  let v = 0; for (const g of mem.gifts.get(uid) || []) if (!g.took) { g.took = 1; v += g.gold; } return { gold: v };
+}
+async function giftsSum() { await init(); if (!pool) return null; return (await pool.query('select k, max(gold)::int gold, count(*)::int n, count(took)::int took from tk_gifts where user_id > 0 group by k order by k')).rows; }
 function init() {
   if (ready) return ready;
   ready = (async () => {
@@ -16,6 +39,8 @@ function init() {
     await pool.query(`create table if not exists tk_heroes (user_id int not null references tk_users(id) on delete cascade, hero_id text not null, data jsonb not null, upd bigint not null default 0, primary key (user_id, hero_id))`);
     await pool.query(`create table if not exists tk_profile (user_id int primary key references tk_users(id) on delete cascade, data jsonb not null, upd bigint not null default 0)`);
     await pool.query(`create table if not exists tk_portraits (id text primary key, img bytea not null, created timestamptz default now())`);
+    await pool.query(`create table if not exists tk_gifts (user_id int not null, k text not null, gold int not null, created timestamptz default now(), took timestamptz, primary key (user_id, k))`);
+    for (const g of GIFTS) await giftDeal(g).catch(e => console.warn('подарок ' + g.k + ':', e.message));
   })().catch(e => { console.warn('аккаунты: база недоступна —', e.message); pool = null; });
   return ready;
 }
@@ -43,7 +68,7 @@ async function register(login, pass) {
     catch (e) { if (e.code === '23505') throw err('Такой логин уже занят.'); throw e; }
   } else {
     if (mem.users.some(u => u.login_l === login.toLowerCase())) throw err('Такой логин уже занят.');
-    uid = mem.users.length + 1; mem.users.push({ id: uid, login, login_l: login.toLowerCase(), salt, hash, created: new Date() });
+    uid = mem.users.length + 1; mem.users.push({ id: uid, login, login_l: login.toLowerCase(), salt, hash, created: new Date() }); mem.gifts.set(uid, GIFTS.map(g => ({ k: g.k, gold: g.gold }))); // в памяти — только для локальной проверки
   }
   return { token: await newSession(uid), login };
 }
@@ -96,4 +121,4 @@ async function profilePut(uid, p) {
   await init(); if (pool) await pool.query('insert into tk_profile (user_id, data, upd) values ($1, $2, $3) on conflict (user_id) do update set data = excluded.data, upd = excluded.upd', [uid, p, Date.now()]); else (mem.profile || (mem.profile = new Map())).set(uid, p);
   return { ok: true };
 }
-module.exports = { profileGet, profilePut, mode, init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };
+module.exports = { giftsGet, giftTake, giftsSum, profileGet, profilePut, mode, init, register, login, auth, logout, heroesGet, heroesPut, heroDel, portraitSave, portraitGet };

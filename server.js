@@ -81,15 +81,16 @@ const server = http.createServer((req, res) => {
   // испытание недели: зерно карты недели и таблица; результат — исход, дни, печати (очки считает сервер)
   if (url.pathname === '/api/weekly' && req.method === 'GET') { weekly.current().then(d => json(res, 200, d)).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
   if (url.pathname === '/api/weekly' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(weekIp, ip, 12, 3600e3); return weekly.submit(b); });
-  if (url.pathname === '/api/stats' && req.method === 'GET') { stats.summary().then(d => json(res, 200, d)).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
+  if (url.pathname === '/api/stats' && req.method === 'GET') { stats.summary().then(async d => json(res, 200, { ...d, gifts: await accounts.giftsSum().catch(() => null) })).catch(e => json(res, 500, { error: String(e.message || e) })); return; }
   // аккаунты и герои
   if (url.pathname === '/api/auth/register' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 20, 3600e3); return accounts.register(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/login' && req.method === 'POST') return bodyRoute(req, res, 4096, (b, ip) => { limitIp(authIp, ip, 30, 3600e3); return accounts.login(b && b.login, b && b.password); });
   if (url.pathname === '/api/auth/logout' && req.method === 'POST') { accounts.logout(bearer(req)).then(() => json(res, 200, { ok: true })).catch(() => json(res, 200, { ok: true })); return; }
   if (url.pathname === '/api/me' && req.method === 'GET') {
-    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, gift: +new Date(u.created) < GIFT_T ? 1 : 0, heroes: await accounts.heroesGet(u.id), profile: await accounts.profileGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
+    accounts.auth(bearer(req)).then(async u => u ? json(res, 200, { login: u.login, gift: +new Date(u.created) < GIFT_T ? 1 : 0, gifts: await accounts.giftsGet(u.id).catch(() => []), heroes: await accounts.heroesGet(u.id), profile: await accounts.profileGet(u.id) }) : json(res, 401, { error: 'Нужно войти.' })).catch(e => json(res, 500, { error: String(e.message || e) }));
     return;
   }
+  if (url.pathname === '/api/gift' && req.method === 'POST') return bodyRoute(req, res, 1024, async () => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.giftTake(u.id); });
   if (url.pathname === '/api/profile' && req.method === 'PUT') return bodyRoute(req, res, 160 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.profilePut(u.id, b && b.profile); });
   if (url.pathname === '/api/heroes' && req.method === 'PUT') return bodyRoute(req, res, 900 * 1024, async b => { const u = await accounts.auth(bearer(req)); if (!u) throw Object.assign(new Error('Нужно войти.'), { status: 401 }); return accounts.heroesPut(u.id, b && b.heroes); });
   if (url.pathname.startsWith('/api/heroes/') && req.method === 'DELETE') {

@@ -9,8 +9,8 @@ const shopKind=id=>{const c=b2card(id);return c.fld||c.fon||c.fex||c.fbx?'fld':c
 const SHOP_T=[['all','Все'],['atk','Удары'],['def','Защита'],['skl','Хитрости'],['cln','Снять вред'],['call','Вызов'],['pet','Усилить зверя'],['vs','Против зверя'],['fld','Поле'],['sec','Секреты'],['chn','Подготовка'],['syn','Связки'],['odd','Необычные']];
 const shopHero=()=>{const S=UI.sheet||{},free=roster.filter(h=>!h.watch);return free.find(h=>h.id===S.hid)||free.find(h=>h.id===UI.myHero&&!heroBusy(h))||free.find(h=>!heroBusy(h))||free[0]};
 const shopOwn=(h,id)=>dkOf(h).a.filter(x=>x===id).length+(ARCH_CARDS[h.arch]||[]).filter(x=>x===id).length;
-// подарки тем, у кого аккаунт был до обновления: каждый один раз на игрока, в профиле (gift) — сколько уже забрал
-const shopGift=()=>acctOn()&&AUTH.gift?SHOP.gifts.slice(PROF.gift||0).reduce((a,v)=>a+v,0):0;
+// подарки: старые (SHOP.gifts) отмечены в профиле (gift — сколько уже забрал), новые раздаёт и считает сервер (GIFTS в accounts.js)
+const shopGift0=()=>acctOn()&&AUTH.gift?SHOP.gifts.slice(PROF.gift||0).reduce((a,v)=>a+v,0):0,shopGiftS=()=>acctOn()?(AUTH.gifts||[]).reduce((a,v)=>a+v,0):0,shopGift=()=>shopGift0()+shopGiftS();
 // что на герое и какие карты ему подойдут
 function shopGear(h,S){const g=b2gear(h),r=b2resT(g.res),pick=IT[h.eq&&h.eq[S.it]]?S.it:'',it=pick&&IT[h.eq[pick]],e=it&&b2itEl(h.eq[pick]),W={str:'удары',agi:'щит',mind:'раны',cha:'лечение и приспешники'},top=ST.filter(s=>W[s]).sort((a,b)=>eff(h,b)-eff(h,a))[0];
  return`<h3 class="h3">Надето</h3><div class="shgear">${SLOTS.map(([k,nm])=>{const id=h.eq&&h.eq[k],x=id&&IT[id];return`<button class="shit ${x?'on':''} ${x&&x.r?'r':''} ${k===pick?'sel':''}" ${x?`data-a="cshopi" data-v="${k}" aria-pressed="${k===pick}"`:'disabled'} aria-label="${nm}: ${x?esc(x.n):'пусто'}">${x?aimg('item-'+id,'sico'):'<span class="sico ph"></span>'}<span>${x?esc(x.n):nm}</span></button>`}).join('')}</div>
@@ -33,7 +33,9 @@ Object.assign(A,{
  cshop(d){UI.sheet={kind:'cshop',hid:d.id||null,f:'all'}},
  cshoph(d){if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.hid=d.id},
  cshopi(d){const S=UI.sheet;if(S&&S.kind==='cshop')S.it=S.it===d.v?'':d.v},
- cgift(){const h=shopHero();const v=shopGift();if(!h||heroBusy(h)||!v)return;PROF.gift=SHOP.gifts.length;h.gold+=v;UI.sheet.hid=h.id;saveR();saveProf();syncPick(h);try{sfx('buff',0,.7)}catch(e){}toast(h.name+' получает '+v+' золота')},
+ async cgift(){const h0=shopHero();if(!h0||heroBusy(h0)||!shopGift()||UI.giftOn)return;UI.giftOn=1;const id=h0.id;let v=shopGift0();if(v){PROF.gift=SHOP.gifts.length;saveProf()}
+  if(shopGiftS())try{const r=await fetch('/api/gift',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+AUTH.token},body:'{}'});if(!r.ok)throw 0;const j=await r.json();v+=int(j.gold,0,20000,0);AUTH.gifts=[];LS.set(AUTH_K,AUTH)}catch(e){toast('Подарок не забрался: нет связи. Попробуйте ещё раз')}
+  UI.giftOn=0;const h=roster.find(x=>x.id===id);if(h&&v){h.gold+=v;if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.hid=id;saveR();syncPick(h);try{sfx('buff',0,.7)}catch(e){}toast(h.name+' получает '+v+' золота')}render()},
  cshopf(d){if(UI.sheet&&UI.sheet.kind==='cshop')UI.sheet.f=d.v},
  cshopb(d){const h=shopHero(),id=d.id;if(!h||!UI.sheet||UI.sheet.kind!=='cshop'||!shopCards().includes(id)||heroBusy(h))return;const p=shopPrice(id),k=dkOf(h);if(h.gold<p||k.a.length>=DK_MAXA||shopOwn(h,id)>=SHOP.max)return;
   const full=dkFull(h);UI.sheet.hid=h.id;h.gold-=p;k.a.push(id);if(full)k.r.push(id);saveR();syncPick(h);try{sfx('card',0,.5)}catch(e){}toast('«'+CARDS[id].n+'» — '+(full?'в запасе: колода полна':'в колоде'))}});
