@@ -11,9 +11,9 @@ const b2cirN=(U,el)=>U&&U.cir&&U.cir[el]||0,b2cirAll=U=>B2CIRK.reduce((a,k)=>a+b
 function b2circle(B,i,c,id,ev){const U=B.hs[i],el=(b2card(id)||{}).el;if(!c.spl||!B2CIR[el])return;const C=U.cir={...(U.cir||{})};if(c.cad)B2CIRK.forEach(k=>{if(k!==el)C[k]=(C[k]||0)+1});C[el]=(C[el]||0)+(c.cir>1?2:1);
  for(const k of [el,...B2CIRK.filter(k=>k!==el)])if((C[k]||0)>=3){C[k]-=3;b2cirGo(B,i,k,ev);if(!b2live(B.es).some(j=>B.es[j].hp>0))break}}
 function b2cirGo(B,i,k,ev){const U=B.hs[i],w='h'+i,p=Math.floor((U.b.mind||0)*(B.d?.3:1))+(B.d?0:Math.round((B.L||1)*.7)),q=(b2seal(U,'elem')?1.2:1)*(B.d?.42:1)*(1+b2px(B,U,'cir')/100),n=v=>Math.round((v+p)*q),L=()=>b2live(B.es).filter(j=>B.es[j].hp>0),j=B.d?0:L()[0],E=B.es[j];ev.push({w,t:'circle',v:B2CIRK.indexOf(k)});if(!E)return;
- if(k==='fire')L().forEach(z=>b2raw(B.es[z],b2elm(B.es[z],n(14),'fire'),ev,'e'+z));
- else if(k==='cold'){b2raw(E,b2elm(E,n(8),'cold'),ev,'e'+j);b2add(E,'weak',B.d?1:2,ev,'e'+j);if(E.hand){E.nfz=Math.min(3,(E.nfz||0)+1);ev.push({w:'e'+j,t:'ice',v:1})}}
- else if(k==='bolt'){b2raw(E,b2elm(E,n(9),'bolt'),ev,'e'+j);b2chain(B,j,n(9),B.d?1:3,'bolt',ev);U.nx=Math.min(6,(U.nx||0)+1);ev.push({w,t:'nx',v:1})}
+ if(k==='fire')L().forEach(z=>b2raw(B.es[z],b2wlVia(B,b2elm(B.es[z],n(14),'fire'),'fire',ev),ev,'e'+z));
+ else if(k==='cold'){b2raw(E,b2wlVia(B,b2elm(E,n(8),'cold'),'cold',ev),ev,'e'+j);b2add(E,'weak',B.d?1:2,ev,'e'+j);if(E.hand){E.nfz=Math.min(3,(E.nfz||0)+1);ev.push({w:'e'+j,t:'ice',v:1})}}
+ else if(k==='bolt'){b2raw(E,b2wlVia(B,b2elm(E,n(9),'bolt'),'bolt',ev),ev,'e'+j);b2chain(B,j,n(9),B.d?1:3,'bolt',ev);U.nx=Math.min(6,(U.nx||0)+1);ev.push({w,t:'nx',v:1})}
  else if(k==='poison')L().forEach(z=>b2add(B.es[z],'wound',Math.round((4+p*.3)*q),ev,'e'+z));
  else{const v=n(12);U.sh+=v;ev.push({w,t:'sh',v});U.wrd=Math.min(3,(U.wrd||0)+1);ev.push({w,t:'ward',v:1});b2take(U,B.d?1:2,b2rnd(B))}}
 {const base=b2effX;b2effX=function(B,U,c,o,bst){o=base(B,U,c,o,bst);if(c.spl){const r=b2cirN(U,c.el)+(c.cir>1?2:1)>=3;if(r)o.crdy=1;if(r&&c.cbd&&o.dmg)o.dmg+=c.cbd;if(r&&c.cbs&&o.sh)o.sh+=c.cbs;if(r&&c.cbw&&o.wound)o.wound+=c.cbw;if(c.cal&&o.dmg)o.dmg+=c.cal*b2cirAll(U)}return o}}

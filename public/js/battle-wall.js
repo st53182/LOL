@@ -1,22 +1,26 @@
 // Туманный Компас — стены на поле боя, сила вещей и вытягивание здоровья. Правила; экран — внизу этого же файла.
 // Стена стоит перед стороной: в походе своя — B.wall, вражеская — B.es[0].wall, в дуэли — у каждого бойца U.wall. W={k вид, hp, max, v сила ответа, n сколько ходов простоит}.
-// hold 1 — держит обычные удары, 2 — ещё и чары; half — гасит половину любого удара; без них удар проходит, но бьющий обожжётся.
-// Обычный удар — стальная карта, даже если стихию ей дало оружие; чары — карты со своей стихией. Удары по всем, раны и приёмы врага стену не замечают.
+// hold 1 — держит обычные удары целиком, 2 — ещё и чары по одной цели. Всё, что проходит сквозь стену, слабее на cut, а от противоположной стихии (wk) — ещё на B2WOP. Сколько стена погасила, столько прочности и потеряла.
+// Обычный удар — стальная карта, даже если стихию ей дало оружие; чары — карты со своей стихией. Раны, мины и стихийные реакции стену не замечают.
 const B2WL={
- ice:{i:'🧊',n:'Ледяная стена',hold:1,wk:'fire',x:'обычные удары вязнут в ней, пока не разобьёшь; чары пролетают поверх. Огонь плавит её вдвое быстрее'},
- stone:{i:'🧱',n:'Каменная стена',hold:2,wk:'bolt',x:'держит и удары, и чары по одной цели. Молния крошит её вдвое быстрее'},
- thorn:{i:'🌵',n:'Терновая стена',hold:1,wk:'fire',x:'держит обычные удары, и каждый, кто в неё бьёт, получает рану. Огонь жжёт её вдвое быстрее'},
- fire:{i:'🔥',n:'Огненная стена',hold:0,wk:'cold',x:'удар проходит сквозь неё, но бьющий обожжётся. Чары огня не боятся. Холод гасит её вдвое быстрее'},
- bolt:{i:'⚡',n:'Грозовая сеть',hold:0,wk:'steel',x:'удар проходит, но бьющего бьёт током и ослабляет. Обычные удары рвут её вдвое быстрее'},
- mist:{i:'🌫',n:'Стена тумана',hold:0,half:1,wk:'bolt',x:'гасит половину любого удара по одной цели, пока не рассеется. Молния рассеивает её вдвое быстрее'}},B2WLK=Object.keys(B2WL);
+ ice:{i:'🧊',n:'Ледяная стена',hold:1,cut:.25,wk:'fire',x:'обычные удары держит целиком, чары ослабляет на четверть, а огонь — вдвое'},
+ stone:{i:'🧱',n:'Каменная стена',hold:2,cut:.25,wk:'bolt',x:'держит целиком и удары, и чары по одной цели, удары по всем ослабляет на четверть. Молния, даже пробив её, теряет половину силы'},
+ thorn:{i:'🌵',n:'Терновая стена',hold:1,cut:.25,wk:'fire',x:'держит обычные удары, и каждый, кто в неё бьёт, получает рану. Чары ослабляет на четверть, а огонь — вдвое'},
+ fire:{i:'🔥',n:'Огненная стена',hold:0,cut:.25,wk:'cold',x:'любой урон сквозь неё слабее на четверть, холод — вдвое. Кто бьёт обычным ударом, обожжётся'},
+ bolt:{i:'⚡',n:'Грозовая сеть',hold:0,cut:.25,wk:'steel',x:'чары сквозь неё слабее на четверть, обычные удары — вдвое, а бьющего бьёт током и ослабляет'},
+ mist:{i:'🌫',n:'Стена тумана',hold:0,cut:.5,wk:'bolt',x:'любой урон сквозь неё слабее вдвое, молния — на три четверти'}},B2WOP=.25,B2WLK=Object.keys(B2WL);
 const B2WE={cold:'ice',steel:'stone',poison:'thorn',fire:'fire',bolt:'bolt',mist:'mist'};
 const b2wlOf=o=>o&&o.wall&&o.wall.hp>0&&B2WL[o.wall.k]?o.wall:null,b2wlHost=(B,s)=>s?B.es[0]:B.d?B.hs[0]:B,b2wall=(B,s)=>b2wlOf(b2wlHost(B,s));
 const b2phys=c=>{const o=c&&b2card(c.id);return!!o&&!o.spl&&o.el==='steel'};
 function b2wlSet(B,s,k,hp,v,n,ev){b2wlHost(B,s).wall={k,hp,max:hp,v,n};ev.push({w:'w'+s,t:'wall',v:B2WLK.indexOf(k)})}
 function b2wlDrop(B,s,ev){delete b2wlHost(B,s).wall;ev.push({w:'w'+s,t:'wdead'})}
-// удар силой v стихией el о стену W: d — сколько снял с прочности, left — какая доля удара прошла дальше
-function b2wlTake(W,v,el,o){const K=B2WL[W.k],m=(K.wk===el?2:1)*(o.m||1),h=Math.max(1,Math.round(v*m));if(o.aim||K.hold>(o.phys?0:1)){const d=Math.min(W.hp,h);return{d,left:o.aim&&!K.hold&&!K.half?0:(h-d)/h}}
- if(K.half){const d=Math.min(W.hp,Math.max(1,Math.round(v*.5*m)));return{d,left:1-d/m/v}}if(!o.phys)return{d:0,left:1};return{d:Math.min(W.hp,Math.ceil(h*.4)),left:1}}
+// какую долю урона стихии el стена гасит
+const b2wlCut=(W,el)=>B2WL[W.k].cut+(B2WL[W.k].wk===el?B2WOP:0);
+// удар силой v стихией el о стену W: d — сколько снял с прочности, left — какая доля удара прошла дальше. o: phys обычный удар, aim бьют в саму стену, all удар по всем или приём, m во сколько раз больнее стене
+function b2wlTake(W,v,el,o){const K=B2WL[W.k],op=K.wk===el,m=o.m||1,cut=b2wlCut(W,el);
+ if(o.aim){const h=Math.max(1,Math.round(v*m*(op?2:1))),d=Math.min(W.hp,h);return{d,left:K.hold||W.k==='mist'?(h-d)/h:0}}
+ if(!o.all&&K.hold>(o.phys?0:1)){const h=Math.max(1,Math.round(v*m)),d=Math.min(W.hp,h);return{d,left:(h-d)/h*(op?1-cut:1)}}
+ const a=Math.max(1,Math.round(v*cut));return{d:Math.min(W.hp,Math.max(a,o.phys&&!o.all?Math.ceil(v*.4*m):0)),left:1-cut*Math.min(1,W.hp/a)}}
 function b2wlHurt(B,s,W,d,ev){if(d<=0)return;W.hp-=d;ev.push({w:'w'+s,t:'dmg',v:d,b:0});if(W.hp<=0)b2wlDrop(B,s,ev)}
 // ответ стены тому, кто ударил
 function b2wlBack(W,T,ev,w,k){const v=Math.max(1,Math.round(W.v*(k||1)));if(W.k==='fire'||W.k==='bolt'){b2raw(T,b2elm(T.res?T:null,v,W.k),ev,w);if(W.k==='bolt'&&T.hp>0)b2add(T,'weak',1,ev,w)}else if(W.k==='thorn')b2add(T,'wound',v,ev,w)}
@@ -31,18 +35,20 @@ function b2wallPre(B,i,c,ev){const U=B.hs[i],E=b2wall(B,1);
  if(c.wal){const O=b2wall(B,0),same=O&&O.k===c.wal;b2wlSet(B,0,c.wal,b2wlN(B,U,c.whp)+(same?Math.round(O.hp*.5):0),b2wlV(B,U,c.wal),b2seal(U,'mason')?4:3,ev)}
  if(c.wfx){const W=b2wall(B,0);if(W){const v=b2wlN(B,U,c.wfx);W.hp+=v;W.max=Math.max(W.max,W.hp);W.n=Math.min(6,W.n+1);ev.push({w:'w0',t:'wfix',v})}}}
 // удар картой героя по врагу за стеной: возвращает, какой силы удар идёт дальше
-function b2wallHit(B,i,v,c,ev,aim){const U=B.hs[i],W=b2wall(B,1),ph=b2phys(c);if(!W||U.ovr&&!aim)return v;const r=b2wlTake(W,Math.max(1,b2val(U,null,v,c.el)),c.el,{phys:ph,aim,m:c.wbk});b2wlHurt(B,1,W,r.d,ev);if(ph){b2wlBack(W,U,ev,'h'+i,U.wdr?.5:1);if(W.v)U.wdr=1}return U.hp<=0?0:Math.round(v*r.left)}
+function b2wallHit(B,i,v,c,ev,aim){const U=B.hs[i],W=b2wall(B,1),ph=b2phys(c);if(!W||U.ovr&&!aim)return v;const r=b2wlTake(W,Math.max(1,b2val(U,null,v,c.el)),c.el,{phys:ph,aim,m:c.wbk,all:c.aoe});b2wlHurt(B,1,W,r.d,ev);if(ph&&!c.aoe){b2wlBack(W,U,ev,'h'+i,U.wdr?.5:1);if(W.v)U.wdr=1}return U.hp<=0?0:Math.round(v*r.left)}
+// цепная молния и круги стихий: стена их тоже ослабляет
+function b2wlVia(B,v,el,ev){const W=b2wall(B,1);if(!W||v<=0||(B.hs[B.cur]||{}).ovr)return v;const r=b2wlTake(W,v,el,{all:1});b2wlHurt(B,1,W,r.d,ev);return Math.max(1,Math.round(v*r.left))}
 // приспешник бьёт в стену: зверь — всегда обычный удар
 function b2wallPet(B,P,v,ev){const W=b2wall(B,1);if(!W)return v;const r=b2wlTake(W,Math.max(1,b2val({pow:P.pow,st:P.st,el:P.el},null,v,P.el)),P.el,{phys:1});b2wlHurt(B,1,W,r.d,ev);b2wlBack(W,P,ev,'m0',.6);if(P.hp<=0){P.hp=0;P.dn=1;ev.push({w:'m0',t:'dead'});return 0}return Math.round(v*r.left)}
 // враги ставят стены вместо обычного прикрытия: через раз
 const b2wallNext=(B,E)=>!!(E.wsp&&!E.dn&&!b2wall(B,1)&&!(E.wsp.c>0));
 function b2wallFoe(B,E,ev){const s=E.wsp;if(!s)return false;if(!b2wallNext(B,E)){if(s.c>0)s.c--;return false}s.c=1;b2wlSet(B,1,s.k,s.hp,s.v,4,ev);return true}
 // враг бьёт в нашу стену
-function b2wlSw(B,E,W,M){const v=b2val(E,null,b2fog(B,E,M.v)),r=b2wlTake(W,Math.max(1,v),E.el,{phys:1}),x=M.v*r.left;return{r,M:r.left>=1?M:{...M,v:x<1?0:Math.round(x),...(x<1?{wound:0,weak:0,vuln:0}:{wound:M.wound?Math.max(1,Math.round(M.wound*r.left)):0})}}}
-function b2wallSwing(B,E,M,w,ev){const W=b2wall(B,0),q=b2wlSw(B,E,W,M);b2wlHurt(B,0,W,q.r.d,ev);b2wlBack(W,E,ev,w,E.wdr?.5:1);return q.M}
+function b2wlSw(B,E,W,M){const v=b2val(E,null,b2fog(B,E,M.v)),r=b2wlTake(W,Math.max(1,v),E.el,{phys:1,all:M.i==='ult'}),x=M.v*r.left;return{r,M:r.left>=1?M:{...M,v:x<1?0:Math.round(x),...(x<1?{wound:0,weak:0,vuln:0}:{wound:M.wound?Math.max(1,Math.round(M.wound*r.left)):0})}}}
+function b2wallSwing(B,E,M,w,ev){const W=b2wall(B,0),q=b2wlSw(B,E,W,M);b2wlHurt(B,0,W,q.r.d,ev);if(M.i!=='ult')b2wlBack(W,E,ev,w,E.wdr?.5:1);return q.M}
 const b2wallHolds=B=>{const W=b2wall(B,0);return!!W&&B2WL[W.k].hold>0};
 // для предсказаний: сколько ударов остановит стена, не меняя бой
-function b2wallQ(B){const W0=b2wall(B,0),W=W0&&{...W0};return(E,M)=>{if(!W||W.hp<=0||!M.v||M.i==='ult')return M;const q=b2wlSw(B,E,W,M);W.hp-=q.r.d;return q.M}}
+function b2wallQ(B){const W0=b2wall(B,0),W=W0&&{...W0};return(E,M)=>{if(!W||W.hp<=0||!M.v)return M;const q=b2wlSw(B,E,W,M);W.hp-=q.r.d;return q.M}}
 // срок: своя стена стареет в начале хода хозяина, вражеская — в начале его хода
 const b2wlAge=(B,s,ev)=>{const W=b2wall(B,s);if(W&&--W.n<=0)b2wlDrop(B,s,ev)};
 {const base=b2begin;b2begin=function(B,i,ev){if(B.d||i===b2live(B.hs)[0])b2wlAge(B,0,ev);return base(B,i,ev)}}
@@ -72,12 +78,13 @@ for(const id in IT){const it=IT[id];if(!it.sl||it.pw)continue;const e=b2itEl(id)
 const b2rowsW=c=>[c.wal?B2WL[c.wal].i+' '+c.whp:'',c.wfx?'🧱 +'+c.wfx:'',c.wbr?'🧱✕':'',c.wbk?'🧱 ×'+c.wbk:'',c.wby?'🧱⤴':'',c.wbm?'🧱→⚔':'',c.won?'🧱: +'+c.won:'',c.wtk?'🧱⇄':''].filter(Boolean).map(x=>'<span class="k-x">'+x+'</span>').join('');
 // строка о стене в подсказке хода
 {const base=b2look;b2look=function(S){const r=base(S);if(!r)return r;const c=b2card(S.B.hs[S.B.cur].hand[S.sel]);for(const[s,who]of[[1,'врага'],[0,'ваша']]){const a=b2wall(S.B,s),b=b2wall(r.X,s);if(a&&!b)r.t.unshift(s?'стена врага рухнет':c&&c.wbm?'ваша стена рухнет на врага':'ваша стена рухнет');else if(b&&(!a||a.k!==b.k))r.t.unshift((s?'у врага ':'перед вами ')+B2WL[b.k].n.toLowerCase()+', прочность '+b.hp);else if(a&&b&&a.hp!==b.hp)r.t.unshift((s?'стена врага: ':'ваша стена: ')+a.hp+' → '+b.hp)}
- const W=b2wall(S.B,1);if(W&&W.v&&c&&c.dmg&&!c.aoe&&b2phys(c)&&!S.B.hs[S.B.cur].ovr&&!c.wby&&!c.wbr)r.t.push('осторожно: '+B2WL[W.k].n.toLowerCase()+(W.k==='thorn'?' ранит вас':' ударит в ответ'));return r}}
+ const W=b2wall(S.B,1);if(W&&W.v&&c&&c.dmg&&!c.aoe&&b2phys(c)&&!S.B.hs[S.B.cur].ovr&&!c.wby&&!c.wbr)r.t.push('осторожно: '+B2WL[W.k].n.toLowerCase()+(W.k==='thorn'?' ранит вас':' ударит в ответ'));if(W&&c&&c.dmg&&S.t!==9&&!S.B.hs[S.B.cur].ovr&&!c.wby&&!c.wbr){const e=b2eff(S.B,S.B.cur,c.id).el;if(c.aoe||B2WL[W.k].hold<=(b2phys(c)?0:1))r.t.push('стена гасит '+Math.round(b2wlCut(W,e)*100)+'% урона'+(B2WL[W.k].wk===e?': противоположная стихия':''))}return r}}
 /* ---------- экран ---------- */
 const b2wlAim=S=>{const B=S&&S.B,U=B&&B.hs[B.cur],id=U&&S.sel!=null&&U.hand[S.sel],c=id&&b2card(id);return!!(c&&c.dmg&&!c.aoe&&B.ph==='me'&&!S.w&&b2can(B,B.cur,S.sel)&&b2wall(B,1))};
 // W — стена сейчас, N — какой станет после выбранной карты
-function b2wlHTML(W,N,w,S){if(W&&N&&N.hp>0&&N.k!==W.k)W=null;const V=W&&W.hp>0?W:N&&N.hp>0?N:null;if(!V||!B2WL[V.k])return'';const K=B2WL[V.k],gone=W&&!(N&&N.hp>0),hp=N&&N.hp>0?N.hp:0,aim=w==='we'&&b2wlAim(S);return`<div class="bwl bw-${V.k} ${W?'':'new'} ${gone?'gone':''} ${V.hp<V.max*.45?'low':''} ${aim?'tgt':''} ${aim&&S.t===9?'aim':''}" id="u-${w}" data-a="b2w" data-w="${w}" role="button" tabindex="0" aria-label="${K.n}: прочность ${V.hp} из ${V.max}, ходов ${V.n}${aim?'. Ударить в стену':''}"><i class="bwb" aria-hidden="true">${B2WLA[V.k]}</i><span class="bwh">${K.i} ${W&&hp!==W.hp?W.hp+'→'+hp:V.hp}<small>⏳${V.n}</small></span></div>`}
-const b2wlInfo=(B,w)=>{const W=b2wall(B,w==='we'?1:0);if(!W)return'';const K=B2WL[W.k];return`<div class="b2t"><b>${K.i} ${K.n}</b> · прочность ${W.hp} из ${W.max}<div class="b2gl">${b2g(w==='we'?'Стоит перед врагом':'Стоит перед вами',K.x)}${W.v?b2g('Ответ',W.k==='thorn'?'рана '+W.v+' за удар':'урон '+W.v+' за удар; второй и следующие за ход — вполсилы'):''}${b2g('Простоит ходов',String(W.n))}${b2g('Мимо стены','удары по всем, раны, приёмы врага'+(K.hold>1||K.half?'':' и чары'))}${w==='we'?b2g('Как бить','выберите карту удара и нажмите на стену — весь удар уйдёт в неё. Без этого карта бьёт врага, а стена вмешивается сама'):''}</div></div>`};
+function b2wlHTML(W,N,w,S){if(W&&N&&N.hp>0&&N.k!==W.k)W=null;const V=W&&W.hp>0?W:N&&N.hp>0?N:null;if(!V||!B2WL[V.k])return'';const K=B2WL[V.k],gone=W&&!(N&&N.hp>0),hp=N&&N.hp>0?N.hp:0,aim=w==='we'&&b2wlAim(S);return`<div class="bwl bw-${V.k} ${W?'':'new'} ${gone?'gone':''} ${V.hp<V.max*.45?'low':''} ${aim?'tgt':''} ${aim&&S.t===9?'aim':''}" id="u-${w}" data-a="b2w" data-w="${w}" role="button" tabindex="0" aria-label="${K.n}: прочность ${V.hp} из ${V.max}, гасит ${Math.round(K.cut*100)}% урона, ходов ${V.n}${aim?'. Ударить в стену':''}"><i class="bwb" aria-hidden="true">${B2WLA[V.k]}</i><span class="bwh"><b>${W&&hp!==W.hp?W.hp+' → '+hp:V.hp}<em>/${V.max} ⏳${V.n}</em></b><i class="bwp"><i class="was" style="width:${b2wlPc(W?W.hp:V.hp,V.max)}%"></i><i style="width:${b2wlPc(W?hp:V.hp,V.max)}%"></i></i><small>−${Math.round(K.cut*100)}% ${B2EL[K.wk][0]}−${Math.round((K.cut+B2WOP)*100)}%</small></span></div>`}
+const b2wlPc=(v,m)=>Math.max(0,Math.min(100,Math.round(v/Math.max(1,m)*100)));
+const b2wlInfo=(B,w)=>{const W=b2wall(B,w==='we'?1:0);if(!W)return'';const K=B2WL[W.k];return`<div class="b2t"><b>${K.i} ${K.n}</b> · прочность ${W.hp} из ${W.max}<div class="b2gl">${b2g(w==='we'?'Стоит перед врагом':'Стоит перед вами',K.x)}${W.v?b2g('Ответ',W.k==='thorn'?'рана '+W.v+' за удар':'урон '+W.v+' за удар; второй и следующие за ход — вполсилы'):''}${b2g('Простоит ходов',String(W.n))}${b2g('Гасит',Math.round(K.cut*100)+'% урона, который проходит сквозь неё, а '+B2EL[K.wk][0]+' '+B2EL[K.wk][1]+' — '+Math.round((K.cut+B2WOP)*100)+'%. Сколько погасила, столько прочности и потеряла')}${b2g('Мимо стены','раны, мины и стихийные реакции')}${w==='we'?b2g('Как бить','выберите карту удара и нажмите на стену — весь удар уйдёт в неё. Без этого карта бьёт врага, а стена вмешивается сама. '+B2EL[K.wk][0]+' '+B2EL[K.wk][1]+' ломает её вдвое быстрее'):''}</div></div>`};
 {const base=b2infoHTML;b2infoHTML=function(B,w){return w==='we'||w==='wp'?b2wlInfo(B,w):base(B,w)}}
 {const base=b2kit;b2kit=function(h,k,btn){const s=base(h,k,btn),p=pwStr(b2power(h));return p?s.replace('</p>','<br>Сила вещей: <span class="up">'+p+'</span></p>'):s}}
 A.b2w=d=>{if(UI.scr==='duel'){const S=duS();if(!S||S.hold)return;if(d.w==='we'&&b2wlAim(S)&&duMine()&&!S.busy){if(S.t===9)duPlay(S,0);else{S.t=9;render()}return}A.duinfo(d);return}
