@@ -394,14 +394,14 @@ e_spore|Облако спор|atk|bog|c2 wound3 aoe el=poison|a spreading cloud 
 e_mist|Рука мглы|atk|mist|c1 dmg4 sh4 el=mist|a giant ghostly hand of pale fog grabbing a monster
 e_prism|Призма стихий|skl|sigil|c1 prm draw1|a crystal prism in an explorer's hand splitting light into fire, ice, lightning and poison beams
 e_storm|Буря стихий|atk|blast|c3 dmg15 rx2 el=fire|a swirling vortex of fire, ice and lightning combined striking one huge monster`;
-// стихийные заклинания: по 18 на стихию (f огонь, c холод, b молния, p яд, m туман). Круги и ответы — в spells.js
+// стихийные заклинания: по 21 на стихию (f огонь, c холод, b молния, p яд, m туман). Круги и ответы — в spells.js
 const PACK_SPELL=`
 e_f01|Искра|atk|fire|c0 dmg3 el=fire|a single bright spark flying from fingertips
 e_f02|Факельный бросок|atk|fire|c1 dmg5 fon4 el=fire|a burning torch thrown spinning at a beast
 e_f03|Огненная плеть|atk|fire|c1 dmg4 wound1 el=fire|a long whip made of living flame lashing a monster
 e_f04|Раскалённые когти|atk|fire|c1 dmg3 cmb3 el=fire|glowing red hot claw marks slashing through the air
 e_f05|Жар в крови|atk|fire|c1 self3 dmg9 el=fire|an explorer whose veins glow orange with inner fire, burning fist
-e_f06|Огненная стена|def|fire|c2 sh9 thr5 el=fire|a tall wall of fire between an explorer and a charging beast
+e_f06|Огненная стена|def|fire|c2 sh5 wal=fire whp16 el=fire|a tall wall of fire between an explorer and a charging beast
 e_f07|Столб пламени|atk|fire|c2 dmg11 el=fire|a pillar of flame erupting under a stone monster
 e_f08|Дыхание саламандры|atk|fire|rare c3 dmg13 aoe wound1 el=fire|a giant glowing salamander breathing fire over a pack
 e_f09|Метеорит|skl|fire|rare c3 bmb34 bn2 el=fire|a burning meteor falling through dark clouds toward ruins
@@ -485,7 +485,35 @@ e_m14|Пелена сомкнулась|def|mist|c2 sh8 cbs6 el=mist|two walls o
 e_m15|Сердце тумана|atk|mist|rare c4 dmg15 aoe sh12 el=mist|a giant glowing heart of fog pulsing in the sky
 e_m16|Раствориться|def|mist|c1 sh6 rsp=half el=mist|a claw passing harmlessly through an explorer made of mist
 e_m17|Развеять чары|skl|mist|c2 draw2 rsp=stop rv3 el=mist|a magic spell scattering into harmless wisps of fog
-e_m18|Забрать чары|def|mist|c2 sh4 draw1 rsp=take rv2 el=mist|a misty hand catching a glowing spell and closing around it`;
+e_m18|Забрать чары|def|mist|c2 sh4 draw1 rsp=take rv2 el=mist|a misty hand catching a glowing spell and closing around it
+e_f19|Выпить жар|atk|fire|c1 dmg4 ls.5 el=fire|an explorer drawing streams of orange fire out of a beast's chest into their own open palm
+e_f20|Пламя феникса|atk|fire|rare c3 dmg13 ls.6 el=fire|a burning phoenix diving through a monster and returning to a wounded explorer whose cuts glow and close
+e_f21|Прожечь стену|atk|fire|c2 dmg8 wbr1 el=fire|a white hot jet of flame melting a round hole through a thick ice wall
+e_c19|Холодные пальцы|atk|frost|c1 dmg4 ls.5 el=cold|pale frosted fingers touching a beast, blue life light flowing out of it along the arm
+e_c20|Выстудить жизнь|atk|frost|c2 dmg8 ls.6 el=cold|a monster turning to frost while glowing warm mist leaves its mouth and flows to an explorer
+e_c21|Ледяная стена|def|frost|c2 wal=ice whp22 el=cold|a tall thick wall of jagged blue ice blocks standing across a battlefield, seen from the front
+e_b19|Перелить заряд|atk|storm|c1 dmg4 ls.5 el=bolt|a crackling lightning cord connecting a monster's heart to an explorer's copper gauntlet
+e_b20|Живой ток|atk|storm|c2 dmg8 ls.6 el=bolt|an explorer with glowing veins pulling lightning out of a collapsing beast
+e_b21|Грозовая сеть|def|storm|c2 wal=bolt whp14 el=bolt|a tall fence of crackling lightning bolts between metal posts across a battlefield, seen from the front
+e_p19|Пиявки|atk|bog|c1 dmg3 wound1 ls.6 el=poison|a swarm of glowing green leeches clinging to a monster's leg in a swamp
+e_p20|Кровавый цветок|atk|bog|c2 dmg5 pw1 ls.5 el=poison|a huge crimson carnivorous flower drinking from a wounded beast, its roots feeding an explorer
+e_p21|Терновая стена|def|bog|c2 wal=thorn whp17 el=poison|a tall dense wall of twisted black thorn vines with long spikes across a battlefield, seen from the front
+e_m19|Поцелуй мглы|atk|mist|c1 dmg4 ls.5 el=mist|a pale ghostly face of fog inhaling a bright wisp from a startled beast
+e_m20|Вытянуть душу|atk|mist|c2 dmg6 ls1 el=mist|an explorer pulling a glowing translucent soul out of a monster with both hands
+e_m21|Стена тумана|def|mist|c1 wal=mist whp10 el=mist|a tall solid wall of swirling pale green fog across a battlefield, seen from the front
+h_stone|Каменная стена|def|quake|c2 wal=stone whp22|a tall wall of cyclopean carved stone blocks with a spiral sigil across a battlefield, seen from the front
+h_barr|Баррикада|def|quake|c1 wal=stone whp10|a hasty barricade of crates, rocks and planks, explorers crouching behind it
+h_ram|Таран|atk|quake|c2 dmg13 wbk3|a heavy wooden battering ram with an iron head smashing a stone wall to pieces
+h_leap|Перемахнуть|atk||c1 dmg5 wby1|an explorer vaulting over a high wall with a machete in the air above a surprised beast
+h_fix|Подпереть|def|quake|c1 sh4 wfx12|explorers propping up a cracked wall with beams and stones
+h_fall|Обвалить стену|atk|quake|c1 dmg6 wbm1|an explorer pushing a huge wall so it topples onto a monster in a cloud of dust
+h_perch|Из-за укрытия|atk||c1 dmg5 won5|an explorer aiming a flare gun through a gap in a stone barricade
+h_bast|Бастион|def|quake|rare c3 wal=stone whp28 sh10|a massive round stone bastion rising around explorers under a stormy sky
+h_take|Перетащить баррикаду|skl||rare c2 wtk1 draw1|two explorers dragging a spiked barricade away from confused monsters
+h_sap|Заложить под стену|atk|blast|c1 dmg4 wbr1|an explorer lighting a fuse under a wall, the first stones already flying
+h_leech|Жадный клинок|atk||c2 dmg8 ls.5|a curved machete with a dark red glowing edge drinking light from a wounded beast
+h_feast|Кровавая жатва|atk||rare c3 dmg11 aoe ls.5|an explorer in a wide spinning slash with a glowing red scythe among several monsters, red light streaming back
+`;
 for(const ln of (PACK_X+PACK_SPELL).trim().split(/\r?\n/)){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};if(id[0]==='e'&&id[1]==='_')o.spl=1;
  for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4],...(p[5]?{grd:+p[5]}:{})}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}

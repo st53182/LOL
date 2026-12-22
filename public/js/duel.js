@@ -71,14 +71,14 @@ const duSend=D=>{const R=NET.room;R.duel=D;wsSend({t:'duel',v:R.v,D});R.v++;save
 // мой ход: считаем на копии, отправляем и показываем
 function duAct(t,fn){const S=duS();if(!S||S.busy||!duMine())return;const N=JSON.parse(JSON.stringify(duD())),x=fn(N);if(!x)return;N.x={...x,t:x.t2||t,a:S.me,seq:N.x.seq+1};delete N.x.t2;duSend(N);S.q.push(N);duNext(S)}
 // события записаны глазами ходившего: h0 — он, e0 — его соперник
-const duEv=(ev,mir)=>mir?(ev||[]).map(e=>({...e,w:({h0:'e0',e0:'h0',m0:'e1',e1:'m0'})[e.w]||e.w})):ev||[];
+const duEv=(ev,mir)=>mir?(ev||[]).map(e=>({...e,w:({h0:'e0',e0:'h0',m0:'e1',e1:'m0',w0:'w1',w1:'w0'})[e.w]||e.w})):ev||[];
 // показать следующее событие очереди. Свои карты не ждут, чужие идут одна за другой
 function duNext(S){if(!S||S.busy||UI.b2!==S||!S.q.length)return;if(S.q.length>4)S.q=S.q.slice(-1);const N=S.q.shift(),x=N.x,pre=S.B,B=duView(N,S.me),mir=x.a!==S.me,ev=duEv(x.ev,mir),live=()=>b2alive(S)&&S===UI.b2,end=N.ph==='end';S.seq=x.seq;S.mir=mir?1:0;S.sel=null;if(mir||x.t==='turn')S.info=null;
  const done=()=>{if(!live())return;S.busy=0;S.mir=0;if(end)duFin(S);render();duNext(S)},hold=ms=>{S.busy=1;setTimeout(done,b2red()?Math.min(ms,300):ms)};
  if(!live()){S.B=B;return}
  // карта повисла: соперник решает, ответить ли
  if(x.t==='ask'){S.B=B;S.ask=null;S.sel=null;render();b2cap('<small>'+(mir?esc(N.u[N.cur].name)+' играет':'Соперник может ответить')+'</small>'+esc(b2card(x.id).n),'big stc',0,1700);S.mir=0;if(duAskMe())turnSignal();return}
- if(x.t==='card'){const c=b2card(x.id),t1=x.t1&&!c.aoe,tg=c.foe?(mir?(t1?'m0':'p0'):t1?'a0':'foe'):mir?'foe':'p0';
+ if(x.t==='card'){const c=b2card(x.id),t1=x.t1===1&&!c.aoe,tg=x.t1===9&&c.dmg?(mir?'wp':'we'):c.foe?(mir?(t1?'m0':'p0'):t1?'a0':'foe'):mir?'foe':'p0';
   if(sfTier(x.id,x.bst)>1&&b2bf()&&!(ev[0]&&ev.some(e=>e.t==='countered'))){sfStage(S,pre,B,{id:x.id,tg,i:0,bst:x.bst,ev,then:()=>{S.mir=0;if(end){hold(900);return}if(mir)hold(700);else duNext(S)}});render();sfRun(S);return}
   S.B=B;if(mir||end)S.busy=1;render();const lead=b2throw(x.id,tg,0,x.bst);if(x.bst)b2cap('Усилено ♦','brk',350,1300);try{sfxCard(CARDS[x.id],lead,0)}catch(e){}const far=b2fx(ev,lead,true),sx=ev.some(e=>['secret','resp','circle'].includes(e.t));if(mir||end||sx)hold((sx?far+500:lead)+(end?1100:950));else S.mir=0;return}
  S.B=B;render();if(x.t==='ch'){b2fx(ev);S.mir=0;if(mir)hold(500);return}
@@ -105,9 +105,9 @@ function duLootHTML(){const Q=duPend(),p=Q[Q.length-1],h=p&&roster.find(x=>x.id=
 
 /* ---------- приём чужого состояния ---------- */
 function cleanDuel(D){if(!D||typeof D!=='object'||!Array.isArray(D.u)||D.u.length!==2||!D.x)return null;const c=cleanB2({hs:D.u,F:D.F,es:[{}],id:D.id,sd:D.sd});if(!c||c.hs.length!==2)return null;
- const x=D.x,X={seq:int(x.seq,0,1e6,0),t:['new','card','ch','turn','quit','ask'].includes(x.t)?x.t:'turn',a:x.a?1:0,ev:cleanB2x({t:'ch',ev:Array.isArray(x.ev)?x.ev:[]}).ev.map((e,i)=>x.ev[i]&&x.ev[i].fog?{...e,fog:1}:e)};if(X.t==='card'||X.t==='ask'){if(!CARDS[x.id])X.t='ch';else{X.id=x.id;X.bst=x.bst?1:0;X.t1=x.t1?1:0}}
+ const x=D.x,X={seq:int(x.seq,0,1e6,0),t:['new','card','ch','turn','quit','ask'].includes(x.t)?x.t:'turn',a:x.a?1:0,ev:cleanB2x({t:'ch',ev:Array.isArray(x.ev)?x.ev:[]}).ev.map((e,i)=>x.ev[i]&&x.ev[i].fog?{...e,fog:1}:e)};if(X.t==='card'||X.t==='ask'){if(!CARDS[x.id])X.t='ch';else{X.id=x.id;X.bst=x.bst?1:0;X.t1=x.t1===9?9:x.t1?1:0}}
  const pid=p=>String(p||'').replace(/[^a-z0-9]/gi,'').slice(0,40),sc={};for(const k in D.sc||{})if(pid(k)===k&&Object.keys(sc).length<8)sc[k]=int(D.sc[k],0,999,0);
- return{id:c.id,F:c.F,H:b2logClean(D.H),eq:D.eq?1:0,ph:D.ph==='end'?'end':'on',cur:D.cur?1:0,first:D.first?1:0,win:int(D.win,-1,1,-1),why:['hp','quit','off'].includes(D.why)?D.why:'',ask:D.ask&&CARDS[D.ask.id]?{ci:int(D.ask.ci,0,11,0),id:D.ask.id,t:int(D.ask.t,0,1,0),b:D.ask.b?1:0}:null,sd:c.sd,mod:DUMOD[D.mod]?D.mod:'',L:int(D.L,1,99,1),sc,x:X,
+ return{id:c.id,F:c.F,H:b2logClean(D.H),eq:D.eq?1:0,ph:D.ph==='end'?'end':'on',cur:D.cur?1:0,first:D.first?1:0,win:int(D.win,-1,1,-1),why:['hp','quit','off'].includes(D.why)?D.why:'',ask:D.ask&&CARDS[D.ask.id]?{ci:int(D.ask.ci,0,11,0),id:D.ask.id,t:int(D.ask.t,0,9,0),b:D.ask.b?1:0}:null,sd:c.sd,mod:DUMOD[D.mod]?D.mod:'',L:int(D.L,1,99,1),sc,x:X,
   u:c.hs.map((U,i)=>{const o=D.u[i]||{};return{...U,pid:pid(o.pid),pt:/^[a-f0-9]{16,64}$/.test(o.pt)?o.pt:'',cap:int(o.cap,0,9999,0),i0:int(o.i0,0,9,0),im:int(o.im,0,9,0),bd:o.bd?1:0,tn:int(o.tn,0,999,0),sl:int(o.sl,0,2,0)}}),...(D.lo&&typeof D.lo==='object'?{lo:{xp:int(D.lo.xp,0,DU.XP,0),c:CARDS[D.lo.c]?D.lo.c:''}}:{})}}
 {const base=cleanRoom;cleanRoom=function(r){const d=r&&r.duel,k=r&&r.kind;r=base(r);if(r){r.duel=cleanDuel(d);r.kind=k==='duel'?'duel':''}return r}}
 // новое состояние комнаты: началась дуэль — открыть поле, пришёл чужой ход — показать, дуэль отменили — вернуться в комнату
@@ -122,7 +122,7 @@ function duOpen(){UI.b2=null;UI.scr='duel';UI.sheet=null;UI.end=null;const S=duS
 /* ---------- экран ---------- */
 const DU_BG=['map-valley','map-desert','map-isles','map-under','obs-0','beacon-0'];
 const duBack=n=>`<span class="dubk" aria-hidden="true">${Array.from({length:Math.min(8,n)},(_,q)=>`<i style="--q:${q-(Math.min(8,n)-1)/2}"></i>`).join('')}</span>`;
-function duUnit(U,N,S,w,D){const foe=w==='foe',act=D.ph!=='end'&&S.B.ph===(foe?'foe':'me');return`<div class="unit ${U.chn?'chn':''} ${foe?'foe big':'me big2'} ${U.dn?'dead':''} ${act?'act':''} ${foe&&duAim(S)?'tgt '+(S.t===0?'aim':''):''}" id="u-${w}" style="--hc:${col(U.color)}" data-a="${foe?'b2e':'duinfo'}" data-i="0" data-w="${foe?'e0':'h0'}" role="button" tabindex="0" aria-label="${esc(U.name)}: здоровье ${U.hp} из ${U.max}, карт в руке ${U.hand.length}"><div class="ti"><img src="${esc(portraitSrc({id:U.id,ph:U.pt,arch:U.arch}))}" data-fb="${AP}arch-${U.arch}.webp" alt="" decoding="async">${b2blk(N||U)}</div>${foe||S.w?duBack(U.hand.length):''}
+function duUnit(U,N,S,w,D){const foe=w==='foe',act=D.ph!=='end'&&S.B.ph===(foe?'foe':'me');return`<div class="unit ${U.chn?'chn':''} ${foe?'foe big':'me big2'} ${U.dn?'dead':''} ${act?'act':''} ${foe&&duAim(S)?'tgt '+(S.t===0?'aim':''):''}" id="u-${w}" style="--hc:${col(U.color)}" data-a="${foe?'b2e':'duinfo'}" data-i="0" data-w="${foe?'e0':'h0'}" role="button" tabindex="0" aria-label="${esc(U.name)}: здоровье ${U.hp} из ${U.max}, карт в руке ${U.hand.length}"><div class="ti"><img src="${esc(portraitSrc({id:U.id,ph:U.pt,arch:U.arch}))}" data-fb="${AP}arch-${U.arch}.webp" alt="" decoding="async">${b2blk(N||U)}${b2wlHTML((N||U).wall||U.wall,(N||U).wall,foe?'we':'wp',S)}</div>${foe||S.w?duBack(U.hand.length):''}
  <div class="un">${esc(U.name)}</div>${b2bar(U,N,w,S,foe?'fhp':'')}<div class="usts">${b2sts(N||U)}${U.im&&!U.st.stun?'<span class="sti b2s" title="Пока не оглушить">💫✕</span>':''}</div></div>`}
 // откуда карта: основа, призвание, находка, вещь… h — герой, base — играет базовой колодой
 function duSrc(h,base){const m={},put=(L,t)=>{for(const id of L)if(!m[id])m[id]=t};if(base)put(duBase({arch:h.arch}),'базовая колода');put(['strike','guard','feint'],'основа');put(ARCH_CARDS[h.arch]||[],'призвание «'+ARCH[h.arch].n+'»');
@@ -172,8 +172,8 @@ for(const[k,fn]of Object.entries({
  b2e(d,S){const i=+d.i;if(duAim(S)&&duMine()&&!S.busy){if(S.t===i)duPlay(S,0);else{S.t=i;render()}return}A.duinfo({w:'e'+i})},
  b2ch(d,S){duAct('ch',N=>{const ev=b2charge(duView(N,N.cur),0);return ev.length?{ev}:null})},
  b2end(d,S){S.info=null;S.q1=S.q2=0;duAct('turn',N=>({ev:duPass(N)}))}})){const base=A[k];A[k]=function(d,t){if(UI.scr!=='duel')return base.call(this,d,t);const S=duS();if(S&&!S.hold&&(k==='b2c'||k==='b2info'||k==='b2e'||!S.busy))fn(d,S)}}
-function duPlay(S,bst){const ci=S.sel;if(ci==null||!duMine())return;const t=duAim(S)&&S.t===1?1:0;flyFrom(document.querySelector('.b2c.on'));S.info=null;S.q1=S.q2=0;
- duAct('card',N=>{const B=duView(N,N.cur),id=B.hs[0].hand[ci];if(!id||!b2can(B,0,ci))return null;const b=bst&&B.hs[0].ini>0?1:0;if((NET.online||[]).includes(N.u[1-N.cur].pid)&&b2rspList(N.u[1-N.cur],id).length){N.ask={ci,id,t,b};return{id,bst:b,t1:t,ev:[],t2:'ask'}}const ev=b2play(B,0,ci,t,b);N.sd=B.sd;if(B.ph==='win')duOver(N,N.cur,'hp');else if(B.ph==='lose')duOver(N,1-N.cur,'hp');return{id:b2card(id).sec?'_sec':id,bst:b,t1:t,ev}})}
+function duPlay(S,bst){const ci=S.sel;if(ci==null||!duMine())return;const t=S.t===9&&b2wlAim(S)?9:duAim(S)&&S.t===1?1:0;flyFrom(document.querySelector('.b2c.on'));S.info=null;S.q1=S.q2=0;
+ duAct('card',N=>{const B=duView(N,N.cur),id=B.hs[0].hand[ci];if(!id||!b2can(B,0,ci))return null;const b=bst&&B.hs[0].ini>0?1:0;if((NET.online||[]).includes(N.u[1-N.cur].pid)&&t!==9&&b2rspList(N.u[1-N.cur],id).length){N.ask={ci,id,t,b};return{id,bst:b,t1:t,ev:[],t2:'ask'}}const ev=b2play(B,0,ci,t,b);N.sd=B.sd;if(B.ph==='win')duOver(N,N.cur,'hp');else if(B.ph==='lose')duOver(N,1-N.cur,'hp');return{id:b2card(id).sec?'_sec':id,bst:b,t1:t,ev}})}
 Object.assign(A,{
  duinfo(d){const S=duS();if(!S||S.hold)return;S.sel=null;S.info=S.info===d.w?null:d.w;render()},
  duquit(){const S=duS(),D=duD();if(!S||S.w||!duOn()||!connected())return;if(!S.q1){S.q1=1;render();return}S.q1=0;duStop(S,D,1-S.me,'quit')},

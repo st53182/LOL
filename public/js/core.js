@@ -21,7 +21,7 @@ const eqList=h=>SLOTS.map(([k])=>h.eq&&h.eq[k]).filter(Boolean);
 const itB=(h,i,s)=>{const it=IT[i];if(!it)return 0;return(it.b?.[s]||0)+(it.cls&&h&&it.cls===h.arch?it.cb?.[s]||0:0)};
 const bonus=(h,s)=>{let b=0;const n=[];for(const i of eqList(h)){const v=itB(h,i,s);if(v){b+=v;n.push(IT[i].n)}}const cap=BCAP+Math.min(2,eqList(h).reduce((a,i)=>a+(IT[i]&&IT[i].lord&&IT[i].b[s]?IT[i].lord:0),0));const sb=setB(h,s);if(sb){b+=sb;n.push('комплект')}return[Math.min(b,cap),n.join(', ')]};
 const itemScore=id=>Object.values(IT[id]?.b||{}).reduce((a,v)=>a+v,0);
-const bstr=it=>it.b?Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v).join(', '):it.use?'восстанавливает '+it.use+' здоровья':it.ing?'ингредиент':'';
+const bstr=it=>it.b?[...Object.entries(it.b).map(([s,v])=>SN[s]+' +'+v),...(it.pw&&typeof pwStr==='function'?[pwStr(it.pw)]:[])].join(', '):it.use?'восстанавливает '+it.use+' здоровья':it.ing?'ингредиент':'';
 const clsStr=it=>it&&it.cls&&it.cb?ARCH[it.cls].n+': ещё '+Object.entries(it.cb).map(([s,v])=>SN[s].toLowerCase()+' +'+v).join(', '):'';
 function normHero(h){if(!h||typeof h!=='object')return h;if(!Array.isArray(h.inv))h.inv=[];h.inv=h.inv.filter(i=>IT[i]);
  const fresh=!h.eq||typeof h.eq!=='object';const e=fresh?{}:h.eq;h.eq={};

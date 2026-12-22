@@ -23,7 +23,14 @@ const GAFF={
  echo:{n:'дальнего эха',k:'эхо',s:'cha',d:{vuln:1}},
  frost:{n:'вечного инея',k:'иней',s:'agi',d:{block:2,weak:1}},
  dawn:{n:'первого рассвета',k:'рассвет',s:'cha',d:{heal:2}},
- moss:{n:'живого мха',k:'мох',s:'cha',d:{regen:2}}};
+ moss:{n:'живого мха',k:'мох',s:'cha',d:{regen:2}},
+ // сила этих свойств — в бою: проценты к чарам, зверям, стенам, вытягиванию (GAFP в battle-wall.js)
+ rune:{n:'тайных знаков',k:'знаки',s:'mind',d:{vuln:1},atk:{dmg:3}},
+ alpha:{n:'вожака стаи',k:'вожак',s:'cha',d:{fury:1}},
+ leech:{n:'жадной пиявки',k:'пиявка',s:'str',d:{heal:2}},
+ fort:{n:'старой крепости',k:'крепость',s:'agi',d:{block:4}},
+ edge:{n:'острой стали',k:'сталь',s:'str',d:{bleed:2}},
+ ring:{n:'замкнутого круга',k:'круг',s:'mind',d:{draw:1}}};
 const GRANK=['','',' II',' III'];
 const baseIt=id=>String(id).split('~')[0];
 const allIt=h=>[...h.inv,...eqList(h)];

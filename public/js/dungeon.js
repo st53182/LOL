@@ -94,7 +94,7 @@ function dunGive(D,h,r,out){dunHs(D).forEach(x=>{if(x!==h&&r&&r.xp>0)gainXP(x,r.
 function dunXtra(D,x,out){if(!x)return;if(x.li){const b=D.li;D.li=Math.max(0,Math.min(D.lm+6,D.li+x.li));out.push({t:(x.li>0?'+':'−')+Math.abs(D.li-b)+' света',c:x.li>0?'g':'b'})}
  if(x.key){D.key++;out.push({t:'Ключ от кладовой',c:'s'})}if(x.rv){const L=shuffle(D.r.map((r,i)=>r.s?-1:i).filter(i=>i>=0)).slice(0,x.rv);L.forEach(i=>D.r[i].s=1);out.push({t:'На плане новых комнат: '+L.length,c:'g'})}
  if(x.got){D.got++;out.push({t:(D.g==='seal'?'Механизм запущен: ':'Осколок печати: ')+D.got+' из 3',c:'s'})}}
-const dunDc=(D,dc,i)=>dc+dcAdj(null)+Math.floor((D.d-1)/3)+(dmod(D,'snare')&&D.r[D.p].t==='trap'?1:0)+(D.tir===i&&D.pi.length>1?1:0);
+function dunDc(D,dc,i){return dc+dcAdj(null)+Math.floor((D.d-1)/3)} // сложность под героя — в trials.js
 
 /* ---------- что в комнате: заголовок, картинка, текст, варианты ---------- */
 // вариант: {l подпись, s, sk, dc проверка, cost, dis, go(ok, герой, список чипов) → текст}
@@ -109,7 +109,7 @@ function dunRoom(D){const r=D.r[D.p],T=DTH[D.th],O=(l,s,sk,dc,go,x)=>({l,s,sk,dc
  case'elite':return FT(foe,1);
  case'boss':{const b=dunBoss(D),H=DHOUR[(b-DB0)%DHOUR.length];return{t:FOES[b].name,a:FOES[b].art,x:'Хозяин лабиринта знал, что вы придёте. '+(H?'Осторожно: '+H.x+'.':'')+' Перед боем загляните в разведку: у него своё правило и слабое место.',o:[O('Бросить вызов',null,null,0,null,{fight:b}),back]}}
  case'trap':{const t=DTRAP[k%DTRAP.length];return{t:'Ловушка',a:'dr-trap',x:t[0],o:t[1].map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();if(ok){dunGive(D,h,{xp:3,...(k%3===0?{gold:3}:{})},c);return'Ловушка осталась голодной.'}
-   const v=3+Math.floor(D.d/3);dunGive(D,h,{hp:-v},c);dunHs(D).forEach(x=>{if(x!==h)dunHurt(x,1)});if(D.pi.length>1)c.push({t:'−1 здоровья остальным',c:'b'});return t[2]}))}}
+   const v=Math.max(3+Math.floor(D.d/3),Math.round(hpMax(h)*(.13+.012*Math.min(10,D.d))));dunGive(D,h,{hp:-v},c);dunHs(D).forEach(x=>{if(x!==h)dunHurt(x,1)});if(D.pi.length>1)c.push({t:'−1 здоровья остальным',c:'b'});return t[2]}))}}
  case'evt':{const e=DEVT[k%DEVT.length];return{t:e.t,a:e.a,x:e.x,o:[...e.o.map(o=>O(o[0],o[1],o[2],o[3],(ok,h,c)=>{done();dunGive(D,h,ok?o[5]:o[7],c);if(ok)dunXtra(D,o[8],c);return ok?o[4]:o[6]},{cost:o[8]&&o[8].cost})),O('Пройти мимо',null,null,0,()=>{done();return'Не каждая дверь здесь — ваша.'})]}}
  case'chest':case'vault':{const v=r.t==='vault',mim=!v&&k%100<(dmod(D,'rich')?42:22);return{t:v?'Кладовая':'Сундук',a:'dr-chest',x:v?'Ключ поворачивается, как будто ждал. Внутри то, ради чего сюда ходили все остальные.':'Сундук стоит посреди зала. Слишком посреди. Вокруг — ни пылинки.',o:v?[O('Забрать всё',null,null,0,(ok,h,c)=>{done();dunGive(D,h,{item:'r',gold:6+2*D.d,xp:4},c);const m=dunHs(D).filter(x=>x!==h);m.forEach(x=>{const q=[];addItem(x,'c',q);q.forEach(z=>c.push({...z,t:x.name+': '+z.t}))});return'Никто не проклял вас и не укусил. Подозрительно, но приятно.'})]
   :[O('Открыть',null,null,0,(ok,h,c)=>{done();dunGive(D,h,k%4===0?{item:'r'}:{item:'c',gold:3},c);return'Крышка скрипит. Это просто сундук.'},mim?{fight:DMIM}:{}),
@@ -140,7 +140,7 @@ function dunPick(q){const D=G&&G.dun,e=D&&D.ev;if(!dunMine()||!e||e.ph!=='pick'|
  if(o.buyLi){dunXtra(D,{li:4},[]);toast('+4 света');commit();render();return}
  if(o.snk){if(Math.random()<dunWake(D,e.n)){dunLog(D,'Он просыпается!');r.d=1;D.ev=null;dunFight(DF0+D.th*3+1,{amb:1});return}
   e.n++;const c=[];dunGive(D,h,o.snk,c);toast(c.map(x=>x.t).join(', ').slice(0,90)||'Тихо…');commit();render();return}
- let ok=true;if(o.s){const roll=1+Math.floor(Math.random()*6),dc=dunDc(D,o.dc,e.h);ok=roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)-anx(h)>=dc;e.roll=roll;D.tir=e.h;if(typeof rollNote==='function')rollNote(h,roll,ok,V.t);if(ok&&o.sk)practice(h,o.sk,e.chips)}
+ let ok=true;if(o.s){const roll=1+Math.floor(Math.random()*6),dc=dunDc(D,o.dc,e.h);ok=roll===6||roll+h.stats[o.s]+bonus(h,o.s)[0]+skillOf(h,o.sk)-anx(h)>=dc;e.roll=roll;D.tir=e.h;if(typeof rollNote==='function')rollNote(h,roll,ok,V.t);if(ok&&o.sk)practice(h,o.sk,e.chips)}
  if(o.fight!=null&&!o.s){D.ev=null;dunFight(o.fight,{el:o.el});return}
  if(!ok&&o.ff!=null){D.ev=null;dunLog(D,h.name+': не вышло. Вас заметили.');dunFight(o.ff,{amb:1});return}
  e.x=String(o.go?o.go(ok,h,e.chips)||'':'');e.ok=ok?1:0;e.l=o.l;e.ph='res';dunLog(D,h.name+' · '+V.t+(o.s?(ok?': получилось.':': неудача.'):'.'));log(h.name+' · лабиринт, '+V.t.toLowerCase()+(o.s?(ok?': успех':': неудача'):'')+'.');commit();render()}
