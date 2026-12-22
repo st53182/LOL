@@ -6,15 +6,16 @@ const mem = { users: [], sessions: new Map(), heroes: new Map(), portraits: new 
 const LOGIN_RE = /^[A-Za-zА-Яа-яЁё0-9_.\-]{3,24}$/;
 const MAX_HEROES = 12;
 // Подарки золотом: кому — решается один раз, при первом запуске сервера с этим подарком, и записывается в tk_gifts. Забрать можно один раз.
-// from — с какого времени игрок должен был играть (герой, профиль или вход), made — аккаунт заведён раньше этого времени. Строка с user_id 0 — отметка «уже роздано».
-const GIFTS = [{ k: 'd2112', gold: 500, from: '2026-12-21T00:00:00+02:00', made: '2026-12-22T00:00:00+02:00' }];
+// from — с какого времени игрок должен был играть (герой, профиль или вход), made — аккаунт заведён раньше этого времени. Строка с user_id 0 — отметка «уже роздано». same — вместо дат: тем же игрокам, что получили тот подарок.
+const GIFTS = [{ k: 'd2112', gold: 500, from: '2026-12-21T00:00:00+02:00', made: '2026-12-22T00:00:00+02:00' }, { k: 'd2212', gold: 500, same: 'd2112' }];
 async function giftDeal(g) {
   const c = await pool.connect();
   try {
     await c.query('begin');
     const m = await c.query('insert into tk_gifts (user_id, k, gold, took) values (0, $1::text, 0, now()) on conflict do nothing returning k', [g.k]);
     if (m.rowCount) {
-      const r = await c.query(`insert into tk_gifts (user_id, k, gold) select u.id, $1::text, $2::int from tk_users u where u.created < $4::timestamptz and (
+      const r = g.same ? await c.query('insert into tk_gifts (user_id, k, gold) select user_id, $1::text, $2::int from tk_gifts where k = $3::text and user_id > 0 on conflict do nothing', [g.k, g.gold, g.same])
+        : await c.query(`insert into tk_gifts (user_id, k, gold) select u.id, $1::text, $2::int from tk_users u where u.created < $4::timestamptz and (
         exists (select 1 from tk_heroes h where h.user_id = u.id and h.upd >= $5::bigint) or exists (select 1 from tk_profile p where p.user_id = u.id and p.upd >= $5::bigint)
         or exists (select 1 from tk_sessions s where s.user_id = u.id and s.created >= $3::timestamptz)) on conflict do nothing`, [g.k, g.gold, g.from, g.made, Date.parse(g.from)]);
       console.log('подарок ' + g.k + ': игроков', r.rowCount);
