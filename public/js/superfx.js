@@ -116,5 +116,4 @@ function sfRun(S){const h=S.hold;if(!h||h.on)return;h.on=1;const x=h.x,again=(S.
 const sfOptHTML=()=>`<button class="opt" data-a="sfx2">${SF.on?'Упростить эффекты сильных карт':'Включить большие эффекты сильных карт'}<span class="ch">${SF.on?'если бой подтормаживает или бережёте батарею':'огонь, молнии и карта крупным планом'}</span></button>`;
 A.sfx2=()=>{SF.on=!SF.on;LS.set('tk.sfx2',SF.on);if(SF.on){SF.sc=1;LS.del('tk.sfsc')}};
 {const base=sheetHTML;sheetHTML=function(S){const s=base(S);return S&&S.kind==='sound'?s.replace('<button class="opt" data-a="close">',sfOptHTML()+'<button class="opt" data-a="close">'):s}}
-// все правила загружены: бой, открытый до обновления страницы, показываем уже новым экраном
-if(UI.scr==='game'&&G&&(G.fight||G.enc))render();
+// бой, открытый до обновления страницы, рисует последний скрипт — decks.js

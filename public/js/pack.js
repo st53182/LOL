@@ -325,6 +325,50 @@ for(const ln of PACK_LEG.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|')
  for(const w of x.split(' ')){let m;if((m=w.match(/^(cl|el)=(.+)$/)))o[m[1]]=m[2];else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};LEG.push(id);PACK_CD2.push(id)}
 
+/* ---------- колодостроение: поле, секреты, подготовка, связки ---------- */
+// id | имя | тип | эффект | действие | описание для картинки. Метка leg — легенда (не продаётся), rare — не продаётся. Ключи — в battle.js и battle-x.js.
+// f_ — поле, x_ — секреты, j_ — подготовка (сработает в начале следующего хода), y_ — связки. pet=имя,картинка,здоровье,удар,стихия.
+const PACK_X=`
+f_bog|Разлить болото|skl|bog|c1 fld=bog wound2 el=poison|a glowing poisonous green swamp flooding across a field of ancient ruins, bubbles rising, an explorer standing on a stone
+f_ember|Поджечь землю|atk|ember|c1 fld=ember dmg4 el=fire|cracked black ground glowing with lava veins and embers spreading across a battlefield
+f_frost|Заморозить поле|atk|frost|c1 fld=frost dmg4 el=cold|a wave of ice racing over the ground, freezing grass and stones into a shining field
+f_grove|Оживить рощу|def|grove|c1 fld=grove heal3|glowing vines, ferns and flowers rapidly growing over ruins around an explorer and a friendly beast
+f_storm|Позвать грозу|atk|storm|c1 fld=storm dmg4 el=bolt|an explorer raising a metal staff as huge storm clouds swirl above and lightning strikes around
+f_ruins|Поднять руины|def|ruins|c1 fld=ruins sh5|colossal carved stone pillars and walls rising from the ground around an explorer
+f_fog|Впустить мглу|def|mist|c1 fld=fog sh4 el=mist|a thick rolling wall of pale fog pouring over a battlefield, faint silhouettes inside
+f_feast|Сила места|atk|sigil|c1 dmg5 fon8|an explorer with glowing footprints drawing energy from the ground into a fist
+f_root|Врасти в землю|def|grove|c1 sh5 fex2 draw1|roots wrapping around an explorer's boots, ground glowing with spiral signs
+f_burst|Взорвать землю|atk|quake|c2 fbx10 aoe|the whole ground exploding upward in slabs of rock and light under a group of monsters
+x_ambush|Засада|skl|secret|c1 sec=hit sd9 sw1|an explorer hidden in tall grass with a machete, a monster walking past unaware
+x_vanish|Раствориться в тумане|skl|secret|c1 sec=hit min10 sca1|a monster's claw passing through an explorer who is dissolving into fog
+x_return|Ответный знак|skl|secret|c2 sec=debuff srt1 cw4|a glowing spiral sign on an explorer's palm sending dark energy back to a monster
+x_pit|Ложная тропа|skl|secret|c2 sec=third sd8 sk1 sz1|a monster falling through a path of leaves covering a deep pit
+x_snare|Силки|skl|secret|c1 sec=pet sd18 sst1|a rope snare snapping shut around the leg of a small leaping beast
+x_breath|На последнем дыхании|def|secret|c2 sec=low shl12 ssh8|a wounded kneeling explorer with a warm golden light igniting in the chest
+x_mirror|Кривое зеркало|skl|secret|c1 sec=big scp1|a warped old mirror in a forest showing a monster's own spell being copied
+x_grudge|Последнее слово|skl|secret|c1 sec=petdead spd2 sw3|the ghost of a fallen wolf leaping at a monster's throat, its master shouting behind
+x_bell|Сторожевой колокол|def|secret|c1 sec=guard ssh7 sdr2|a small brass alarm bell on a string ringing in the fog at the edge of a camp
+j_cliff|Обрушить утёс|atk|quake|c3 chn dmg40|an enormous cliff collapsing on a giant monster, dust and boulders
+j_guard|Разбудить стража|skl|sigil|c3 chn pet=Каменный_страж,dng-6,36,9,steel csh6|a colossal stone guardian opening glowing eyes as an explorer finishes a chalk ritual circle
+j_prayer|Долгая молитва|def|beam|c2 chn heal14 regen2 cl=all cw5 csh6|an explorer meditating inside a column of warm golden light falling from the sky
+j_brew|Сварить зелье|skl|sigil|c1 chn en4 draw3 csh5|a bubbling cauldron over a campfire with glowing blue liquid, explorer adding herbs
+j_plague|Вызреть чуме|skl|bog|c2 chn wound6 weak1 aoe el=poison|a huge pulsating glowing green mushroom about to burst its spores over monsters
+j_thunder|Собрать грозу|atk|storm|c3 chn dmg24 aoe fld=storm el=bolt|an explorer holding a ball of gathered lightning above their head, sky full of storm
+y_steam|Паровой взрыв|atk|blast|c1 dmg6 syn=cold syd9 el=fire|a blast of white hot steam erupting where fire meets ice
+y_ember|Раздуть угли|atk|ember|c1 dmg5 syn=fire sye1 el=fire|an explorer blowing on glowing coals that flare up into dancing sparks
+y_venom|Смазать клинок|skl|bog|c1 env2|a machete blade being coated with thick glowing green venom
+y_fort|Щит как молот|skl|quake|c1 shb70|an explorer slamming a big round shield into the ground, a shock wave spreading from it
+y_heal|Кровь лекаря|skl|beam|c1 hlb1 heal3|healing golden light flowing into an explorer and at the same time burning a shadow monster
+y_pack|Клич вожака|skl|roar|c1 pk1 draw1|an explorer blowing a carved horn, a big beast growing larger beside them
+y_plan|Точный расчёт|skl|sigil|c0 dis2|an explorer drawing glowing geometric lines on a map with a compass
+L_titan|Пробуждение Колосса|atk|quake|leg c4 chn x dmg64 big2 fld=ruins|a mountain sized ancient stone colossus rising from fog with glowing eyes, its fist coming down
+L_core|Сердцевина тумана|def|sigil|leg c2 x fld=core sh10|a giant glowing spiral vortex of fog opening in the sky above ancient ruins, reality bending
+L_pact|Договор с тенью|skl|secret|leg c2 x sec=death|a dying explorer shaking hands with their own living shadow under a pale moon
+_sec|Секрет|skl|secret|c0|the back of a mysterious playing card: dark teal leather with one embossed golden spiral sigil glowing in the center, ornate golden border`;
+for(const ln of PACK_X.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};
+ for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4]}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}
+
 /* ---------- карты вызова ---------- */
 // Приспешник встаёт рядом с героем: на стороне он может быть только один, новый сменяет прежнего. Сила — от карты:
 // имя карты | кто приходит | картинка | цена | здоровье | удар | стихия | что ещё умеет (wound рана, weak слабость, heal лечит хозяина, gr — удар растёт каждый ход). Правила — в battle.js

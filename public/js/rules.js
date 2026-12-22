@@ -222,7 +222,7 @@ const int=(v,a,b,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(a,Math
 // если игрок убрал в запас всё, что видел, убираем и их
 function dkFix(d,arch){if(!d||d.v===2||!ARCH[arch])return d;const cl=(ARCH_CARDS[arch]||[]).slice(0,2),n=(a,x)=>a.filter(y=>y===x).length;for(const x of ['strike','guard',...cl]){const own=(cl.includes(x)?1:2)+n(d.a,x);if(n(d.r,x)>=own)d.r.push(x)}d.v=2;return d}
 function cleanDk(d){if(!d||typeof d!=='object')return null;const ids=(a,n)=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&CARDS[x]).slice(0,n);
- const o={a:ids(d.a,2000),r:ids(d.r,2000),u:ids(d.u,2000).filter(x=>CARDS[x+'_up'])};if(d.v===2)o.v=2;return o.a.length||o.r.length||o.u.length?o:null}
+ const o={a:ids(d.a,2000),r:ids(d.r,2000),u:ids(d.u,2000).filter(x=>CARDS[x+'_up'])};if(d.v===2)o.v=2;if(Array.isArray(d.s)&&d.s.length){o.s=d.s.filter(x=>x&&typeof x==='object').slice(0,8).map(x=>({n:String(x.n||'Колода').replace(/[<>&"'`\\]/g,'').slice(0,22)||'Колода',y:['combo','even','heavy'].includes(x.y)?x.y:'even',d:ids(x.d,120)}));o.i=int(d.i,0,o.s.length-1,0)}return o.a.length||o.r.length||o.u.length||o.s?o:null}
 function cleanHero(h){if(!h||typeof h!=='object')return null;
  h.id=String(h.id||'');h.name=String(h.name||'?').slice(0,18);h.color=col(h.color);if(!ARCH[h.arch])h.arch='blade';
  const s=h.stats&&typeof h.stats==='object'?h.stats:{};h.stats={};ST.forEach(k=>h.stats[k]=int(s[k],0,30,1));

@@ -21,7 +21,7 @@ const DUMOD={storm:'в конце хода молния бьёт того, кт�
 const duStorm=D=>3+Math.round(D.L*.6);
 // сила колоды и вещей без уровня — для форы в равном бою
 const duGear=h=>h.db?eqList(h).filter(id=>IT[id].r).length*.35:b2pow(h)-(h.lvl||1);
-function duFighter(p,name,eq,ref){const h=p.hero,U=b2hero({...h,name},b2sty(h));Object.assign(U,{pid:p.pid,pt:h.ph||'',im:0,tn:0,sl:0});if(h.db){U.draw=shuffle(duBase(h));U.bd=1}if(U.sty!=='combo')U.ini++;
+function duFighter(p,name,eq,ref){const h=p.hero,U=b2hero({...h,name},b2sty(h));Object.assign(U,{pid:p.pid,pt:h.ph||'',im:0,tn:0,sl:0});if(h.db){U.draw=shuffle(duBase(h));U.seal=b2seals(U.draw);U.bd=1}if(U.sty!=='combo')U.ini++;
  if(eq){const t=Object.values(U.b).reduce((a,v)=>a+v,0);if(t)for(const k in U.b)U.b[k]=Math.min(DU.SM,Math.round(U.b[k]*DU.EV/t));U.max=Math.round(DU.HP*(DU.AR[h.arch]||1)*(U.sty==='combo'?DU.SER:1)*(1+(h.db?0:Math.min(DU.HCM,Math.max(0,ref-duGear(h))*DU.HC))))}else U.max=Math.round(DU.HP*(DU.AR[h.arch]||1)*(1-DU.HPK+DU.HPK*hpMax(h)/15));
  U.cap=Math.round(U.max*DU.CAP);U.hp=U.max;return U}
 // ps — два игрока комнаты, o — {eq, first, sc}
@@ -29,30 +29,36 @@ function duNew(ps,o){const nn=partyNames(ps),ref=Math.max(...ps.map(p=>duGear(p.
   L:Math.max(1,Math.round(ps.reduce((a,p)=>a+(p.hero.lvl||1),0)/2)),u:ps.map((p,i)=>duFighter(p,nn[i],o.eq,ref)),sc:o.sc||{},first:o.first!=null?o.first:Math.random()<.5?0:1};
  D.cur=D.first;D.u[1-D.cur].ini++;for(const U of D.u){U.i0=U.ini;U.ini=0}b2take(D.u[1-D.cur],B2.HAND,b2rnd(D));duTurn(D);D.x={seq:0,t:'new',a:D.cur,ev:[]};return D}
 // бой глазами бойца me: он — единственный герой, соперник — единственный враг. Объекты общие: правила меняют их прямо в D
-function duView(D,me){return{d:1,id:D.id,k:0,L:D.L,r:Math.max(1,D.u[me].tn),ph:D.ph==='end'?(D.win===me?'win':'lose'):D.cur===me?'me':'foe',cur:0,seq:0,sd:D.sd,mod:D.mod,hs:[D.u[me]],es:[D.u[1-me],...(D.u[1-me].pet?[D.u[1-me].pet]:[])]}}
+function duView(D,me){return{d:1,id:D.id,k:0,L:D.L,r:Math.max(1,D.u[me].tn),ph:D.ph==='end'?(D.win===me?'win':'lose'):D.cur===me?'me':'foe',cur:0,seq:0,sd:D.sd,mod:D.mod,ix:me,H:D.H||(D.H=[]),F:D.F||(D.F={}),hs:[D.u[me]],es:[D.u[1-me],...(D.u[1-me].pet?[D.u[1-me].pet]:[])]}}
 const duTn=U=>{U.tn++;if(U.tn===2){U.ini=U.i0;U.i0=0}if(U.tn>DU.HOT)U.pow++};
 // начало хода: щит спадает, заряд и карты приходят; второй в свой первый ход получает лишний заряд.
 // Инициатива открывается со второго хода: иначе усиленная карта сносит полздоровья до первого ответа
-function duTurn(D){const U=D.u[D.cur];duTn(U);if(!U.hold)U.sh=0;U.hold=0;U.pl=U.dd=U.de=U.ic=U.nh=U.fr=U.thr=U.trp=U.ec=U.rf=0;U.h1=U.h0||U.hp;U.h0=U.hp;for(const x of D.u)if(x!==U)x.sl=x.sl===1?1:0;if(U.sl===1)U.sl=2;else U.sl=0;U.fz=[];U.en=Math.max(0,b2en(U.tn)+Math.min(B2STY[U.sty].carry,U.en)+(U.tn===1&&D.cur!==D.first?DU.SEC:0)+(U.nx||0));U.nx=0;
+// ev — куда сложить события начала хода (поле, печати, подготовленная карта), mir — ходил другой, и его глазами стороны меняются
+function duTurn(D,ev,mir){const U=D.u[D.cur];duTn(U);U.sh=b2keep({F:D.F},U);U.hold=0;U.pl=U.dd=U.de=U.ic=U.nh=U.fr=U.thr=U.trp=U.ec=U.rf=0;U.h1=U.h0||U.hp;U.h0=U.hp;for(const x of D.u)if(x!==U)x.sl=x.sl===1?1:0;if(U.sl===1)U.sl=2;else U.sl=0;U.fz=[];U.en=Math.max(0,b2en(U.tn)+Math.min(B2STY[U.sty].carry,U.en)+(U.tn===1&&D.cur!==D.first?DU.SEC:0)+(U.nx||0));U.nx=0;
  b2take(U,Math.max(0,B2.HAND-U.hand.length),b2rnd(D));
  // соперник сковал руку: самые дорогие карты замерзают на этот ход
- if(U.nfz){U.fz=U.hand.map((_,q)=>q).sort((a,b)=>b2card(U.hand[b]).c-b2card(U.hand[a]).c).slice(0,U.nfz);U.nfz=0}}
+ if(U.nfz){U.fz=U.hand.map((_,q)=>q).sort((a,b)=>b2card(U.hand[b]).c-b2card(U.hand[a]).c).slice(0,U.nfz);U.nfz=0}
+ const B=duView(D,D.cur),e=[];B.ph='me';b2begin(B,0,e);D.sd=B.sd;if(ev)ev.push(...(mir?duEv(e,1):e));if(B.ph==='win')duOver(D,D.cur,'hp');else if(B.ph==='lose')duOver(D,1-D.cur,'hp')}
 // конец хода: у ходившего тикают раны и состояния, бьёт гроза, с DRY-го хода обоих душит туман — и ходит соперник
 const duDry=U=>Math.round(Math.max(0,U.tn-DU.DRY)*DU.DRYV*U.max);
 // w — кто: h0/m0 — ходивший и его приспешник, e0/e1 — соперник
 function duTick(D,U,w,pw,ev){const s=U.st,lose=(v,x)=>{const l=Math.min(U.hp,v);if(l>0){U.hp-=l;ev.push({w,t:'dmg',v:l,b:0,...x})}},P=U.pet;
- lose(s.wound,{wd:1});if(s.wound)s.wound--;if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
+ b2fdTick({F:D.F,L:D.L,d:1},U,ev,w);lose(s.wound,{wd:1});if(s.wound)s.wound--;if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
  if(D.mod==='storm')lose(duStorm(D),{st:1});lose(duDry(U),{fog:1});if(s.weak)s.weak--;if(s.vuln)s.vuln--;if(U.im)U.im--;
  if(P&&!P.dn){const q=P.st;if(q.wound){const l=Math.min(P.hp,q.wound);P.hp-=l;q.wound--;ev.push({w:pw,t:'dmg',v:l,b:0,wd:1});if(P.hp<=0){P.dn=1;ev.push({w:pw,t:'dead'})}}if(q.weak)q.weak--;if(q.vuln)q.vuln--}
- b2bomb(U,ev,w);b2doom(U,ev,w);b2saved(U,ev,w);if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'})}return U.dn}
+ b2bomb(U,ev,w);b2doom(U,ev,w);b2saved(U,ev,w,D.u.find(x=>x!==U),w==='h0'?'e0':'h0');if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'})}return U.dn}
 function duPass(D){for(const x of D.u)if(x.pet&&x.pet.dn){x.lp=x.pet;delete x.pet}const c=D.cur,U=D.u[c],E=D.u[1-c],B=duView(D,c),ev=b2petAct(B);if(B.ph==='win'){duOver(D,c,'hp');return ev}
  if(duTick(D,U,'h0','m0',ev)){duOver(D,1-c,'hp');return ev}
- // оглушённый пропускает ход целиком: щит при нём остаётся, но раны и туман своё берут
- if(E.st.stun){E.st.stun=0;ev.push({w:'e0',t:'skip'});duTn(E);if(duTick(D,E,'e0','e1',ev)){duOver(D,c,'hp');return ev}E.im=DU.IM;E.sl=1;duTurn(D);return ev}
- D.cur=1-c;duTurn(D);return ev}
+ b2fdEnd({F:D.F||(D.F={}),d:1},ev,'h0');
+ // оглушённый пропускает ход целиком и теряет то, что готовил: щит при нём остаётся, но раны и туман своё берут
+ if(E.st.stun){E.st.stun=0;ev.push({w:'e0',t:'skip'});if(E.chn){E.chn=null;ev.push({w:'e0',t:'broken'})}duTn(E);if(duTick(D,E,'e0','e1',ev)){duOver(D,c,'hp');return ev}E.im=DU.IM;E.sl=1;duTurn(D,ev,0);return ev}
+ D.cur=1-c;duTurn(D,ev,1);return ev}
 // награда победителю: опыт и случайная карта из колоды соперника (не вещи, не посвящения и не основа)
 function duLoot(D){const L=D.u[1-D.win],W=D.u[D.win];if(Math.max(L.tn,W.tn)<DU.XPT)return;const ok=new Set([...RWD,...Object.values(ARCH_CARDS).flat()]),pool=[...new Set([...L.draw,...L.hand,...L.disc,...L.cat].map(id=>CARDS[id].base||id))].filter(id=>ok.has(id));D.lo={xp:DU.XP,c:pool.length?pool[Math.floor(b2rnd(D)()*pool.length)]:''}}
 function duOver(D,win,why){D.ph='end';D.win=win;D.why=why;if(win>=0){const p=D.u[win].pid;D.sc[p]=(D.sc[p]||0)+1;duLoot(D)}}
+
+// раны, туман и поле в конце хода — отдельной записью журнала
+{const base=duPass;duPass=function(D){const V={d:1,ix:D.cur,H:D.H||(D.H=[]),r:D.u[D.cur].tn},L=b2logNew(V,'end','h0'),ev=base(D);b2logFill(V,L,ev);b2logDrop(V,L);return ev}}
 
 /* ---------- комната и состояние экрана ---------- */
 const duRoom=()=>online()&&NET.room&&NET.room.code===NET.code?NET.room:null,duD=()=>{const R=duRoom();return R&&R.duel||null},duOn=()=>{const D=duD();return!!D&&D.ph!=='end'};
@@ -72,7 +78,7 @@ function duNext(S){if(!S||S.busy||UI.b2!==S||!S.q.length)return;if(S.q.length>4)
  if(!live()){S.B=B;return}
  if(x.t==='card'){const c=b2card(x.id),t1=x.t1&&!c.aoe,tg=c.foe?(mir?(t1?'m0':'p0'):t1?'a0':'foe'):mir?'foe':'p0';
   if(sfTier(x.id,x.bst)>1&&b2bf()){sfStage(S,pre,B,{id:x.id,tg,i:0,bst:x.bst,ev,then:()=>{S.mir=0;if(end){hold(900);return}if(mir)hold(700);else duNext(S)}});render();sfRun(S);return}
-  S.B=B;if(mir||end)S.busy=1;render();const lead=b2throw(x.id,tg,0,x.bst);if(x.bst)b2cap('Усилено ♦','brk',350,1300);try{sfxCard(CARDS[x.id],lead,0)}catch(e){}b2fx(ev,lead,true);if(mir||end)hold(lead+(end?1100:950));else S.mir=0;return}
+  S.B=B;if(mir||end)S.busy=1;render();const lead=b2throw(x.id,tg,0,x.bst);if(x.bst)b2cap('Усилено ♦','brk',350,1300);try{sfxCard(CARDS[x.id],lead,0)}catch(e){}const far=b2fx(ev,lead,true),sx=ev.some(e=>e.t==='secret');if(mir||end||sx)hold((sx?far+500:lead)+(end?1100:950));else S.mir=0;return}
  S.B=B;render();if(x.t==='ch'){b2fx(ev);S.mir=0;if(mir)hold(500);return}
  if(x.t==='quit'){hold(300);return}
  const f=ev.length?b2fx(ev,60):0,sk=ev.find(e=>e.t==='skip'&&/0$/.test(e.w)&&e.w!=='m0');if(sk)b2cap('<small>Оглушение</small>'+(sk.w==='h0'&&!S.w?'Вы пропускаете ход':esc((sk.w==='h0'?B.hs[0]:B.es[0]).name)+': ход пропущен'),'big stc',250,1900);if(ev.some(e=>e.fog))b2cap('Туман душит','big warn',200,1500);if(end){hold(900+f);return}
@@ -96,10 +102,10 @@ A.dutake=d=>duTake(+d.v);
 function duLootHTML(){const Q=duPend(),p=Q[Q.length-1],h=p&&roster.find(x=>x.id===p.hid);if(!h||!CARDS[p.c])return'';return`<div class="dulo"><p class="small"><b>${esc(h.name)}</b> может перенять у соперника карту:</p><div class="dkrow one"><div class="dkc">${cardHTML(p.c,0,h,null,false)}</div></div><div class="ctl2"><button class="btn pri" data-a="dutake" data-v="1">Взять карту</button><button class="btn" data-a="dutake" data-v="0">Не брать</button></div>${Q.length>1?`<p class="small mut">Ещё ждут решения: ${Q.length-1}</p>`:''}</div>`}
 
 /* ---------- приём чужого состояния ---------- */
-function cleanDuel(D){if(!D||typeof D!=='object'||!Array.isArray(D.u)||D.u.length!==2||!D.x)return null;const c=cleanB2({hs:D.u,es:[{}],id:D.id,sd:D.sd});if(!c||c.hs.length!==2)return null;
+function cleanDuel(D){if(!D||typeof D!=='object'||!Array.isArray(D.u)||D.u.length!==2||!D.x)return null;const c=cleanB2({hs:D.u,F:D.F,es:[{}],id:D.id,sd:D.sd});if(!c||c.hs.length!==2)return null;
  const x=D.x,X={seq:int(x.seq,0,1e6,0),t:['new','card','ch','turn','quit'].includes(x.t)?x.t:'turn',a:x.a?1:0,ev:cleanB2x({t:'ch',ev:Array.isArray(x.ev)?x.ev:[]}).ev.map((e,i)=>x.ev[i]&&x.ev[i].fog?{...e,fog:1}:e)};if(X.t==='card'){if(!CARDS[x.id])X.t='ch';else{X.id=x.id;X.bst=x.bst?1:0;X.t1=x.t1?1:0}}
  const pid=p=>String(p||'').replace(/[^a-z0-9]/gi,'').slice(0,40),sc={};for(const k in D.sc||{})if(pid(k)===k&&Object.keys(sc).length<8)sc[k]=int(D.sc[k],0,999,0);
- return{id:c.id,eq:D.eq?1:0,ph:D.ph==='end'?'end':'on',cur:D.cur?1:0,first:D.first?1:0,win:int(D.win,-1,1,-1),why:['hp','quit','off'].includes(D.why)?D.why:'',sd:c.sd,mod:DUMOD[D.mod]?D.mod:'',L:int(D.L,1,99,1),sc,x:X,
+ return{id:c.id,F:c.F,H:b2logClean(D.H),eq:D.eq?1:0,ph:D.ph==='end'?'end':'on',cur:D.cur?1:0,first:D.first?1:0,win:int(D.win,-1,1,-1),why:['hp','quit','off'].includes(D.why)?D.why:'',sd:c.sd,mod:DUMOD[D.mod]?D.mod:'',L:int(D.L,1,99,1),sc,x:X,
   u:c.hs.map((U,i)=>{const o=D.u[i]||{};return{...U,pid:pid(o.pid),pt:/^[a-f0-9]{16,64}$/.test(o.pt)?o.pt:'',cap:int(o.cap,0,9999,0),i0:int(o.i0,0,9,0),im:int(o.im,0,9,0),bd:o.bd?1:0,tn:int(o.tn,0,999,0),sl:int(o.sl,0,2,0)}}),...(D.lo&&typeof D.lo==='object'?{lo:{xp:int(D.lo.xp,0,DU.XP,0),c:CARDS[D.lo.c]?D.lo.c:''}}:{})}}
 {const base=cleanRoom;cleanRoom=function(r){const d=r&&r.duel,k=r&&r.kind;r=base(r);if(r){r.duel=cleanDuel(d);r.kind=k==='duel'?'duel':''}return r}}
 // новое состояние комнаты: началась дуэль — открыть поле, пришёл чужой ход — показать, дуэль отменили — вернуться в комнату
@@ -114,7 +120,7 @@ function duOpen(){UI.b2=null;UI.scr='duel';UI.sheet=null;UI.end=null;const S=duS
 /* ---------- экран ---------- */
 const DU_BG=['map-valley','map-desert','map-isles','map-under','obs-0','beacon-0'];
 const duBack=n=>`<span class="dubk" aria-hidden="true">${Array.from({length:Math.min(8,n)},(_,q)=>`<i style="--q:${q-(Math.min(8,n)-1)/2}"></i>`).join('')}</span>`;
-function duUnit(U,N,S,w,D){const foe=w==='foe',act=D.ph!=='end'&&S.B.ph===(foe?'foe':'me');return`<div class="unit ${foe?'foe big':'me big2'} ${U.dn?'dead':''} ${act?'act':''} ${foe&&duAim(S)?'tgt '+(S.t===0?'aim':''):''}" id="u-${w}" style="--hc:${col(U.color)}" data-a="${foe?'b2e':'duinfo'}" data-i="0" data-w="${foe?'e0':'h0'}" role="button" tabindex="0" aria-label="${esc(U.name)}: здоровье ${U.hp} из ${U.max}, карт в руке ${U.hand.length}"><div class="ti"><img src="${esc(portraitSrc({id:U.id,ph:U.pt,arch:U.arch}))}" data-fb="${AP}arch-${U.arch}.webp" alt="" decoding="async">${b2blk(N||U)}</div>${foe||S.w?duBack(U.hand.length):''}
+function duUnit(U,N,S,w,D){const foe=w==='foe',act=D.ph!=='end'&&S.B.ph===(foe?'foe':'me');return`<div class="unit ${U.chn?'chn':''} ${foe?'foe big':'me big2'} ${U.dn?'dead':''} ${act?'act':''} ${foe&&duAim(S)?'tgt '+(S.t===0?'aim':''):''}" id="u-${w}" style="--hc:${col(U.color)}" data-a="${foe?'b2e':'duinfo'}" data-i="0" data-w="${foe?'e0':'h0'}" role="button" tabindex="0" aria-label="${esc(U.name)}: здоровье ${U.hp} из ${U.max}, карт в руке ${U.hand.length}"><div class="ti"><img src="${esc(portraitSrc({id:U.id,ph:U.pt,arch:U.arch}))}" data-fb="${AP}arch-${U.arch}.webp" alt="" decoding="async">${b2blk(N||U)}</div>${foe||S.w?duBack(U.hand.length):''}
  <div class="un">${esc(U.name)}</div>${b2bar(U,N,w,S,foe?'fhp':'')}<div class="usts">${b2sts(N||U)}${U.im&&!U.st.stun?'<span class="sti b2s" title="Пока не оглушить">💫✕</span>':''}</div></div>`}
 // откуда карта: основа, призвание, находка, вещь… h — герой, base — играет базовой колодой
 function duSrc(h,base){const m={},put=(L,t)=>{for(const id of L)if(!m[id])m[id]=t};if(base)put(duBase({arch:h.arch}),'базовая колода');put(['strike','guard','feint'],'основа');put(ARCH_CARDS[h.arch]||[],'призвание «'+ARCH[h.arch].n+'»');
@@ -124,16 +130,16 @@ const duRoot=id=>CARDS[id]&&CARDS[id].base||id;
 function duDeckHTML(U){const h=roster.find(x=>x.id===U.id);if(!h)return'';const m=duSrc(h,U.bd),n=dkCnt([...U.hand,...U.draw,...U.disc]),g={};for(const id in n){const s=m[duRoot(id)]||'украдены у соперника';(g[s]=g[s]||[]).push(esc(CARDS[id].n)+(n[id]>1?' ×'+n[id]:''))}
  return`<div class="b2gl">${Object.keys(g).map(s=>b2g(s[0].toUpperCase()+esc(s.slice(1)),g[s].join(', '))).join('')}</div>`}
 function duField(S,P){const B=S.B,D=duD(),U=B.hs[0],E=B.es[0],over=B.ph==='win'||B.ph==='lose',mine=!S.w&&B.ph==='me',off=p=>!(NET.online||[]).includes(p),act=B.ph==='me'?U:E,nm=(H,me)=>me&&!S.w?'Вы':esc(H.name),z=(H,me)=>{const on=!over&&H===act;return`<div class="zone b2z ${on?'z-def':'z-skl nx'}" data-a="duinfo" data-w="${me?'h0':'e0'}" role="button" tabindex="0"><span class="zh">${on?'▶ ':''}${nm(H,me)}${off(H.pid)?' · не в сети':''}</span><span class="zi">⚡ ${H.en} · 🃏 ${H.hand.length} · ♦ ${H.ini} <small>${B2STY[H.sty].i} ${B2STY[H.sty].n}</small></span></div>`};
- return`<div class="bf" style="background-image:linear-gradient(180deg,rgba(6,12,15,.35),rgba(6,12,15,.2) 30%,rgba(6,12,15,.9) 80%),url('${AP}${DU_BG[(D.L+D.id.charCodeAt(D.id.length-1))%DU_BG.length]}.webp')"><div class="bf-floor" aria-hidden="true"></div>
+ return`<div class="bf" style="background-image:linear-gradient(180deg,rgba(6,12,15,.35),rgba(6,12,15,.2) 30%,rgba(6,12,15,.9) 80%),url('${AP}${DU_BG[(D.L+D.id.charCodeAt(D.id.length-1))%DU_BG.length]}.webp')"><div class="bf-floor" aria-hidden="true"></div>${b2fdHTML(P?P.X:B)}
   <div class="bf-top"><span class="tag">Дуэль · ход ${Math.max(U.tn,E.tn)}</span><b>${over?(D.win>=0?'Победа: '+esc(D.u[D.win].name):'Ничья'):mine?'Ваш ход':'Ходит '+esc(act.name)}</b>${over||S.w?'':`<button class="btn ghost flee" data-a="duquit">${S.q1?'Точно?':'Сдаться'}</button>`}${UI.tv?'':'<button class="btn ghost fq" data-a="fguide" aria-label="Как сражаться: справка">?</button>'}</div>
-  <div class="ulw"><span class="stn dusc">${duScore(D,S.me)}</span>${D.mod?`<button class="stn" data-a="duinfo" data-w="mod">${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</button>`:''}${duDry(act)?`<span class="stn">🌫 туман −${duDry(act)}</span>`:''}</div>
+  <div class="ulw"><span class="stn dusc">${duScore(D,S.me)}</span>${D.mod?`<button class="stn" data-a="duinfo" data-w="mod">${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</button>`:''}${b2fdChip(B,'duinfo')}${duDry(act)?`<span class="stn">🌫 туман −${duDry(act)}</span>`:''}</div>
   ${duUnit(U,P&&P.X.hs[0],S,'p0',D)}${b2petHTML(U.pet,P&&P.X.hs[0].pet,S,'u-m0')}${duUnit(E,P&&P.X.es[0],S,'foe',D)}${E.pet?`<div class="adds">${duPetE(E.pet,S,P)}</div>`:''}
   ${over?'':`<div class="zones">${z(U,1)}${z(E,0)}</div>`}</div>`}
 // чужой приспешник: пока выбрана карта атаки, его можно назначить целью
 const duAim=S=>{const B=S.B,id=S.sel!=null&&B.hs[0].hand[S.sel],c=id&&b2card(id);return!!(c&&c.foe&&!c.aoe&&b2can(B,0,S.sel)&&B.es[1]&&!B.es[1].dn)};
 function duPetE(E,S,P){const a=duAim(S);return`<div class="unit add ${E.dn?'dead':''} ${a?'tgt':''} ${a&&S.t===1?'aim':''}" id="u-a0" data-a="b2e" data-i="1" role="button" tabindex="0" aria-label="${esc(E.name)}: здоровье ${E.hp} из ${E.max}, удар ${E.atk}"><div class="ti"><img src="${AP}${E.art}.webp" alt="" decoding="async">${b2blk(E)}</div><div class="un">${esc(E.name)}</div>${b2bar(E,P&&P.X.es[1],'a0',S)}<div class="ain">${b2petAin(E)}</div><div class="usts">${b2sts(P&&P.X.es[1]||E)}</div></div>`}
 const duScore=(D,me)=>(D.sc[D.u[me].pid]||0)+' : '+(D.sc[D.u[1-me].pid]||0);
-function duInfo(S,w){const B=S.B,D=duD();if(w==='mod')return D.mod?`<div class="b2t"><b>${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</b> — ${DUMOD[D.mod]}${D.mod==='storm'?' на '+duStorm(D):''}.</div>`:'';if(w==='sty'){const v=B.hs[0].sty;return`<div class="b2t"><b>Стиль «${B2STY[v].n}»</b> — ${DUSTX[v]}. Выбирается в комнате перед дуэлью.</div>`}if(w==='m0'||w==='e1')return b2petInfo(w==='m0'?B.hs[0].pet:B.es[1]).replace('В конце вашего хода',w==='m0'?'В конце вашего хода':'В конце хода соперника');if(w!=='e0'&&w!=='h0')return b2infoHTML(B,w);
+function duInfo(S,w){const B=S.B,D=duD();if(w==='fd')return b2fdInfo(B);if(w==='mod')return D.mod?`<div class="b2t"><b>${FIELDS[D.mod].i} ${FIELDS[D.mod].n}</b> — ${DUMOD[D.mod]}${D.mod==='storm'?' на '+duStorm(D):''}.</div>`:'';if(w==='sty'){const v=B.hs[0].sty;return`<div class="b2t"><b>Стиль «${B2STY[v].n}»</b> — ${DUSTX[v]}. Выбирается в комнате перед дуэлью.</div>`}if(w==='m0'||w==='e1')return b2petInfo(w==='m0'?B.hs[0].pet:B.es[1]).replace('В конце вашего хода',w==='m0'?'В конце вашего хода':'В конце хода соперника');if(w!=='e0'&&w!=='h0')return b2infoHTML(B,w);
  const V=w==='e0'?B.es[0]:B.hs[0],r=b2resT(V.res),st=Object.keys(B2ST).filter(k=>V.st[k]).map(k=>b2g(B2ST[k][1]+' '+B2ST[k][0]+(k==='stun'?'':' '+V.st[k]),b2stx(k))).join('');
  return`<div class="b2t"><b>${esc(V.name)}</b> · ${ARCH[V.arch].n} · стиль «${B2STY[V.sty].n}»<div class="b2gl">${b2g('Удары',V.wel?B2EL[V.wel][0]+' стальные карты бьют: '+B2EL[V.wel][1]:'обычная сталь, стихии — у отдельных карт')}${b2g('Защита',r||'от стихий нет')}${b2g('Карты','в руке '+V.hand.length+', в колоде '+V.draw.length+', в сбросе '+V.disc.length)}${V.sh?b2g('🛡 Щит '+V.sh,'принимает урон, спадает в начале следующего хода владельца'):''}${V.pow?b2g('💪 +'+V.pow,'столько прибавляется к каждому удару'):''}${b2sx(V)}${st}</div>${w==='h0'&&!S.w?'<p class="small" style="margin:8px 0 2px"><b>Ваша колода в этой дуэли: '+(V.bd?'базовая':'своя')+'</b></p>'+duDeckHTML(V):V.bd?'<p class="small mut">Играет базовой колодой.</p>':''}</div>`}
 function duSay(S,P){const B=S.B,U=B.hs[0],E=B.es[0],D=duD(),mine=B.ph==='me'&&!S.w;
@@ -141,14 +147,14 @@ function duSay(S,P){const B=S.B,U=B.hs[0],E=B.es[0],D=duD(),mine=B.ph==='me'&&!S
  if(S.sel!=null&&U.hand[S.sel]){const hr=roster.find(x=>x.id===U.id),from=hr&&(duSrc(hr,U.bd)[duRoot(U.hand[S.sel])]||'украдена у соперника в этой дуэли');if(mine)return b2say(B,S,P).replace('<div class="b2gl">',(from?'<p class="small mut" style="margin:4px 0">Откуда карта: '+esc(from)+'</p>':'')+'<div class="b2gl">');const c=b2eff(B,0,U.hand[S.sel]);return`<div class="b2t"><b>${esc(c.n)}</b> · цена ${c.c} · ${esc(b2words(c))}<div class="b2gl">${b2gloss(c)}</div></div>`}
  const off=!(NET.online||[]).includes(E.pid);
  if(!mine)return`<p class="b2t">${off?esc(E.name)+' не в сети. Дуэль подождёт: когда соперник вернётся, она продолжится с этого места.':'Ходит '+esc(E.name)+'. Пока можно рассмотреть свои карты и нажать на соперника.'}</p>${off?`<button class="btn" data-a="duoff">${S.q2?'Точно закончить?':'Закончить без победителя'}</button>`:''}`;
- const free=U.hand.some((_,q)=>b2can(B,0,q)),car=Math.min(B2STY[U.sty].carry,U.en),nd=duDry(U);
+ const free=U.hand.some((_,q)=>b2can(B,0,q)),car=Math.min(B2STY[U.sty].carry,U.en),nd=duDry(U);if(U.lk)return`<p class="b2t">Вы готовите «${esc(b2card(U.chn[0]).n)}»: она сработает в начале вашего следующего хода. Заканчивайте ход.</p>`;
  return`<p class="b2t">${U.sl===2?'Вы были оглушены и пропустили ход. ':E.sl===1?esc(E.name)+' оглушён — вы ходите ещё раз. ':''}${U.tn===DU.HOT+1?'Бой накаляется: теперь удары обоих каждый ход сильнее на 1. ':''}${nd?'Туман душит: в конце хода потеряете '+nd+' здоровья, дальше больше. ':''}${U.st.wound?'Рана отнимет '+Math.min(U.hp,U.st.wound)+' в конце хода. ':''}${!free?'Заряда больше ни на что не хватает.'+(car?' В следующий ход перейдёт '+car+'.':''):U.tn===1?'Щит держится весь ход соперника и спадает к вашему следующему. Инициатива ♦ откроется со второго хода.':E.sh?'У соперника щит '+E.sh+'. Рана и состояния проходят сквозь него.':'Нажмите на карту — увидите, что изменится. На соперника — кто он и чем защищён.'}</p>`}
 function duHTML(){const S=duS();if(!S)return'';const B=S.B,D=duD(),mine=!S.w&&B.ph==='me'&&duMine(),P=mine&&!S.busy?b2look(S):null,U=B.hs[0],over=B.ph==='win'||B.ph==='lose',free=U.hand.some((_,q)=>b2can(B,0,q)),W=D.win>=0?D.u[D.win]:null,L=W&&D.u[1-D.win];
- if(over)return`<div class="fight b2 du">${duField(S,null)}<div class="b2end"><h3 class="h3 ${B.ph==='win'||S.w?'':W?'bad':''}">${!W?'Ничья':S.w?'Победа: '+esc(W.name):B.ph==='win'?'Вы победили':'Победа за соперником'} · счёт ${duScore(D,S.me)}</h3>
+ if(over)return`<div class="fight b2 du">${duField(S,null)}${b2strip(B)}<div class="b2end"><h3 class="h3 ${B.ph==='win'||S.w?'':W?'bad':''}">${!W?'Ничья':S.w?'Победа: '+esc(W.name):B.ph==='win'?'Вы победили':'Победа за соперником'} · счёт ${duScore(D,S.me)}</h3>
   <p class="small">${!W?'Дуэль прервана, счёт не изменился.':D.why==='quit'?esc(L.name)+' сдаётся.':esc(W.name)+' остаётся на ногах: здоровье '+W.hp+' из '+W.max+'.'} ${D.lo?S.B.ph==='win'&&!S.w?` <b>+${D.lo.xp} опыта</b>${UI.duLv&&UI.duLv.id===D.id&&UI.duLv.lv?' · новый уровень: '+UI.duLv.lv:''}.`:` ${esc(W.name)} получает ${D.lo.xp} опыта${D.lo.c?' и может перенять карту «'+esc(CARDS[D.lo.c].n)+'»':''}.`:W?' Награды нет: дуэль кончилась слишком быстро.':''}${D.lo&&S.B.ph==='win'&&!S.w&&typeof acctOn==='function'&&!acctOn()?' <span class="mut">Без аккаунта награда пропадёт, когда закроете игру.</span>':''}</p>${S.w?'':duLootHTML()}
   ${UI.tv?'':S.w?'<button class="btn pri" data-a="duroom">В комнату</button>':`<button class="btn pri" data-a="durev" ${connected()&&(NET.online||[]).includes(B.es[0].pid)?'':'disabled'}>Реванш${(NET.online||[]).includes(B.es[0].pid)?'':' · соперник не в сети'}</button><button class="btn" data-a="duroom">В комнату: сменить героя, стиль или колоду</button>`}</div></div>`;
  return`<div class="fight b2 du ${mine?'':'wait'}">${duField(S,P)}
- <div class="b2say">${connected()||UI.tv?duSay(S,P):'<p class="b2t">Связь пропала, переподключаемся…</p>'}</div>${S.w?(UI.tv?'':'<button class="btn" data-a="duroom">К комнате</button>'):`
+ ${b2strip(B)}<div class="b2say">${connected()||UI.tv?duSay(S,P):'<p class="b2t">Связь пропала, переподключаемся…</p>'}</div>${S.w?(UI.tv?'':'<button class="btn" data-a="duroom">К комнате</button>'):`
  ${b2enHTML(B,S,P,mine&&!S.busy)}
  <div class="b2hand n${U.hand.length}">${U.hand.map((_,q)=>b2face(B,0,q,S)).join('')}</div>
  <button class="btn ${free&&mine?'':'pri'} b2endt" data-a="b2end" ${mine&&!S.busy?'':'disabled'}>${mine||B.ph==='me'?'Конец хода':'Ход соперника'}</button>`}</div>`}
@@ -165,7 +171,7 @@ for(const[k,fn]of Object.entries({
  b2ch(d,S){duAct('ch',N=>{const ev=b2charge(duView(N,N.cur),0);return ev.length?{ev}:null})},
  b2end(d,S){S.info=null;S.q1=S.q2=0;duAct('turn',N=>({ev:duPass(N)}))}})){const base=A[k];A[k]=function(d,t){if(UI.scr!=='duel')return base.call(this,d,t);const S=duS();if(S&&!S.hold&&(k==='b2c'||k==='b2info'||k==='b2e'||!S.busy))fn(d,S)}}
 function duPlay(S,bst){const ci=S.sel;if(ci==null||!duMine())return;const t=duAim(S)&&S.t===1?1:0;flyFrom(document.querySelector('.b2c.on'));S.info=null;S.q1=S.q2=0;
- duAct('card',N=>{const B=duView(N,N.cur),id=B.hs[0].hand[ci];if(!id||!b2can(B,0,ci))return null;const b=bst&&B.hs[0].ini>0?1:0,ev=b2play(B,0,ci,t,b);N.sd=B.sd;if(B.ph==='win')duOver(N,N.cur,'hp');else if(B.ph==='lose')duOver(N,1-N.cur,'hp');return{id,bst:b,t1:t,ev}})}
+ duAct('card',N=>{const B=duView(N,N.cur),id=B.hs[0].hand[ci];if(!id||!b2can(B,0,ci))return null;const b=bst&&B.hs[0].ini>0?1:0,ev=b2play(B,0,ci,t,b);N.sd=B.sd;if(B.ph==='win')duOver(N,N.cur,'hp');else if(B.ph==='lose')duOver(N,1-N.cur,'hp');return{id:b2card(id).sec?'_sec':id,bst:b,t1:t,ev}})}
 Object.assign(A,{
  duinfo(d){const S=duS();if(!S||S.hold)return;S.sel=null;S.info=S.info===d.w?null:d.w;render()},
  duquit(){const S=duS(),D=duD();if(!S||S.w||!duOn()||!connected())return;if(!S.q1){S.q1=1;render();return}S.q1=0;duStop(S,D,1-S.me,'quit')},

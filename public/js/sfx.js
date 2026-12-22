@@ -20,7 +20,7 @@ function sfx(id,at,v,rate){if(!SFX.on||document.hidden)return;const B=SFX.buf[id
 // звук карты по её действию
 function sfxCard(c,lead,firstHit){const d=c.d||{};
  sfx('card',0,.55);
- if(c.fx){const map={frost:'frost',fire:'fire',storm:'storm',blast:'blast',sweep:'sweep',spirit:'spirit',wraith:'wraith',mist:'mist',roar:'roar'};sfx(map[c.fx]||'heavy',lead+(c.fx==='blast'?Math.max(0,firstHit-80):60),1);return}
+ if(c.fx){const map={bog:'poison',ember:'fire',grove:'heal',ruins:'heavy',quake:'heavy',sigil:'buff',secret:'spirit',beam:'heal',frost:'frost',fire:'fire',storm:'storm',blast:'blast',sweep:'sweep',spirit:'spirit',wraith:'wraith',mist:'mist',roar:'roar'};sfx(map[c.fx]||'heavy',lead+(c.fx==='blast'?Math.max(0,firstHit-80):60),1);return}
  if(c.t==='atk'){const k=d.hits>1?'slash':(d.dmg||0)>=9?'heavy':'hit';sfx(k,lead+Math.max(0,firstHit),.9);if(d.hits>1)sfx('slash',lead+firstHit+170,.7,1.08);
   if(d.poison)sfx('poison',lead+firstHit+120,.6);else if(d.stun)sfx('stun',lead+firstHit+120,.6);return}
  if(c.t==='def'){sfx(d.heal||d.regen?'heal':'shield',lead+40,.85);if(d.fury)sfx('buff',lead+160,.6);return}
