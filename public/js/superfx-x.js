@@ -26,12 +26,17 @@ beam:`void main(){vec2 p=v*A,q=p-G;float t=T;vec3 c=vec3(0);float e=env(t+.28,.2
   c+=(C1*b*.8+(C1*.45+.6)*co*.7)*e*smoothstep(-.05,.04,y);float s=pow(max(0.,gn(vec2(z.x*42.,p.y*3.-t*6.+E))+.32),4.)*b*7.;c+=(C1*.6+.4)*s*e;vec2 g=vec2(z.x,y*3.3);float r=length(g);c+=C1*(ring(r,.21+.02*sin(t*7.),.028)*.9+exp(-r*7.)*.8)*e;c+=C1*ring(r,max(t,0.)*1.15,.03+.05*max(t,0.))*exp(-max(t,0.)*4.)*step(0.,t)*1.2;}
  for(int i=0;i<4;i++){float f=float(i),an=-.35+.23*f+.05*sin(t*1.5+f);vec2 d=p-vec2(G.x,1.15);float da=abs(atan(d.x,-d.y)-an);c+=C1*exp(-da*da*420.)*.13*e*smoothstep(1.3,.2,length(d));}
  c+=(C1+.3)*exp(-dot(q,q)*14.)*exp(-max(t,0.)*7.)*step(0.,t)*.75;o=vec4(c,0.);}`});
-Object.assign(SF_DUR,{sigil:1.7,quake:1.75,beam:1.75});
-Object.assign(SF_PAR,{
+// разряд между двумя бойцами
+SFX_FS.arc=`void main(){vec2 p=v*A,d=G-S;float L=length(d)+1e-4,t=T;vec2 n=d/L,m=vec2(-n.y,n.x),q=p-S;float s=dot(q,n)/L,y=dot(q,m),on=smoothstep(0.,.03,t)*(1.-smoothstep(.22,.55,t))*(.75+.25*sin(t*90.));vec3 c=vec3(0);
+ if(s>-.02&&s<1.02)for(int i=0;i<3;i++){float f=float(i),sd=floor(t*26.)*.71+f*7.3+E*9.,k=sqrt(max(s*(1.-s),0.))*2.;float o0=k*(gn(vec2(s*3.4,sd))*.17+gn(vec2(s*9.,sd+4.))*.08+gn(vec2(s*24.,sd+9.))*.032+.035*(f-1.));float D=abs(y-o0),w=i==0?1.:.45;c+=(C1*.0034/(D+.0013)+vec3(1.)*smoothstep(.0058,.001,D)*2.)*w*on;}
+ for(int k=0;k<2;k++){vec2 z=p-(k==0?G:S);float r=length(z),a=atan(z.y,z.x);c+=(C1+.5)*(k==0?.0021:.0010)/(r*r+.0022)*on;float ry=pow(max(0.,gn(vec2(a*4.,E*7.+floor(t*20.)))+.4),4.)*exp(-r*9.);c+=C1*ry*on*(k==0?4.:1.5);}
+ o=vec4(c,0.);}`;
+Object.assign(SF_DUR,{arc:.6,sigil:1.7,quake:1.75,beam:1.75});
+Object.assign(SF_PAR,{arc:[{n:46,O:'tg',X:[.03,.03],V:[.4,1.6],I:[1.57,6.2],L:[.12,.45],Z:[.002,.005],B:1.4,H:2.4,U:.01,K:[5,6],D:.06,F:1}],
  sigil:[{n:90,O:'foot',X:[.36,.05],V:[.2,.95],I:[1.57,.25],L:[.5,1.3],Z:[.002,.006],B:-.12,H:.9,U:.05,K:[2.5,2.5],D:.6,F:.6}],
  quake:[{n:120,O:'foot',X:[.34,.03],V:[.4,1.6],I:[1.57,1.5],L:[.4,1.1],Z:[.002,.007],B:1.7,H:1.1,U:.01,K:[3,3],D:.1,F:.4}],
  beam:[{n:110,O:'foot',X:[.16,.4],V:[.1,.5],I:[1.57,.3],L:[.7,1.5],Z:[.002,.007],B:-.1,H:.7,U:.05,K:[0,0],D:.9,F:.8}]});
-Object.assign(SF_COL,{sigil:[[1.25,.95,.42],[.25,.85,.78]],secret:[[1.05,.62,1.45],[1.15,.78,.25]],quake:[[1.3,.72,.26],[.7,.3,.1]],ruins:[[.55,1.15,.95],[1.0,.72,.3]],beam:[[1.3,1.12,.62],[.95,.7,.25]],bog:[[.55,1.2,.25],[.06,.4,.10]],ember:[[1.35,.55,.16],[.95,.12,.03]],grove:[[.55,1.25,.42],[.2,.75,.35]],zap:[[.55,.75,1.5],[.4,.3,1.2]]});
+Object.assign(SF_COL,{sigil:[[1.25,.95,.42],[.25,.85,.78]],secret:[[1.05,.62,1.45],[1.15,.78,.25]],quake:[[1.3,.72,.26],[.7,.3,.1]],ruins:[[.55,1.15,.95],[1.0,.72,.3]],beam:[[1.3,1.12,.62],[.95,.7,.25]],bog:[[.55,1.2,.25],[.06,.4,.10]],ember:[[1.35,.55,.16],[.95,.12,.03]],grove:[[.55,1.25,.42],[.2,.75,.35]],zap:[[.55,.75,1.5],[.4,.3,1.2]],arc:[[.6,.8,1.5],[.4,.3,1.2]]});
 Object.assign(SF_PROG,{secret:'sigil',ruins:'quake',bog:'toxic',ember:'fire',grove:'light',zap:'bolt'});
 const SF_NEW={bog:'bog',ember:'ember',grove:'grove',ruins:'ruins',quake:'quake',sigil:'sigil',secret:'secret',beam:'beam'};
 // новые виды: главный удар — по эффекту карты, смена поля добавляет печать
@@ -44,8 +49,8 @@ const SF_NEW={bog:'bog',ember:'ember',grove:'grove',ruins:'ruins',quake:'quake',
 // частицы поля идут по часам, а не с начала: перерисовка экрана их не сбивает
 const FDN={bog:14,ember:18,frost:22,grove:14,storm:16,ruins:9,fog:4,core:12};
 function b2fdHTML(B){const k=b2fk(B);if(!k)return'';const t=performance.now()/1000,n=UI.tv?Math.round(FDN[k]*1.6):FDN[k];return`<div class="fdl fd-${k}" aria-hidden="true"><b></b><u></u>${Array.from({length:n},(_,q)=>{const r=(q*.61803)%1,r2=(q*.7548)%1,d=(k==='storm'?.55:k==='fog'?16:k==='frost'?5.5:4)*(.75+r2*.7);return`<i style="--x:${(r*100).toFixed(1)}%;--y:${(r2*100).toFixed(1)}%;--s:${(.6+r2*.9).toFixed(2)};animation-duration:${d.toFixed(2)}s;animation-delay:${(-(t%d)-r*d).toFixed(2)}s"></i>`}).join('')}</div>`}
-const b2fdChip=(B,a)=>{const k=b2fk(B);return k?`<button class="stn fdc fd-${k}" data-a="${a}" data-w="fd" aria-label="Поле: ${B2FD[k].n}">${B2FD[k].i} ${B2FD[k].n} · ${b2rounds(B)}</button>`:''};
-const b2fdInfo=B=>{const k=b2fk(B);return k?`<div class="b2t"><b>${B2FD[k].i} ${B2FD[k].n}</b> — ${B2FD[k].x}. Держится ещё ${b2rounds(B)} ${b2pl(b2rounds(B),'раунд','раунда','раундов')}; новое поле сменит это.</div>`:''};
+const b2fdChip=(B,a)=>{const k=b2fk(B);return k?`<button class="stn fdc fd-${k}" data-a="${a}" data-w="fd" aria-label="Поле: ${B2FD[k].n}">${B2FD[k].i} ${B2FD[k].n}${B.F.x?' ×2':''} · ${b2rounds(B)>12?'∞':b2rounds(B)}</button>`:''};
+const b2fdInfo=B=>{const k=b2fk(B);return k?`<div class="b2t"><b>${B2FD[k].i} ${B2FD[k].n}</b> — ${B2FD[k].x}. <br>🐾 ${B2FD[k].p[0].toUpperCase()+B2FD[k].p.slice(1)}; звери родной стихии бьют сильнее ещё на ${B2NAT}. ${B.F.x?'<b>Сила поля удвоена.</b> ':''}Держится ещё ${b2rounds(B)} ${b2pl(b2rounds(B),'раунд','раунда','раундов')}; новое поле сменит это.</div>`:''};
 // поле сменилось: волна света через всё поле боя
 function b2fdFx(k,at){setTimeout(()=>{const bf=b2bf(),F=B2FD[k];if(!bf||!F)return;b2cap('<small>Поле меняется</small>'+F.i+' '+F.n,'big fdcap fd-'+k,120,1900);const l=bf.querySelector('.fdl');if(l){l.classList.remove('new');void l.offsetWidth;l.classList.add('new')}
  if(!sfOk()||!sfInit())return;const c={bog:'bog',ember:'ember',frost:'frost',grove:'grove',storm:'zap',ruins:'ruins',fog:'mist',core:'secret'}[k];try{sfAdd({k:c,g:[.5,.6],tg:[[.5,.6]],w:1,s:.7,t0:90,dim:.5});if(SF_PROG[c]!=='sigil')sfAdd({k:'sigil',c,g:[.5,.62],w:0,s:.85,t0:0})}catch(e){}sfShake(bf,.8)},at)}

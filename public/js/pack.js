@@ -284,8 +284,8 @@ z_hunt|Охота на зверя|atk||c1 dmg5 vsp5|an explorer throwing a hunti
 z_net|Сеть на зверя|atk||c1 dmg2 weak1 pst|a heavy rope net falling over a shaggy beast mid-leap
 z_leash|Сорвать поводок|atk||c2 dmg6 unb|a hand cutting a glowing leash between a beast and its shadowy master with a knife
 z_smoke|Дымовая шашка|def||c2 sh9 weak1 aoe|a hissing yellow smoke canister on the ground, a beast and a man coughing behind the smoke
-w_mine|Часовая мина|skl|blast|c2 bmb20 bn2 el=fire|a ticking brass clockwork mine half buried in the ground, a stone beast stepping near
-w_fuse|Короткий фитиль|skl|fire|c1 bmb11 bn1 el=fire|an explorer throwing a bundle of dynamite with a very short burning fuse
+w_mine|Часовая мина|skl|blast|c2 bmb28 bn2 el=fire|a ticking brass clockwork mine half buried in the ground, a stone beast stepping near
+w_fuse|Короткий фитиль|skl|fire|c1 bmb13 bn1 el=fire|an explorer throwing a bundle of dynamite with a very short burning fuse
 w_echo|Эхо в ущелье|skl|spirit|rare c1 ech|an explorer shouting in a canyon, a translucent second copy repeating the same gesture
 w_wire|Колючая проволока|def||c1 sh4 thr4|coils of barbed wire around an explorer's camp at dusk, a claw recoiling
 w_brier|Живая изгородь|def||c2 sh10 thr7|a wall of thick thorny branches growing up to shield an explorer
@@ -348,12 +348,12 @@ x_breath|На последнем дыхании|def|secret|c2 sec=low shl12 ssh8
 x_mirror|Кривое зеркало|skl|secret|c1 sec=big scp1|a warped old mirror in a forest showing a monster's own spell being copied
 x_grudge|Последнее слово|skl|secret|c1 sec=petdead spd2 sw3|the ghost of a fallen wolf leaping at a monster's throat, its master shouting behind
 x_bell|Сторожевой колокол|def|secret|c1 sec=guard ssh7 sdr2|a small brass alarm bell on a string ringing in the fog at the edge of a camp
-j_cliff|Обрушить утёс|atk|quake|c3 chn dmg40|an enormous cliff collapsing on a giant monster, dust and boulders
-j_guard|Разбудить стража|skl|sigil|c3 chn pet=Каменный_страж,dng-6,36,9,steel csh6|a colossal stone guardian opening glowing eyes as an explorer finishes a chalk ritual circle
-j_prayer|Долгая молитва|def|beam|c2 chn heal14 regen2 cl=all cw5 csh6|an explorer meditating inside a column of warm golden light falling from the sky
-j_brew|Сварить зелье|skl|sigil|c1 chn en4 draw3 csh5|a bubbling cauldron over a campfire with glowing blue liquid, explorer adding herbs
-j_plague|Вызреть чуме|skl|bog|c2 chn wound6 weak1 aoe el=poison|a huge pulsating glowing green mushroom about to burst its spores over monsters
-j_thunder|Собрать грозу|atk|storm|c3 chn dmg24 aoe fld=storm el=bolt|an explorer holding a ball of gathered lightning above their head, sky full of storm
+j_cliff|Обрушить утёс|atk|quake|c3 chn dmg56 big1.6|an enormous cliff collapsing on a giant monster, dust and boulders
+j_guard|Разбудить стража|skl|sigil|c3 chn pet=Каменный_страж,dng-6,54,13,steel csh10|a colossal stone guardian opening glowing eyes as an explorer finishes a chalk ritual circle
+j_prayer|Долгая молитва|def|beam|c2 chn heal19 regen2 cl=all cw6 csh8|an explorer meditating inside a column of warm golden light falling from the sky
+j_brew|Сварить зелье|skl|sigil|c1 chn en5 draw3 csh9|a bubbling cauldron over a campfire with glowing blue liquid, explorer adding herbs
+j_plague|Вызреть чуме|skl|bog|c2 chn wound7 weak2 aoe el=poison|a huge pulsating glowing green mushroom about to burst its spores over monsters
+j_thunder|Собрать грозу|atk|storm|c3 chn dmg36 big1.4 aoe fld=storm el=bolt|an explorer holding a ball of gathered lightning above their head, sky full of storm
 y_steam|Паровой взрыв|atk|blast|c1 dmg6 syn=cold syd9 el=fire|a blast of white hot steam erupting where fire meets ice
 y_ember|Раздуть угли|atk|ember|c1 dmg5 syn=fire sye1 el=fire|an explorer blowing on glowing coals that flare up into dancing sparks
 y_venom|Смазать клинок|skl|bog|c1 env2|a machete blade being coated with thick glowing green venom
@@ -361,12 +361,30 @@ y_fort|Щит как молот|skl|quake|c1 shb70|an explorer slamming a big ro
 y_heal|Кровь лекаря|skl|beam|c1 hlb1 heal3|healing golden light flowing into an explorer and at the same time burning a shadow monster
 y_pack|Клич вожака|skl|roar|c1 pk1 draw1|an explorer blowing a carved horn, a big beast growing larger beside them
 y_plan|Точный расчёт|skl|sigil|c0 dis2|an explorer drawing glowing geometric lines on a map with a compass
-L_titan|Пробуждение Колосса|atk|quake|leg c4 chn x dmg64 big2 fld=ruins|a mountain sized ancient stone colossus rising from fog with glowing eyes, its fist coming down
+L_titan|Пробуждение Колосса|atk|quake|leg c4 chn x dmg90 big2.5 fld=ruins|a mountain sized ancient stone colossus rising from fog with glowing eyes, its fist coming down
 L_core|Сердцевина тумана|def|sigil|leg c2 x fld=core sh10|a giant glowing spiral vortex of fog opening in the sky above ancient ruins, reality bending
 L_pact|Договор с тенью|skl|secret|leg c2 x sec=death|a dying explorer shaking hands with their own living shadow under a pale moon
-_sec|Секрет|skl|secret|c0|the back of a mysterious playing card: dark teal leather with one embossed golden spiral sigil glowing in the center, ornate golden border`;
+_sec|Секрет|skl|secret|c0|the back of a mysterious playing card: dark teal leather with one embossed golden spiral sigil glowing in the center, ornate golden border
+v_chain|Цепная молния|atk|storm|c2 dmg7 chl2 el=bolt|a bolt of lightning leaping from one monster to the next in a zigzag chain across a dark field
+v_fork|Раздвоенный разряд|atk|storm|c1 dmg4 chl1 el=bolt|a forked lightning bolt from an explorer's metal rod splitting into two and hitting two beasts
+v_sky|Гнев небес|atk|storm|c3 dmg12 chl3 el=bolt|a storm sky tearing open with many linked lightning bolts striking a whole pack of monsters
+v_over|Перегрузка|atk|storm|c2 dmg6 gel3 el=bolt|an explorer overcharged with electricity, sparks bursting from coils on their arms
+v_lead|Гроза в ошейнике|atk|storm|c1 dmg4 chl1 pb.atk2 el=bolt|a huge wolf with an electric collar, lightning running over its fur as it bites
+v_rod|Зверь-громоотвод|skl|storm|c1 draw1 pb.ch1|a big shaggy beast with a tall metal rod on its back catching lightning calmly
+v_pack|Вожак и стая|atk|roar|c2 pbn1|a pack leader beast attacking together with three translucent copies of itself
+v_home|Родная земля|skl|grove|c1 fpet pb.hp10|a beast stepping on the ground and the landscape around its paws changing into its native land
+v_call|Зов земли|skl|sigil|c2 psf1|an elemental spirit creature rising out of glowing ground at an explorer's call
+v_egg|Кладка|skl|grove|c1 egg draw1|a glowing cracked egg in a nest of roots with a small eye looking out
+v_hide|Общая шкура|def||c1 sh4 pb.grd1 pb.hp10|an explorer and a big armoured beast back to back sharing one thick hide cloak
+v_blood|Кровавый пир|skl||c1 pb.ls50 pb.atk2|a beast with glowing red eyes feasting, red light flowing from it to its master
+v_evolve|Матереть|skl|aura|rare c3 pb.evo1|a beast evolving into a much larger armoured form inside a pillar of golden light
+v_deep|Глубже в землю|skl|quake|c1 fdb draw1|glowing spiral roots of energy going deep under the ground beneath a battlefield, cross section view
+v_pulse|Пульс земли|skl|quake|c1 fpl|a glowing circular shock wave pulsing out of the ground from an explorer's palm
+v_hunt|Охота по следу|atk||c1 dmg3 pb.act1 fac|a beast leaping twice at a monster, two motion trails, explorer pointing the way
+L_avatar|Воплощение поля|skl|sigil|leg c4 x psf2|a gigantic elemental avatar made of land, storm and roots towering over a battlefield
+L_tempest|Вечная гроза|atk|storm|leg c3 x dmg8 fld=storm ffv ach el=bolt|an endless raging thunderstorm with a glowing eye in the clouds, chains of lightning everywhere`;
 for(const ln of PACK_X.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};
- for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4]}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
+ for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4]}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}
 
 /* ---------- карты вызова ---------- */

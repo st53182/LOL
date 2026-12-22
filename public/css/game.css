@@ -1286,3 +1286,6 @@ html.tv .b2.du .bf:not(.b3d) .adds .unit.add{bottom:auto;top:auto}
 .b2log summary{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;cursor:pointer;list-style:none;align-items:start}.b2log summary::-webkit-details-marker{display:none}
 .b2lth{width:56px;height:44px;border-radius:7px;overflow:hidden;background:#14232b}.b2lth .cart{width:100%;height:100%;object-fit:cover;display:block}
 .b2log b{display:block;line-height:1.2}.b2log small{color:var(--mut);font-size:13px}.b2lr{display:block;font-size:14px;line-height:1.35}.b2lr i{font-style:normal;color:var(--gold)}.b2log details>p{margin:8px 0 2px}
+/* замена карт в начале боя */
+.b2mul{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}.b2mul p{margin:0;flex:1 1 100%;font-size:15px}.b2mul.on{padding:10px;border:1px solid var(--gold);border-radius:12px;background:rgba(242,193,78,.1)}
+.b2c.mulx{outline:3px solid #f2c14e;outline-offset:-1px;transform:translateY(-8px);opacity:1!important;filter:none!important}.b2c.mulx::after{content:"🔄";position:absolute;inset:0;display:grid;place-items:center;font-size:34px;background:rgba(10,20,26,.45);border-radius:inherit}.b2c.muly{opacity:1!important;filter:none!important}

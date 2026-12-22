@@ -9,7 +9,7 @@ const dkSty=(h,y)=>{if(!B2STY[y])return;const m=LS.get('tk.b2s',{})||{};m[h.id]=
 function dkUse(h,j){const S=dkSlots(h),k=dkOf(h);if(!S[j]||j===k.i)return false;dkKeep(h);k.i=j;dkLay(h,S[j].d);dkSty(h,S[j].y);return true}
 
 /* ---------- собрать за меня ---------- */
-const DK_TH={venom:'Яд и раны',wall:'Щит',pack:'Звери',land:'Поле',trick:'Секреты',light:'Лечение',ctrl:'Слабость и дурман',giant:'Тяжёлые удары',swift:'Быстрые карты'};
+const DK_TH={venom:'Яд и раны',wall:'Щит',pack:'Звери',land:'Поле',trick:'Секреты',light:'Лечение',ctrl:'Слабость и дурман',spark:'Молнии',giant:'Тяжёлые удары',swift:'Быстрые карты'};
 const dkVal=c=>{const w=c.wound||0,v=(c.dmg||0)*(c.aoe?1.3:1)+(c.sh||0)*.95+(c.heal||0)*1.1+w*(w+1)/2*.85+((c.weak||0)+(c.vuln||0))*3.2+(c.draw||0)*4.2+(c.en||0)*5+(c.pow||0)*5+(c.regen||0)*2.2+(c.stun?14:0)+(c.pet?c.pet.hp*.4+c.pet.atk*2.6:0);return v?Math.min(1.7,v/(6*Math.max(.8,c.c))):.95};
 function dkAuto(h,t){const ex=deckParts(h).ex.length,up=dkCnt(dkOf(h).u),L=dkColl(h).map((id,q)=>{const c=b2card(up[id]>0&&CARDS[id+'_up']?id+'_up':id),f=b2fams(c);return{id,q,c,f,on:f.includes(t),v:dkVal(c)+(f.includes(t)?1.3:0)+(CARDS[id].leg?.9:0)-(c.c>=4&&t!=='giant'?.35:0)}});
  const n={};L.forEach(x=>{n[x.id]=(n[x.id]||0)+1;if(n[x.id]>2)x.v-=.25});const pets=L.some(x=>x.c.pet);if(!pets)L.forEach(x=>{if(x.c.pb||x.c.pk)x.v-=2});
