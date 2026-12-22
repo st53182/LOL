@@ -334,7 +334,7 @@ wss.on('connection', ws => {
       if (!okDuel(D) || !D.u.every(u => room.players.some(p => p.pid === u.pid))) return err('Для дуэли нужны два игрока в комнате.');
       const mine = D.u.some(u => u.pid === ws.pid);
       if (!old || old.id !== D.id) { if (duelLive(room)) return err('Дуэль уже идёт.'); if (!mine && ws.pid !== room.host) return err('Начать дуэль может хозяин комнаты.'); }
-      else if (!duelLive(room) || !mine || (D.x.t !== 'quit' && old.u[old.cur].pid !== ws.pid) || old.u.some((u, i) => u.pid !== D.u[i].pid)) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
+      else if (!duelLive(room) || !mine || (D.x.t !== 'quit' && old.u[old.cur].pid !== ws.pid && !(old.ask && D.x.seq === old.x.seq + 1 && D.x.a === old.cur)) || old.u.some((u, i) => u.pid !== D.u[i].pid)) return send(ws, { t: 'room', room: pub(room), online: online(room), conflict: true });
       room.duel = D; bump(room);
       const nx = D.ph !== 'end' && D.u[D.cur];
       if (nx && nx.pid !== ws.pid && !room.clients.has(nx.pid)) push.notify(nx.pid, { title: 'Туманный Компас', body: 'Ваш ход в дуэли, ' + String(nx.name || '').slice(0, 18) + '. Комната ' + room.code + '.', tag: 'tk-turn-' + room.code, url: '/' });

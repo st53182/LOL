@@ -394,7 +394,99 @@ e_spore|Облако спор|atk|bog|c2 wound3 aoe el=poison|a spreading cloud 
 e_mist|Рука мглы|atk|mist|c1 dmg4 sh4 el=mist|a giant ghostly hand of pale fog grabbing a monster
 e_prism|Призма стихий|skl|sigil|c1 prm draw1|a crystal prism in an explorer's hand splitting light into fire, ice, lightning and poison beams
 e_storm|Буря стихий|atk|blast|c3 dmg15 rx2 el=fire|a swirling vortex of fire, ice and lightning combined striking one huge monster`;
-for(const ln of PACK_X.trim().split('\n')){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};
+// стихийные заклинания: по 18 на стихию (f огонь, c холод, b молния, p яд, m туман). Круги и ответы — в spells.js
+const PACK_SPELL=`
+e_f01|Искра|atk|fire|c0 dmg3 el=fire|a single bright spark flying from fingertips
+e_f02|Факельный бросок|atk|fire|c1 dmg5 fon4 el=fire|a burning torch thrown spinning at a beast
+e_f03|Огненная плеть|atk|fire|c1 dmg4 wound1 el=fire|a long whip made of living flame lashing a monster
+e_f04|Раскалённые когти|atk|fire|c1 dmg3 cmb3 el=fire|glowing red hot claw marks slashing through the air
+e_f05|Жар в крови|atk|fire|c1 self3 dmg9 el=fire|an explorer whose veins glow orange with inner fire, burning fist
+e_f06|Огненная стена|def|fire|c2 sh9 thr5 el=fire|a tall wall of fire between an explorer and a charging beast
+e_f07|Столб пламени|atk|fire|c2 dmg11 el=fire|a pillar of flame erupting under a stone monster
+e_f08|Дыхание саламандры|atk|fire|rare c3 dmg13 aoe wound1 el=fire|a giant glowing salamander breathing fire over a pack
+e_f09|Метеорит|skl|fire|rare c3 bmb34 bn2 el=fire|a burning meteor falling through dark clouds toward ruins
+e_f10|Тлеющий уголёк|skl|fire|c1 bmb11 bn1 el=fire|a small glowing coal hidden in grass, smoke curling up
+e_f11|Огненная птица|skl|fire|rare c3 pet=Огненная_птица,df-19,18,7,fire el=fire|a majestic bird made of fire landing on an explorer's arm
+e_f12|Раздуть пламя|atk|fire|c1 dmg3 cir2 el=fire|an explorer blowing fire from cupped hands into a big flame
+e_f13|Пепельный дождь|atk|fire|c2 dmg6 aoe weak1 el=fire|hot grey ash and embers raining over coughing monsters
+e_f14|Последний уголь|atk|fire|c1 dmg5 cbd5 el=fire|one last glowing ember bursting into huge flame in a palm
+e_f15|Инферно|atk|fire|rare c4 dmg20 aoe fld=ember el=fire|an enormous firestorm swallowing a whole valley of monsters
+e_f16|Встречный огонь|atk|fire|c1 dmg6 rsp=back rv50 el=fire|two streams of fire colliding in midair, one pushed back
+e_f17|Выжечь чары|atk|fire|c2 dmg9 rsp=stop rv2 el=fire|fire burning away glowing magic runes in the air
+e_f18|Опалённый щит|def|fire|c1 sh7 rsp=cut rv12 el=fire|a round shield covered in flames blocking a strike
+e_c01|Ледяная игла|atk|frost|c0 dmg3 el=cold|a tiny sharp needle of ice flying fast
+e_c02|Морозный укус|atk|frost|c1 dmg3 weak1 el=cold|a wolf head made of frost biting a monster's arm
+e_c03|Снежный ком|atk|frost|c1 dmg4 gw3 el=cold|a rolling snowball growing larger down a slope toward a beast
+e_c04|Ледяная броня|def|frost|c1 sh8 el=cold|plates of clear ice forming armour over an explorer's jacket
+e_c05|Ледяной кокон|def|frost|c2 sh11 hold el=cold|an explorer safe inside a translucent cocoon of ice
+e_c06|Сковать льдом|atk|frost|c2 dmg7 ice1 el=cold|ice chains wrapping around a monster's arms
+e_c07|Ледяная гробница|skl|frost|rare c3 stun1 x sh6 el=cold|a giant beast completely frozen in a block of ice
+e_c08|Белая лавина|atk|frost|rare c3 dmg14 aoe el=cold|a massive avalanche of snow burying a group of monsters
+e_c09|Град|atk|frost|c2 dmg6 dice2 el=cold|big hailstones smashing down on a stone brute
+e_c10|Вечная мерзлота|atk|frost|c2 fld=frost weak1 dmg5 el=cold|ground cracking into deep blue permafrost under a monster
+e_c11|Снежный голем|skl|frost|rare c3 pet=Снежный_голем,df-16,26,3,cold,2 el=cold|a big friendly golem of packed snow standing guard
+e_c12|Замёрзший ручей|def|frost|c1 sh5 cir2 el=cold|a small stream freezing mid flow into beautiful ice swirls
+e_c13|Хрупкость|skl|frost|c1 vuln2 el=cold|frost cracks spreading across a stone monster's chest
+e_c14|Расколоть лёд|atk|frost|c2 dmg8 cbd7 el=cold|a pickaxe shattering a frozen monster into shards
+e_c15|Ледниковый период|atk|frost|rare c4 dmg15 aoe weak2 el=cold|a colossal glacier rolling over ruins, monsters frozen
+e_c16|Ледяное зеркало|def|frost|c1 sh6 rsp=back rv60 el=cold|a tall mirror of polished ice reflecting a fireball
+e_c17|Заморозить чары|atk|frost|c2 dmg5 ice1 rsp=stop rv3 el=cold|a flying magic bolt frozen solid in midair
+e_c18|Иней на доспехе|def|frost|c1 sh7 rsp=half el=cold|hoarfrost covering a coat, a claw sliding off it
+e_b01|Статика|atk|storm|c0 dmg2 el=bolt|small static sparks between two fingers
+e_b02|Электрошок|atk|storm|c1 dmg3 vuln1 el=bolt|a stunned beast with electricity crawling over its fur
+e_b03|Шаровая молния|skl|storm|c2 bmb17 bn1 el=bolt|a glowing ball lightning floating silently toward a monster
+e_b04|Разряд в землю|atk|storm|c1 dmg4 fon3 el=bolt|lightning striking the ground and spreading in glowing roots
+e_b05|Магнитный щит|def|storm|c1 sh6 stl5 el=bolt|metal scraps swirling into a round magnetic shield
+e_b06|Проводник|skl|storm|c1 draw1 nx1 el=bolt|copper wires glowing with current coiled around an explorer's hands
+e_b07|Двойной разряд|atk|storm|c2 dmg5 chl2 el=bolt|two parallel lightning bolts leaping between beasts
+e_b08|Гальванический удар|atk|storm|c2 dmg7 drn1 el=bolt|an electric punch with metal knuckles draining energy
+e_b09|Громовой раскат|atk|storm|rare c3 dmg13 aoe el=bolt|a visible shock wave of thunder throwing monsters back
+e_b10|Молния с ясного неба|atk|storm|rare c3 dmg23 el=bolt|a single huge lightning bolt from a clear blue sky hitting a brute
+e_b11|Грозовая сова|skl|storm|rare c3 pet=Грозовая_сова,df-13,16,6,bolt pb.ch1 el=bolt|a large owl with crackling lightning feathers in flight
+e_b12|Накопить заряд|skl|storm|c1 nx1 cir2 el=bolt|glass jars full of captured lightning glowing in a tent
+e_b13|Короткое замыкание|atk|storm|c1 dmg4 lst7 el=bolt|a burst of sparks from crossed cables
+e_b14|Замкнуть цепь|atk|storm|c2 dmg7 cbd6 el=bolt|an explorer connecting two metal poles, a bright arc closing between them
+e_b15|Гнев бури|atk|storm|rare c4 dmg15 chl4 el=bolt|a storm spirit hurling a web of lightning over a battlefield
+e_b16|Громоотвод|def|storm|c1 sh5 rsp=cut rv13 el=bolt|a tall metal rod planted in the ground catching lightning
+e_b17|Сбить разрядом|atk|storm|c2 dmg8 rsp=stop rv2 el=bolt|a lightning bolt shooting down a flying magic projectile
+e_b18|Ответный разряд|atk|storm|c1 dmg5 rsp=zap rv10 el=bolt|lightning jumping back from a struck explorer to the attacker
+e_p01|Капля яда|skl|bog|c0 wound1 el=poison|one glowing green drop falling from a thorn
+e_p02|Едкий плевок|atk|bog|c1 dmg2 wound2 el=poison|a jet of green acid hitting a stone shield
+e_p03|Споровая ловушка|def|bog|c1 sh4 trp4 el=poison|a round mushroom about to burst under a monster's foot
+e_p04|Кислотный дождь|skl|bog|c2 wound2 aoe vuln1 el=poison|green acid rain falling on armoured monsters
+e_p05|Гниль|skl|bog|c2 wound4 el=poison|dark rot spreading over a monster's arm
+e_p06|Паралич|skl|bog|c2 wound2 weak2 el=poison|a monster frozen stiff with green veins glowing
+e_p07|Смертельная доза|skl|bog|rare c3 wound7 el=poison|a syringe-like thorn full of glowing green poison
+e_p08|Вскрыть вены|atk|bog|c2 dmg6 pw1.5 el=poison|a poisoned curved blade striking a glowing green wound
+e_p09|Тихая зараза|skl|bog|c1 chn wound6 el=poison|tiny glowing spores quietly growing on a sleeping beast
+e_p10|Ядовитая кожа|def|bog|c1 sh4 thr4 el=poison|an explorer's coat covered in small poisonous spikes
+e_p11|Грибной страж|skl|bog|c2 pet=Грибной_страж,df-2,18,1,poison,2 el=poison|a stout mushroom creature standing guard with crossed arms
+e_p12|Рассадник|skl|bog|c1 wound1 cir2 el=poison|a log covered with rows of glowing green mushrooms
+e_p13|Переварить|atk|bog|c2 dmg4 det heal5 el=poison|a giant carnivorous plant closing on a monster
+e_p14|Лихорадка|atk|bog|c1 dmg3 wound1 cbw3 el=poison|a sick monster trembling with green steam rising
+e_p15|Чумной ветер|skl|bog|rare c4 wound5 aoe weak1 fld=bog el=poison|a sweeping green plague wind over an entire field
+e_p16|Противоядие|def|bog|c1 heal5 cl=wound cw3 rsp=cut rv10 el=poison|a hand holding a small vial of clear antidote with herbs
+e_p17|Разъесть чары|skl|bog|c2 wound3 rsp=stop rv2 el=poison|green acid dissolving a floating magic circle
+e_p18|Ядовитая кровь|atk|bog|c1 dmg3 wound1 rsp=ven rv4 el=poison|green blood splashing from a wound onto the attacker
+e_m01|Дымка|def|mist|c0 sh3 el=mist|a thin veil of mist around an explorer
+e_m02|Шёпот тумана|atk|mist|c1 dmg3 draw1 el=mist|ghostly mouths of fog whispering into a monster's ear
+e_m03|Призрачный клинок|atk|mist|c1 dmg4 brk el=mist|a translucent sword of mist passing through a stone shield
+e_m04|Облик тени|def|mist|c1 sh4 wrd1 el=mist|an explorer turning half into dark shadow
+e_m05|Туманный двойник|skl|mist|c2 pet=Туманный_двойник,df-14,15,4,mist el=mist|a misty copy of an explorer stepping out of the fog
+e_m06|Украсть дыхание|atk|mist|c2 dmg7 ls.5 el=mist|pale breath being pulled out of a monster into a hand
+e_m07|Потеряться в тумане|def|mist|c2 sh8 draw1 el=mist|an explorer disappearing in thick white fog, beast searching
+e_m08|Кошмар|atk|mist|c2 dmg5 weak1 vuln1 el=mist|a terrified monster surrounded by dark dreamlike faces
+e_m09|Зов бездны|atk|mist|rare c3 dmg17 ls.4 el=mist|a dark whirlpool in the fog with pale hands reaching out
+e_m10|Вуаль|def|mist|c1 sh4 nx1 el=mist|a silky veil of mist wrapping an explorer's shoulders
+e_m11|Воронка душ|atk|mist|rare c3 dmg11 aoe stl8 el=mist|a spiral vortex of pale souls over a group of monsters
+e_m12|Сгустить туман|def|mist|c1 sh3 cir2 el=mist|fog becoming thick and solid between two hands
+e_m13|Эхо шагов|skl|mist|c1 ret el=mist|glowing footprints in the fog walking by themselves
+e_m14|Пелена сомкнулась|def|mist|c2 sh8 cbs6 el=mist|two walls of fog closing together around an explorer
+e_m15|Сердце тумана|atk|mist|rare c4 dmg15 aoe sh12 el=mist|a giant glowing heart of fog pulsing in the sky
+e_m16|Раствориться|def|mist|c1 sh6 rsp=half el=mist|a claw passing harmlessly through an explorer made of mist
+e_m17|Развеять чары|skl|mist|c2 draw2 rsp=stop rv3 el=mist|a magic spell scattering into harmless wisps of fog
+e_m18|Забрать чары|def|mist|c2 sh4 draw1 rsp=take rv2 el=mist|a misty hand catching a glowing spell and closing around it`;
+for(const ln of (PACK_X+PACK_SPELL).trim().split(/\r?\n/)){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};if(id[0]==='e'&&id[1]==='_')o.spl=1;
  for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4],...(p[5]?{grd:+p[5]}:{})}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}
 
