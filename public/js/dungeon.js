@@ -67,7 +67,10 @@ const dunMine=()=>!!(G&&G.dun&&myTurn()&&!G.fight);
 const dunHurt=(h,v)=>{h.hp=Math.max(1,h.hp-v)};
 // ведёт следующий герой отряда
 function dunPass(D){if(D.pi.length>1){const j=D.pi.indexOf(G.turn);G.turn=D.pi[(j+1)%D.pi.length];if(!online())toast('Ведёт '+act().name+(D.pi.length>1?' — передайте телефон':''))}}
-const dunWater=D=>D.g==='flood'&&D.fl===D.nf-1?Math.floor((D.mv-5)/1.7):-1;
+const dunWater=(D,mv)=>D.g==='flood'&&D.fl===D.nf-1?Math.floor(((mv==null?D.mv:mv)-5)/1.7):-1;
+const DWET=4; // столько раз можно зайти в воду: на последний поход окончен
+// комнаты, где отряд наглотается воды, если шагнёт туда сейчас: вода поднимается вместе с шагом
+const dunSoak=(D,i)=>{const W=dunWater(D,D.mv+1);return W>=0&&D.r[i].t!=='exit'&&dunDist(D,D.st0)[i]<=W};
 const dunOpenR=(D,i)=>{const r=D.r[i];return r.t==='vault'&&!r.d&&!r.v?D.key>0:r.t==='gate'?D.got>=3:true};
 function dunGo(i){const D=G&&G.dun;if(!dunMine()||D.st!=='go'||D.ev||!dunExits(D,D.p).includes(i))return;const r=D.r[i],P=dunHs(D);
  if(!dunOpenR(D,i)){toast(r.t==='vault'?'Заперто. Ключ носит матёрый обитатель этого яруса':'Заперто. Запустите механизмы: '+D.got+' из 3');return}
@@ -76,7 +79,7 @@ function dunGo(i){const D=G&&G.dun;if(!dunMine()||D.st!=='go'||D.ev||!dunExits(D
   if(D.li>0)D.li--;else{P.forEach(h=>snAdd(h,-1,null));dunLog(D,'Света нет: темнота давит, рассудок −1 каждому.')}
   if(dmod(D,'air')&&D.n%5===0){P.forEach(h=>dunHurt(h,1));dunLog(D,'Дурной воздух: −1 здоровья каждому.')}}
  // вода идёт следом
- const W=dunWater(D);if(W>=0&&r.t!=='exit'&&dunDist(D,D.st0)[i]<=W){D.wet++;P.forEach(h=>dunHurt(h,2));dunLog(D,'Вода по грудь! −2 здоровья каждому. Так долго не протянуть ('+D.wet+' из 4).');if(D.wet>=4){dunEnd('lose','Вода смыкается над головой. Последнее, что вы помните, — чьи-то руки, вытащившие вас наружу.');return}}
+ const W=dunWater(D);if(W>=0&&r.t!=='exit'&&dunDist(D,D.st0)[i]<=W){D.wet++;P.forEach(h=>dunHurt(h,2));dunLog(D,'Вода по грудь! −2 здоровья каждому. Так долго не протянуть ('+D.wet+' из '+DWET+').');toast('🌊 Вода по грудь: −2 здоровья каждому. Уже '+D.wet+' из '+DWET);if(D.wet>=DWET){dunEnd('lose','Вода смыкается над головой. Последнее, что вы помните, — чьи-то руки, вытащившие вас наружу.');return}}
  // охотник делает шаг раз в два хода отряда
  if(D.hu>=0){if(D.mv%2===0&&D.hu!==D.p){const ds=dunDist(D,D.p);D.hu=dunExits(D,D.hu).sort((a,b)=>ds[a]-ds[b])[0]}
   if(D.hu===D.p&&r.t!=='boss'){D.hu=-1;dunLog(D,'Охотник настиг вас.');dunFight(DF0+D.th*3+1,{el:1,hunt:1});return}}
