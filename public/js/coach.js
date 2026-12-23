@@ -36,7 +36,7 @@ function coShow(){if(!CO.on)return;if(!document.querySelector('#sheet .fight'))r
  try{coVis(st.s).scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
  requestAnimationFrame(coPlace);setTimeout(()=>{const b=CO.el&&CO.el.querySelector('[data-co="next"]');if(b)b.focus({preventScroll:true})},50)}
 function coPlace(){if(!CO.on||!CO.el)return;const st=CO.steps[CO.i];const e=st&&coVis(st.s);if(!e)return coShow();
- const r=e.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,p=6,h=CO.el.querySelector('.coh'),b=CO.el.querySelector('.cob');
+ const r=wdR(e),vw=wdW(),vh=wdH(),p=6,h=CO.el.querySelector('.coh'),b=CO.el.querySelector('.cob');
  const x=Math.max(2,r.left-p),y=Math.max(2,r.top-p),w=Math.min(vw-4,r.right+p)-x,hh=Math.min(vh-4,r.bottom+p)-y;
  Object.assign(h.style,{left:x+'px',top:y+'px',width:w+'px',height:hh+'px'});
  const bw=Math.min(340,vw-16);b.style.width=bw+'px';const bh=b.offsetHeight;
@@ -63,7 +63,7 @@ function coGuideHTML(){const li=(a,b)=>`<li><b>${a}</b> — ${b}</li>`,sec=(t,x)
  return`<div class="cgp" role="dialog" aria-modal="true" aria-label="Как сражаться"><button class="btn ghost cgx" data-co="close" aria-label="Закрыть">✕</button>
  <h2>Как сражаться</h2>
  ${sec('Цель','<p>Снимите врагу всё здоровье. Когда падает главный, его приспешники разбегаются.</p>')}
- ${sec('Ваш ход по шагам',`<ol><li>Посмотрите под врагом: что он сделает сейчас и что потом. <b class="c-atk">⚔</b> под героем — сколько прилетит ему.</li>
+ ${sec('Ваш ход по шагам',`<ol><li>Посмотрите вверху: что враг сделает сейчас и что потом. <b class="c-atk">⚔</b> на портрете героя — сколько прилетит ему.</li>
   <li>Нажмите карту. Игра покажет, что изменится. Подходит — «Сыграть».</li>
   <li>Играйте, пока хватает заряда: 2 в первый ход, 3 во второй, дальше 4. Несыгранные карты остаются, рука добирается до 5.</li>
   <li>«Конец хода» — бьёт враг. Щит гасит удар и спадает к следующему вашему ходу.</li></ol>`)}

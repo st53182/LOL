@@ -1,0 +1,153 @@
+/* Туманный Компас — экран боя: только горизонтальный. Все размеры в --u (wide.js): экран делится на 380 долей по высоте и не меньше 680 по ширине,
+   поэтому на любом телефоне, компьютере и телевизоре раскладка одна и та же. Сверху вниз: намерение врага, значки и журнал, бойцы, строка подсказки, рука. */
+html.wdb body{overscroll-behavior:none}
+html.wdb #app{visibility:hidden}
+html.wrot body{position:fixed;left:0;top:0;width:var(--dw);height:var(--dh);transform-origin:0 0;transform:translateX(var(--dh)) rotate(90deg)}
+html.wrot #app{position:absolute;left:0;top:0;width:var(--dh);height:var(--dw)}
+#sheet .sh.b2sh{position:relative;width:100%;height:100%;max-height:100%;padding:0;border:0;border-radius:0;overflow:hidden;background:#080d10}
+.wturn{position:fixed;inset:0;z-index:9200;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(5,10,13,.9);color:var(--ink);font-size:20px;text-align:center;animation:wturn 2.6s ease both;pointer-events:none}
+.wturn i{width:64px;height:112px;border:4px solid var(--gold);border-radius:14px;animation:wturni 1.5s .35s cubic-bezier(.5,0,.2,1) both}
+@keyframes wturni{to{transform:rotate(-90deg)}}@keyframes wturn{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0}}
+
+#sheet .wd{position:absolute;inset:0;display:block;width:auto;max-width:var(--mw,none);max-height:var(--mh,none);margin:auto;font-size:calc(12*var(--u));line-height:1.2;--pl:max(calc(6*var(--u)),var(--sl,0px));--pr:max(calc(6*var(--u)),var(--sr,0px));--pb:max(calc(4*var(--u)),var(--sb,0px));--hh:calc(112*var(--u));--sg:calc(46*var(--u))}
+#sheet .wd>.bf{position:absolute!important;inset:0;height:auto!important;border-radius:0;background-position:center 35%}
+#sheet .wd .bf-floor{bottom:calc(60*var(--u));height:calc(150*var(--u))}
+#sheet .wd>.bf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--hh) + var(--sg) + var(--pb));background:linear-gradient(180deg,transparent,rgba(8,13,16,.9) 22%,#080d10);z-index:1;pointer-events:none}
+
+/* верх: кто ходит, что сделает враг, выход и справка */
+#sheet .wd .wtop{position:absolute;left:var(--pl);right:var(--pr);top:calc(4*var(--u));height:calc(38*var(--u));display:flex;align-items:stretch;gap:calc(6*var(--u));z-index:4}
+#sheet .wd .bf-top{position:static;display:contents;text-shadow:none}
+#sheet .wd .wtl{display:flex;flex-direction:column;justify-content:center;flex:0 1 auto;min-width:calc(62*var(--u));max-width:calc(170*var(--u));text-shadow:0 1px 3px #000}
+#sheet .wd .wtl .tag{font-size:calc(11*var(--u));line-height:1.15;margin:0;white-space:nowrap}
+#sheet .wd .wtl b{font:700 calc(14*var(--u))/1.15 "Alegreya SC",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .wd .zones{position:static;flex:1;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:calc(5*var(--u));min-width:0}
+#sheet .wd.du .zones{grid-template-columns:1fr 1fr}
+#sheet .wd .zone.b2z{min-height:0!important;height:100%;padding:calc(2*var(--u)) calc(8*var(--u));border-width:calc(1.5*var(--u));border-radius:calc(9*var(--u));gap:0;overflow:hidden;justify-content:center;transform:none}
+#sheet .wd .b2z .zh{font-size:calc(10*var(--u));line-height:1.15}
+#sheet .wd .b2z .zi{font-size:calc(11.5*var(--u));line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#sheet .wd .b2z .zi small{font-size:.92em}
+#sheet .wd .wtop .btn{flex:none;align-self:center;min-height:0;height:calc(32*var(--u));margin:0;padding:0 calc(9*var(--u));font-size:calc(12*var(--u));border-radius:calc(9*var(--u));background:rgba(10,14,16,.8)}
+#sheet .wd .wtop .fq{width:calc(32*var(--u));padding:0;font-size:calc(16*var(--u));border-radius:50%}
+
+/* второй ряд: правила врага, стихии, погода, поле — слева; журнал — справа */
+#sheet .wd .ulw{position:absolute;inset:auto;left:var(--pl);top:calc(45*var(--u));height:calc(22*var(--u));width:auto;max-width:calc(100% - 200*var(--u));display:flex;flex-flow:row nowrap;justify-content:flex-start;align-items:stretch;gap:calc(4*var(--u));transform:none;z-index:4}
+#sheet .wd .ulw>*{min-width:0;min-height:0;flex:0 1 auto;display:block;padding:0 calc(7*var(--u));font-size:calc(11*var(--u))!important;line-height:calc(20*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:calc(8*var(--u))}
+#sheet .wd .ulw b{display:inline}
+#sheet .wd .b2strip{position:absolute;right:var(--pr);top:calc(45*var(--u));height:calc(22*var(--u));margin:0;gap:calc(3*var(--u));z-index:4;justify-content:flex-end}
+#sheet .wd .b2strip button{flex:0 0 calc(26*var(--u));height:100%;border-width:calc(1.5*var(--u));border-radius:calc(5*var(--u))}
+#sheet .wd .b2strip button:nth-last-child(n+6){display:none}
+#sheet .wd .b2strip .all{flex:0 0 calc(54*var(--u));border-width:1px;font-size:calc(11*var(--u));background:rgba(20,35,43,.9)}
+#sheet .wd .b2strip em{font-size:calc(9*var(--u))}#sheet .wd .b2lic{font-size:calc(12*var(--u))}
+
+/* бойцы: у каждого своя колонка, пустота остаётся в середине. --used — сколько долей заняли товарищи, приспешники и стены */
+#sheet .wd .wmid{position:absolute;left:var(--pl);right:var(--pr);top:calc(70*var(--u));bottom:calc(var(--hh) + var(--sg) + var(--pb) + 2*var(--u));container-type:size;z-index:2}
+#sheet .wd .wrow{--ph:clamp(calc(66*var(--u)),min(calc(100cqh - 62*var(--u)),calc((100cqw - var(--used)*var(--u))/2/.88)),calc(190*var(--u)));--pw:calc(var(--ph)*.86);position:absolute;inset:0;display:flex;align-items:flex-end;gap:calc(6*var(--u))}
+#sheet .wd .wgap{flex:1 1 0;min-width:0}
+#sheet .wd .unit{position:relative;inset:auto;flex:none;rotate:none;translate:none;width:auto}
+#sheet .wd .unit::before{display:none}
+#sheet .wd .unit.big2,#sheet .wd .unit.foe{width:max(var(--pw),calc(88*var(--u)))}
+#sheet .wd .unit.big2 .ti,#sheet .wd .unit.foe .ti{width:var(--pw);height:var(--ph);border-radius:calc(12*var(--u));border-width:calc(2.5*var(--u));margin:0 auto;rotate:none;transform:none;box-shadow:0 0 0 calc(1*var(--u)) #0009,0 calc(2*var(--u)) calc(10*var(--u)) #000a}
+#sheet .wd .unit.big2 .ti img,#sheet .wd .unit.foe .ti img{border-radius:calc(9*var(--u))}
+#sheet .wd .unit.big2 .ti img{object-position:50% 15%}
+#sheet .wd .unit .un{margin:calc(3*var(--u)) 0 0;font-size:calc(11.5*var(--u));line-height:calc(13*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .wd .unit .ubar{height:calc(13*var(--u));margin:calc(1*var(--u)) 0 0;border-radius:calc(7*var(--u))}
+#sheet .wd .unit .ubar span{font-size:calc(10.5*var(--u));line-height:calc(13*var(--u))}
+#sheet .wd .unit .usts{gap:calc(2*var(--u));margin-top:calc(2*var(--u));flex-wrap:wrap}
+#sheet .wd .unit.big2 .usts,#sheet .wd .unit.foe .usts{height:calc(29*var(--u));align-content:flex-start;margin-inline:calc(-3*var(--u))}
+#sheet .wd .sti.b2s{font-size:calc(10*var(--u));line-height:calc(13*var(--u));padding:0 calc(3*var(--u));border-radius:calc(5*var(--u));border-width:0;white-space:nowrap}
+#sheet .wd .cirq{letter-spacing:-.08em}
+#sheet .wd .ublk{font-size:calc(12*var(--u));padding:calc(1*var(--u)) calc(6*var(--u)) calc(1*var(--u)) calc(3*var(--u));left:calc(3*var(--u));top:calc(3*var(--u));transform:none}#sheet .wd .ublk svg{width:calc(13*var(--u));height:calc(13*var(--u))}
+#sheet .wd .uinc{font-size:calc(12*var(--u));padding:calc(1*var(--u)) calc(6*var(--u));right:calc(3*var(--u));top:calc(3*var(--u))}
+/* стена стоит рядом с хозяином на своём месте */
+#sheet .wd .unit.me:has(.bwl){margin-right:calc(69*var(--u))}#sheet .wd .unit.foe:has(.bwl){margin-left:calc(69*var(--u))}
+#sheet .wd .bwl{width:calc(42*var(--u));height:calc(88*var(--u));bottom:calc(-2*var(--u))}
+#sheet .wd .bwl{--wo:calc((var(--pw) - max(var(--pw),88*var(--u)))/2 - 61*var(--u))}#sheet .wd .unit.me .bwl{right:var(--wo)}#sheet .wd .unit.foe .bwl{left:var(--wo)}
+#sheet .wd .unit .bwh{bottom:calc(-46*var(--u));min-width:calc(56*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));border-radius:calc(7*var(--u));gap:calc(1*var(--u))}
+#sheet .wd .bwh b{font-size:calc(12*var(--u))}#sheet .wd .bwh em,#sheet .wd .bwh small{font-size:calc(9*var(--u))}#sheet .wd .bwp{height:calc(4*var(--u))}
+/* товарищи, приспешники и подручные — плашки: портрет слева, подписи справа */
+#sheet .wd .wcol{flex:0 1 calc(112*var(--u));min-width:calc(92*var(--u));display:flex;flex-direction:column;justify-content:flex-end;gap:calc(3*var(--u));align-self:stretch;position:static;transform:none;rotate:none;translate:none}
+#sheet .wd .wcol .unit,#sheet .wd .unit.pet{display:grid;grid-template-columns:calc(34*var(--u)) minmax(0,1fr);grid-auto-rows:min-content;align-content:center;column-gap:calc(5*var(--u));width:100%;min-height:calc(42*var(--u));padding:calc(2*var(--u)) calc(4*var(--u)) calc(2*var(--u)) calc(3*var(--u));border:calc(1*var(--u)) solid rgba(208,96,62,.6);border-radius:calc(9*var(--u));background:rgba(8,13,16,.82);text-align:left}
+#sheet .wd .unit.pet{flex:0 1 calc(112*var(--u));min-width:calc(92*var(--u))}#sheet .wd .wcol .unit.pet{flex:none}
+#sheet .wd .wcol.mates .unit{border-color:color-mix(in srgb,var(--hc) 60%,transparent)}#sheet .wd .unit.pet{border-color:#3ad0c0}
+#sheet .wd .wcol .ti,#sheet .wd .unit.pet .ti{grid-row:1/5;grid-column:1;align-self:center;width:calc(34*var(--u));height:calc(38*var(--u));margin:0;border-width:calc(1.5*var(--u));border-radius:calc(7*var(--u));transform:none;rotate:none}
+#sheet .wd .wcol .ti img,#sheet .wd .unit.pet .ti img{border-radius:calc(5*var(--u));object-position:50% 12%}
+#sheet .wd .wcol .un,#sheet .wd .unit.pet .un{grid-column:2;margin:0;font-size:calc(10*var(--u));line-height:calc(11*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .wd .mates .un{padding-right:calc(24*var(--u))}
+#sheet .wd .wcol .ubar,#sheet .wd .unit.pet .ubar{grid-column:2;height:calc(10*var(--u));margin:0}
+#sheet .wd .wcol .ubar span,#sheet .wd .unit.pet .ubar span{font-size:calc(9*var(--u));line-height:calc(10*var(--u))}
+#sheet .wd .ain{grid-column:2;font-size:calc(10*var(--u));line-height:calc(12*var(--u));display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .wd .wcol .usts,#sheet .wd .unit.pet .usts{grid-column:2;margin:0;justify-content:flex-start;flex-wrap:nowrap;overflow:hidden}
+#sheet .wd .wcol .sti.b2s,#sheet .wd .unit.pet .sti.b2s{font-size:calc(8.5*var(--u));line-height:calc(10*var(--u));padding:0 calc(2*var(--u))}
+#sheet .wd .wcol .uinc{font-size:calc(9.5*var(--u));padding:0 calc(4*var(--u));right:calc(2*var(--u));top:calc(2*var(--u))}
+#sheet .wd .wcol .ublk,#sheet .wd .unit.pet .ublk{left:0;top:0;font-size:calc(9*var(--u));padding:0 calc(4*var(--u)) 0 calc(1*var(--u))}
+#sheet .wd .unit.dead{pointer-events:none}
+#sheet .wd .fcap{max-width:94%;top:42%}#sheet .wd .fcap.big{font-size:calc(26*var(--u))}#sheet .wd .fcap{font-size:calc(20*var(--u))}#sheet .wd .fcap small{font-size:calc(12*var(--u))}
+#sheet .wd .pop{font-size:calc(24*var(--u))}#sheet .wd .pop.blk,#sheet .wd .pop.thorns,#sheet .wd .pop.bleed{font-size:calc(17*var(--u))}#sheet .wd .pop.stt{font-size:calc(12*var(--u))}
+
+/* строка над рукой: подсказка, а когда карта выбрана — что она сделает */
+#sheet .wd>.b2say{display:contents}
+#sheet .wd .b2say>.b2t{position:absolute;left:var(--pl);right:var(--pr);bottom:calc(var(--hh) + var(--pb));height:var(--sg);display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(12*var(--u));line-height:1.25;margin:0;z-index:5;color:#d8e2de;text-shadow:0 1px 2px #000;overflow:hidden}
+#sheet .wd .b2say>p.b2t{display:block;height:auto;max-height:var(--sg);bottom:calc(var(--hh) + var(--pb) + 1*var(--u));line-height:1.18;padding:0 calc(76*var(--u))}
+#sheet .wd.csel .b2say>.b2t{display:grid;grid-template-columns:1.15fr 1fr;grid-auto-rows:min-content;align-content:start;gap:0 calc(12*var(--u));text-align:left;font-size:calc(11.5*var(--u));line-height:1.2;padding:calc(1.5*var(--u)) calc(10*var(--u));background:#101b21f5;border:1px solid var(--gold);border-radius:calc(9*var(--u));cursor:pointer;text-shadow:none}
+#sheet .wd.csel .b2say>.b2t.more{height:auto;min-height:var(--sg);max-height:calc(100% - var(--hh) - var(--pb) - 6*var(--u));overflow:auto;z-index:9}
+#sheet .wd.csel .b2t>*{grid-column:1;margin:0}#sheet .wd.csel .b2t>.b2r{grid-column:2;grid-row:1/9}#sheet .wd.csel .b2t:not(:has(.b2r))>*{grid-column:1/3}
+#sheet .wd .b2r{color:#ffe3a3}#sheet .wd .b2r span:not(:last-child)::after{content:" · ";color:#8d7a4a}
+#sheet .wd.csel .b2t:not(.more)>.b2gl,#sheet .wd.csel .b2t:not(.more)>.mut{display:none}
+#sheet .wd .wmore{position:absolute;right:calc(3*var(--u));bottom:calc(3*var(--u));padding:0 calc(7*var(--u));border-radius:calc(8*var(--u));background:var(--gold);color:#1c1405;font-weight:700;font-size:calc(10.5*var(--u));line-height:calc(15*var(--u))}
+#sheet .wd .b2t.more .wmore{display:none}
+#sheet .wd .b2g{font-size:calc(11*var(--u))}
+/* справка о бойце, стихии, погоде — открывается поверх поля по нажатию */
+#sheet .wd.cinf .b2say>.b2t{display:block;height:auto;left:50%;right:auto;translate:-50% 0;width:min(calc(100% - var(--pl) - var(--pr)),calc(560*var(--u)));max-height:calc(100% - var(--hh) - var(--pb) - 6*var(--u));overflow:auto;text-align:left;padding:calc(9*var(--u)) calc(12*var(--u));font-size:calc(12.5*var(--u));background:#101b21fa;border:1px solid var(--sea);border-radius:calc(10*var(--u));z-index:9;text-shadow:none;box-shadow:0 8px 30px #000c}
+#sheet .wd .wx{position:sticky;float:right;top:0;width:calc(30*var(--u));height:calc(30*var(--u));margin:calc(-3*var(--u)) calc(-6*var(--u)) 0 calc(8*var(--u));border:0;border-radius:50%;background:#22343d;color:#fff;font-size:calc(15*var(--u));cursor:pointer}
+/* правый столбец: сыграть, усилить, конец хода */
+#sheet .wd .b2go,#sheet .wd .b2endt,#sheet .wd .b2say>.btn,#sheet .wd>.b2wt4,#sheet .wd>.btn{position:absolute;right:var(--pr);width:calc(104*var(--u))!important;z-index:6;margin:0}
+#sheet .wd .b2go{display:grid;grid-template-columns:1fr;gap:calc(4*var(--u));bottom:calc(var(--pb) + 36*var(--u))}
+#sheet .wd .b2go .btn{grid-column:1;min-height:0;height:calc(34*var(--u));padding:0 calc(4*var(--u));font-size:calc(13.5*var(--u));line-height:1.05;border-radius:calc(9*var(--u))}#sheet .wd .b2go .btn:only-child{height:calc(72*var(--u))}
+#sheet .wd .b2go small{font-size:calc(9.5*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet .wd .b2endt,#sheet .wd>.btn{bottom:var(--pb);min-height:0;height:calc(66*var(--u));padding:calc(2*var(--u)) calc(5*var(--u));font-size:calc(14*var(--u));line-height:1.12;border-radius:calc(11*var(--u))}
+#sheet .wd.csel .b2endt{height:calc(32*var(--u));font-size:calc(12*var(--u))}
+#sheet .wd .b2endt small{display:block;font-size:calc(9.5*var(--u));font-weight:400}#sheet .wd.csel .b2endt small{display:none}
+#sheet .wd .b2say>.btn{bottom:calc(var(--pb) + 70*var(--u));min-height:0;height:calc(40*var(--u));padding:calc(1*var(--u)) calc(4*var(--u));font-size:calc(10.5*var(--u));line-height:1.1;border-radius:calc(9*var(--u))}#sheet .wd.csel .b2say>.btn,#sheet .wd .b2tk small{display:none}
+#sheet .wd>.b2wt4{bottom:calc(var(--pb) + 70*var(--u));max-height:calc(40*var(--u));overflow:hidden;font-size:calc(10*var(--u));line-height:1.15;text-align:center}
+/* левый столбец: заряд, стиль, инициатива */
+#sheet .wd .b2en{position:absolute;left:var(--pl);bottom:var(--pb);width:calc(92*var(--u));height:calc(104*var(--u));display:flex;flex-wrap:wrap;align-content:flex-end;gap:calc(3*var(--u));font-size:calc(12*var(--u));z-index:6}
+#sheet .wd .b2en>b{flex:1 0 50%;order:-2}#sheet .wd .b2en>span{order:-1;flex:0 1 auto;font:700 calc(16*var(--u))/1 "Alegreya Sans",sans-serif;color:var(--gold);white-space:nowrap}
+#sheet .wd .b2en>i{width:calc(9*var(--u));height:calc(9*var(--u));border-width:calc(1.5*var(--u))}
+#sheet .wd .b2stb,#sheet .wd .b2ini{flex:1 0 100%;margin:0;min-height:0;height:calc(28*var(--u));padding:0 calc(4*var(--u));font-size:calc(11.5*var(--u));border-radius:calc(8*var(--u));background:rgba(20,35,43,.9);border:1px solid #3d5663;text-decoration:none;color:var(--ink);white-space:nowrap}
+#sheet .wd .b2ini em{font-size:calc(12*var(--u))}
+/* рука веером: чем больше карт, тем плотнее, выбранная выходит вперёд */
+#sheet .wd .whand{position:absolute;left:calc(var(--pl) + 101*var(--u));right:calc(var(--pr) + 113*var(--u));bottom:var(--pb);height:calc(106*var(--u));container-type:inline-size;z-index:5}
+#sheet .wd .b2hand{display:flex;justify-content:center;align-items:flex-end;gap:0;height:100%;margin:0;padding:0;overflow:visible}
+#sheet .wd .b2c{--q:calc(var(--i) - (var(--n) - 1)/2);--w:calc(80*var(--u));flex:none;width:var(--w);max-width:none;height:calc(104*var(--u));padding:0;border-width:calc(1.5*var(--u));border-radius:calc(8*var(--u));margin-left:min(calc(5*var(--u)),calc((100cqw - var(--w) - 2*var(--u))/max(1,var(--n) - 1) - var(--w)));transform-origin:50% 130%;transform:rotate(calc(var(--q)*.9deg));box-shadow:0 calc(3*var(--u)) calc(8*var(--u)) #000a}
+#sheet .wd .b2c:first-child{margin-left:0}
+#sheet .wd .b2c.on,#sheet .wd .b2c.mulx{transform:translateY(calc(-5*var(--u)));z-index:3;box-shadow:0 0 0 calc(2.5*var(--u)) var(--gold),0 0 calc(16*var(--u)) #f2c14e88}
+#sheet .wd .b2c .cartw,.wfly .cartw{height:calc(38*var(--u));display:block;border-radius:calc(6*var(--u)) calc(6*var(--u)) 0 0}#sheet .wd .b2c .cart{width:100%;height:100%;aspect-ratio:auto}
+#sheet .wd .b2c b,#sheet .wd .b2c b.sm{font-size:calc(10.5*var(--u));line-height:1.05;letter-spacing:-.01em;min-height:calc(22*var(--u));margin:calc(3*var(--u)) calc(2*var(--u)) calc(1*var(--u));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#sheet .wd .b2c b.sm{font-size:calc(9.5*var(--u));letter-spacing:-.03em}
+#sheet .wd .b2fx{font-size:calc(11*var(--u));line-height:calc(12.5*var(--u));gap:0 calc(5*var(--u));max-height:calc(37.5*var(--u));overflow:hidden}#sheet .wd .b2fx small{font-size:.8em}
+#sheet .wd .b2cost{left:calc(-2*var(--u));top:calc(-4*var(--u));width:calc(20*var(--u));height:calc(20*var(--u));line-height:calc(17*var(--u));font-size:calc(13*var(--u));border-width:calc(1.5*var(--u))}
+#sheet .wd .b2el{font-size:calc(11*var(--u));padding:calc(2*var(--u)) calc(3*var(--u));right:calc(2*var(--u));top:calc(2*var(--u))}#sheet .wd .b2old{font-size:calc(11*var(--u));top:calc(17*var(--u))}
+.wfly{font-size:calc(11*var(--u))}
+/* замена карт в начале боя */
+#sheet .wd .b2mul{position:absolute;right:var(--pr);bottom:calc(var(--hh) + var(--pb) + 8*var(--u));width:auto;margin:0;padding:0;border:0;background:none;gap:calc(5*var(--u));flex-wrap:nowrap;z-index:6}#sheet .wd .b2mul p{flex:0 1 auto;font-size:calc(12*var(--u))}#sheet .wd .b2mul>.small{display:none}
+#sheet .wd .b2mul .btn{min-height:0;height:calc(28*var(--u));padding:0 calc(9*var(--u));font-size:calc(11.5*var(--u));white-space:nowrap}
+#sheet .wd .b2mul.on{left:var(--pl);justify-content:center;height:calc(38*var(--u));background:#2b2410f2;border:1px solid var(--gold);border-radius:calc(9*var(--u));padding:0 calc(8*var(--u))}
+#sheet .wd:has(>.b2mul) p.b2t{padding-right:calc(150*var(--u))}#sheet .wd:has(>.b2mul.on) p.b2t,#sheet .wd.csel>.b2mul,#sheet .wd.cinf>.b2mul{display:none}
+/* ответ на карту соперника и итог боя — окном посередине */
+#sheet .wd .duask,#sheet .wd>.b2end,html:not(.tv) #sheet .wd>.fres{position:absolute;left:50%;top:50%;translate:-50% -50%;transform:none;width:min(96%,860px);max-height:calc(100% - 12px);overflow:auto;margin:0;padding:10px 16px;border-radius:14px;background:#101b21fa;border:1px solid var(--gold);box-shadow:0 12px 50px #000d;z-index:20;font-size:16px;line-height:1.3}
+#sheet .wd>.b2end{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#sheet .wd>.b2end>*{flex:1 1 100%}#sheet .wd>.b2end>.btn{flex:1 1 28%;min-height:44px;line-height:1.15;padding:4px 10px}
+#sheet .wd>.fres>.ctl2:last-child{flex:1 0 calc(100% + 32px);position:sticky;bottom:-10px;margin:0 -16px -10px;padding:6px 16px 8px;background:#101b21;z-index:3}#sheet .wd>.fres>.ctl2 .btn{min-height:42px}
+/* награда за дуэль: карта слева, слова и кнопки справа */
+#sheet .wd .dulo{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;gap:6px 14px;padding:8px 12px;text-align:left}#sheet .wd .dulo .dkrow{grid-column:1;grid-row:1/5}#sheet .wd .dulo>*{grid-column:2;width:100%}#sheet .wd .dulo>p:first-child{grid-row:2}#sheet .wd .dulo>.ctl2{grid-row:3}#sheet .wd .dulo>.mut{grid-row:4;align-self:start}#sheet .wd .dulo .dkc{width:150px}#sheet .wd .dulo .dkrow{margin:0}
+/* новая карта после боя: три рядом */
+#sheet .wd .dko{margin:0;padding:7px 10px}#sheet .wd .dko .dkrow{margin:5px 0}#sheet .wd .dko .dkc .card2{opacity:1;filter:none;min-height:0;flex:1;font-size:.92em}#sheet .wd .dko .dkc .cartw{height:clamp(54px,calc(46*var(--u)),84px)}#sheet .wd .dko .btn.sm{min-height:36px;padding:2px 10px}
+/* итог похода: заголовок, строка и награды — в один ряд, ниже выбор карты и добыча */
+#sheet .wd>.fres{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}#sheet .wd>.fres>*{flex:1 1 100%;margin:0}#sheet .wd>.fres>.h3,#sheet .wd>.fres>.h3+p,#sheet .wd>.fres>.chips{flex:0 1 auto}
+#sheet .wd>.fres .chip{padding-block:2px}
+#sheet .wd .duask{gap:7px}#sheet .wd .duask-l{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+#sheet .wd.wover .wmid{bottom:calc(20*var(--u))}#sheet .wd.wover .b2strip{display:none}
+/* дуэль */
+#sheet .wd .dubk{top:calc(-3*var(--u))}#sheet .wd .dubk i{width:calc(20*var(--u));height:calc(28*var(--u));left:calc(-10*var(--u))}
+/* телевизор: рук на экране нет, место отдано бойцам */
+html.tv #sheet .wd>.whand,html.tv #sheet .wd>.b2mul,html.tv #sheet .wd>.btn,html.tv #sheet .wd>.b2en,html.tv #sheet .wd.du>.b2end{display:none}html.tv #sheet .wd>.fres{zoom:1.35;width:min(960px,68%);bottom:auto;top:50%;translate:0 -50%}html.tv #sheet .wd>.fres>.dko{flex:1 1 45%}html.tv #sheet .wd>.fres .btn,html.tv #sheet .wd>.fres .tip,html.tv #sheet .wd>.fres .loot,html.tv #sheet .wd>.fres>.h3~.h3{display:none}
+html.tv #sheet .wd .wmid{bottom:calc(10*var(--u))}html.tv #sheet .wd>.bf::after{display:none}html.tv #sheet .wd .bf-floor{bottom:calc(-20*var(--u))}
+@media(prefers-reduced-motion:reduce){.wturn i{animation:none}}
