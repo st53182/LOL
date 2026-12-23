@@ -514,7 +514,27 @@ h_sap|Заложить под стену|atk|blast|c1 dmg4 wbr1|an explorer ligh
 h_leech|Жадный клинок|atk||c2 dmg8 ls.5|a curved machete with a dark red glowing edge drinking light from a wounded beast
 h_feast|Кровавая жатва|atk||rare c3 dmg11 aoe ls.5|an explorer in a wide spinning slash with a glowing red scythe among several monsters, red light streaming back
 `;
-for(const ln of (PACK_X+PACK_SPELL).trim().split(/\r?\n/)){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};if(id[0]==='e'&&id[1]==='_')o.spl=1;
+// «Отпор» (правила — counter.js): отдача щита, парирование, ответы на чары
+const PACK_CTR=`
+t_take|Принять на щит|def||c1 sh8 ka6|an explorer braced behind a big round metal shield as a beast's claw strikes it, the shield glowing amber from the blow
+t_back|Отдать с лихвой|atk||c1 dmg6 kdm1.2|an explorer thrusting a glowing amber shield forward, stored force bursting out into a monster
+t_wave|Волна отдачи|atk|quake|c2 dmg7 kdm1 aoe|a ring of amber force exploding from an explorer's shield, throwing back a whole pack of beasts
+t_ring|Гулкий щит|def||c1 sh7 ktd8|a round bronze shield ringing like a bell, visible sound rings spreading in the fog
+t_twice|Щит в щит|def||c1 shx14 hold|two overlapping shields locking together in front of a crouching explorer, sparks at the seam
+t_blast|Взорвать щит|atk|blast|c2 dmg8 dsh1.3 dsx aoe|a shield shattering outward into hundreds of glowing shards toward several monsters
+t_stand|Стоять насмерть|def|quake|rare c2 sh13 hold ka8|a lone explorer kneeling behind a tall shield, unmoved, while a giant stone fist crashes onto it
+t_core|Накопленная сила|atk|quake|rare c3 dmg14 kdm1.8 big1.5|an explorer punching with a fist wrapped in blinding amber energy, a huge monster folding from the hit
+t_par|Парирование|def||c1 sh8 par13|a machete blade deflecting a monster's claw at the last moment, bright sparks, close view
+t_rip|Рипост|atk||c1 dmg7 rip11|a fast counter thrust with a blade past a beast's open guard, motion trail
+t_eye|Выждать миг|skl||c0 par9|a close view of a calm explorer's narrowed eyes reflecting an attacking beast, blade held ready
+t_std|Стойка ответа|skl||c1 sh7 rsx1|an explorer in a low guarded stance holding a fan of glowing cards behind the back, facing a monster in fog
+t_void|Оборвать заклинание|atk||c2 dmg11 rsp=void rv4|a thrown iron dagger cutting a glowing magic circle in half, the spell collapsing into sparks
+t_mir|Зеркало чар|def||c1 sh8 rsp=mirror rv100|a polished silver mirror shield throwing a violet magic beam back at a robed fog sorcerer
+t_drink|Выпить чары|def||c1 sh7 rsp=drink rv50|an explorer raising a dark iron flask that sucks in a stream of glowing magic fire
+t_sil|Печать молчания|skl|sigil|c1 dmg5 sil1 draw1|a glowing spiral seal closing over the mouth of a hooded fog sorcerer, floating runes going dark
+t_circ|Разорвать круг|atk||c1 dmg7 cbr5|a boot and an iron rod breaking a glowing chalk magic circle on stone floor, light leaking out
+t_hunt|Охотник на магов|atk||c1 dmg8 afs7|a grim explorer hunter with iron charms on the coat leaping at a robed fog sorcerer from the dark`;
+for(const ln of (PACK_X+PACK_SPELL.trimEnd()+PACK_CTR).trim().split(/\r?\n/)){const[id,n,t,fx,x,en]=ln.split('|'),o={},C={n,t,c:1,d:{},en,fx,b2:o};if(id[0]==='e'&&id[1]==='_')o.spl=1;
  for(const w of x.split(' ')){let m;if(w==='rare')C.rare=1;else if(w==='leg')C.leg=1;else if((m=w.match(/^pb\.([a-z]+)([\d.]+)$/))){(o.pb=o.pb||{})[m[1]]=+m[2];C.pb=1}else if((m=w.match(/^pet=(.+)$/))){const p=m[1].split(',');o.pet={n:p[0].replace(/_/g,' '),art:p[1],hp:+p[2],atk:+p[3],el:p[4],...(p[5]?{grd:+p[5]}:{})}}else if((m=w.match(/^([a-z]+)=(.+)$/)))o[m[1]]=m[2].replace(/\+/g,' ');else if((m=w.match(/^([a-z]+)([\d.]+)?$/)))o[m[1]]=m[2]?+m[2]:1}
  CARDS[id]=C;PACK_CD2.push(id);if(id==='_sec')continue;CARDS[id+'_up']={...C,n:n+' +',up:1,base:id,img:id};if(C.leg)LEG.push(id);else RWD.push(id)}
 

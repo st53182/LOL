@@ -1339,3 +1339,9 @@ html.tv .tr9,html.tv .tr13{max-width:460px}html.tv .tr6 span{font-size:26px}html
 .dkau>.dkmx{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:12px}.dkm{display:grid;gap:5px;align-content:start;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}.dkm>span{font-size:14px;line-height:1.35}.dkm small{font-size:13px;color:var(--mut)}.dkm i{font-style:normal}.dkm .lo{color:#ffb08a}.dkm>div{display:flex;flex-wrap:wrap;gap:6px}
 /* вещи под колоду */
 .fitbx{display:grid;gap:8px;margin-bottom:12px}.fitbx p{margin:0}.fitb{width:100%;margin:6px 0;border-color:var(--gold)}
+/* готовые колоды, советы к картам, «Моя колода» */
+.dkst{position:relative}.dkst.best{border-color:var(--gold);background:linear-gradient(135deg,rgba(242,193,78,.14),var(--panel2) 60%)}.dkst em{font-style:normal;font-size:12px;font-weight:700;color:var(--gold)}.dkst .mg{font-size:12px;font-weight:600;padding:1px 7px;border-radius:9px;background:rgba(143,183,255,.18);color:#b9d0ff;white-space:nowrap}
+.dkst .how{padding:8px;border-radius:9px;background:rgba(0,0,0,.2)}.dkli{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:13px}.dkli li{display:flex;gap:6px;align-items:baseline}.dkli span{flex:none;width:18px;height:18px;border-radius:50%;background:#25404d;text-align:center;font-size:11px;line-height:18px;font-weight:700;color:var(--ink)}
+.dkb .why{color:var(--sea);line-height:1.2}.dkc .why{font-size:13px}.dkrc{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.dkmy{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dkmy .btn{flex:1 1 150px}.dkwho{margin:4px 0 8px}.dkold{margin-top:4px}.dkold summary{cursor:pointer;padding:8px 0;color:var(--sea)}
+.dkgrid .card2,.dkrow .card2{opacity:1;filter:none}

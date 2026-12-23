@@ -137,7 +137,7 @@ function renderGame(){
  $('#mapctl').innerHTML=`<button class="btn" data-a="zoom">${UI.zoom==='all'?'Ближе':'Вся карта'}</button><button class="btn" data-a="cam">К герою</button><button class="btn" data-a="notebook">Блокнот${(G.rum||[]).filter(r=>typeof rumOpen==='function'&&rumOpen(r)&&r.d===G.day).length?' •':''}</button>`;
  $('#dock').innerHTML=`<div class="who" style="--hc:${col(h.color)}">${tok(h)}<div><div class="nm">${esc(h.name)} <span>${ARCH[h.arch].n} · ур. ${h.lvl}${online()&&h.pid===NET.pid?' · вы':''}</span></div>
  <div class="hp"><i style="width:${Math.round(h.hp/hpMax(h)*100)}%"></i></div><div class="small mut">Здоровье ${h.hp} из ${hpMax(h)}${comps().length?' · с вами: '+comps().map(k=>esc(COMP[k].n.split(',')[0])).join(', '):''}</div>${meterHTML(h)}</div><div class="gold">${h.gold} зол.<br>${iniDots(h)}</div></div>
- <div class="stats">${stats}<button class="btn" data-a="bag">Вещи</button></div>
+ <div class="stats">${stats}<button class="btn" data-a="bag">Вещи</button>${typeof dkMyBtn==='function'?dkMyBtn():''}</div>
  ${phaseBar()}<div class="ctl">${ctl}${party}</div>
  <ul class="log">${[hint,...G.log].slice(0,10).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
  sizeMap();camera()}

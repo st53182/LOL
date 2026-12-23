@@ -26,7 +26,7 @@ function dkApply(pid,card){const h=G.heroes.find(x=>x.pid===pid);if(!h||!G.dko||
 function dkOfferHTML(h){const o=G&&G.dko&&G.dko[h.id];if(!o)return'';const mine=dkMine(h),sent=UI.dkSent&&UI.dkSent[h.id];
  const lg=o.some(id=>CARDS[id]&&CARDS[id].leg);
  return`<div class="dko">${lg?'<p class="dkleg">✦ Легендарная карта! Такие не продаются и выпадают редко ✦</p>':''}<b>${esc(h.name)}: новая карта в колоду</b><span class="small mut"> — выберите одну из трёх${dkFull(h)?'; колода полна, карта ляжет в запас':''}</span>
-  <div class="dkrow">${o.map(id=>`<div class="dkc">${cardHTML(id,0,h,null,false)}${mine&&!sent?`<button class="btn sm pri" data-a="dkpick" data-h="${h.id}" data-c="${id}">Взять</button>`:''}</div>`).join('')}</div>
+  <div class="dkrow">${o.map(id=>`<div class="dkc">${cardHTML(id,0,h,null,false)}<div class="dkb">${dkWhy(h,id)}</div>${mine&&!sent?`<button class="btn sm pri" data-a="dkpick" data-h="${h.id}" data-c="${id}">Взять</button>`:''}</div>`).join('')}</div>
   ${mine&&!sent?`<button class="btn ghost sm" data-a="dkpick" data-h="${h.id}" data-c="">Не брать</button>`:sent?'<p class="small mut">Выбор отправлен.</p>':`<p class="small mut">Выбирает ${esc(h.name)} на своём телефоне.</p>`}</div>`}
 // незакрытые награды после боя — отдельным окном (у каждого своё)
 {const base=curSheet;curSheet=function(){const s=base();if(s)return s;if(UI.scr!=='game'||!G||G.fight||!G.dko)return null;

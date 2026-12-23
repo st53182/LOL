@@ -28,7 +28,7 @@ function renderHome(){
   <div class="small mut">${ARCH[h.arch].n} · уровень ${h.lvl} · ${h.gold} золота · вещей: ${h.inv.length+eqList(h).length}${h.sample?' · пример':''}${h.scars?' · шрамов тумана: '+h.scars:''}</div>${h.watch?'<div class="small" style="color:var(--gold)">Стоит на часах у Врат. Легенда, а не участник экспедиций.</div>':''}</button>
   ${tab==='net'?'':`<button class="chkb" data-a="${one?'sel1':'sel'}" data-id="${h.id}" aria-label="${tab==='spar'?'Взять в пробный бой':tab==='sortie'?'Отправить на вылазку':'Взять в экспедицию на одном телефоне'}" ${LG?'disabled':''}><span class="chk">${on?'✓':''}</span></button>`}</div>`}).join('');
  const roster0=`<div class="roster">${cards||'<p class="mut">Пока нет ни одного героя.</p>'}</div>
-  <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>`;
+  <button class="btn ghost" data-a="create" ${roster.length>=12?'disabled':''} style="margin-top:8px">${typeof acctOn==='function'&&!acctOn()?'+ Создать героя · нужен аккаунт':'+ Создать героя'}</button>${roster.length&&typeof dkMyBtn==='function'?`<div class="dkmy">${dkMyBtn()}</div>`:''}`;
  const T=[['solo','На одном телефоне'],['net','По сети · до 4'],['duel','Дуэль · 1 на 1'],['maze','Лабиринт'],['sortie','Вылазка · 10 минут'],['spar','Пробный бой']];
  const body=tab==='solo'?`<p class="small mut">Отметьте 1–4 героев и передавайте телефон по кругу. ${LG?'<b>Сначала закончите или продолжите текущую экспедицию.</b>':'Выбрано '+UI.sel.length+' из 4.'}</p>${roster0}
    <details class="hopt"><summary>Длина, сложность и дары · ${esc(LENS[UI.len]?LENS[UI.len].n||'':'')}${DIFFS[UI.diff]?' · '+esc(DIFFS[UI.diff].n):''}</summary>${lenPick()}${diffPick()}${startPick()}</details>
@@ -53,6 +53,7 @@ function renderHome(){
   ${NET_OK?tile('weekly','i-mark','Испытание недели',WK.d?WK.d.week+(WK.d.board&&WK.d.board.length?' · лучший: '+WK.d.board[0].score:' · будьте первыми'):'одна карта для всех',' style="--tc:var(--gold)"'):''}
   ${tile('lore','i-riddle','Что мы знаем',loreSet.size+' из '+LORE.length+' записей')}
   ${tile('atlas','i-eye','Атлас тумана',atlCount()+' из '+ATL_N()+' открыто')}
+  ${typeof dkMyHero==='function'&&dkMyHero()?tile('mydeck','i-art','Моя колода',(h=>esc(h.name)+' · '+deckOf(h).length+' карт, есть готовые')(dkMyHero()),' style="--tc:var(--gold)"'):''}
   ${typeof shopCards==='function'?tile('cshop','i-trade','Лавка карт',shopGift()?'вам подарок: '+shopGift()+' золота':shopCards().length+' '+b2pl(shopCards().length,'простая карта','простые карты','простых карт')+' за золото',' style="--tc:var(--gold)"'):''}
   ${tile('base','i-quest','База отряда','улучшения между экспедициями')}
   ${tile('book','i-art','Общий дневник',(PROF.book.length?PROF.book.length+' записей':'пока пусто'))}

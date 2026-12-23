@@ -35,7 +35,7 @@ const b2keep=(B,U)=>U.hold?U.sh:b2fk(B)==='ruins'?Math.floor(U.sh/2):0;
 
 /* ---------- печати колоды ---------- */
 // Колода, собранная вокруг одной темы, получает печать: постоянную прибавку. Разом действуют не больше двух — самые полные.
-const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf||c.wal||c.wfx||c.wbm||c.won)f.push('wall');if(c.wal||c.wfx||c.wbm||c.won||c.wtk)f.push('mason');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(B2ELS.includes(c.el)&&(c.dmg||c.wound||c.weak)||c.prm||c.rx)f.push('elem');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
+const b2fams=c=>{const f=[];if(!c)return f;if(c.wound||c.env||c.dbl||c.det||c.pw)f.push('venom');if(c.sh||c.csh||c.shb||c.dsh||c.rf||c.wal||c.wfx||c.wbm||c.won)f.push('wall');if(c.wal||c.wfx||c.wbm||c.won||c.wtk)f.push('mason');if(c.pet||c.pb||c.pat||c.pk||c.rz||c.psf||c.pbn||c.egg||c.fpet)f.push('pack');if(c.fld||c.fon||c.fex||c.fbx||c.fpet||c.psf||c.fdb||c.fpl||c.fac)f.push('land');if(c.sec)f.push('trick');if(B2ELS.includes(c.el)&&(c.dmg||c.wound||c.weak)||c.prm||c.rx)f.push('elem');if(c.heal||c.regen||c.cl||c.hlb||c.ls||c.rwd)f.push('light');if(c.el==='bolt'&&(c.dmg||c.chl)||c.chl||c.ach||c.pb&&c.pb.ch)f.push('spark');if(c.weak||c.vuln||c.stun||c.ice||c.drn)f.push('ctrl');if(b2kinCard(c)||c.par||c.rip||c.rsp||c.rsx||c.shx||c.dsx||c.sil||c.cbr||c.afs||c.thr||c.rf)f.push('repel');if(c.c>=3)f.push('giant');if(c.c<=1)f.push('swift');return f};
 const B2SEAL={
  venom:{i:'🩸',n:'Яд и кровь',q:9,x:'раны от ваших карт больше на 1'},
  wall:{i:'🛡',n:'Крепость',q:10,x:'каждый ход начинаете с 4 щита, в дуэли — с 8'},
@@ -47,6 +47,7 @@ const B2SEAL={
  ctrl:{i:'🎯',n:'Дурман',q:9,x:'первая слабость или уязвимость за ход держится на 1 дольше'},
  spark:{i:'⚡',n:'Громовержец',q:6,x:'цепные молнии перескакивают лишний раз, молнии бьют сильнее на 2'},
  elem:{i:'🔮',n:'Стихии',q:9,x:'стихийные реакции сильнее в полтора раза, в дуэли — на четверть'},
+ repel:{i:'🔆',n:'Отпор',q:8,x:'отдача копится в полтора раза быстрее, парирование сильнее на 3'},
  giant:{i:'🔨',n:'Тяжёлая рука',q:7,x:'карты ценой 3 и больше сильнее на 3 (урон и щит)'},
  swift:{i:'🌀',n:'Вихрь',q:18,x:'третья карта хода даёт взять ещё одну'}};
 const b2sealN=ids=>{const n={};for(const id of ids)for(const f of b2fams(b2card(id)))n[f]=(n[f]||0)+1;return n};
@@ -102,7 +103,7 @@ function b2begin(B,i,ev){const U=B.hs[i],k=b2fk(B),w='h'+i;U.rspn=U.rxn=U.env=U.
  {const O=b2pH(B),L=O.egg?b2petLost(B):null;if(L&&b2palive(B).length<B2PN){O.egg=0;const Q=b2petBack(B,L,{}),g=Q.g||{};for(const q of B2PG)if(g[q]){const v=Math.ceil(g[q]/2);if(q==='hp')Q.max-=v;else Q[q]=Math.max(q==='atk'?1:0,Q[q]-v);g[q]-=v}Q.hp=Math.max(1,Math.round(Q.max*.6));ev.push({w:b2pw(B,Q),t:'call'})}}
  if(b2seal(U,'wall')){const v=B.d?8:b2sk(B,4);U.sh+=v;ev.push({w,t:'sh',v})}if(k==='grove'&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+b2fv(B,5));ev.push({w,t:'heal',v:U.hp-b})}if(k==='core')b2take(U,1,b2rnd(B));
  if(U.chn)b2release(B,i,ev)}
-function b2release(B,i,ev){const U=B.hs[i],[id,bst,t]=U.chn;U.chn=null;if(!CARDS[id])return;U.ix=i;const c=b2eff(B,i,id,bst),st=ev.length,lg=b2logNew(B,'rel','h'+i,id,bst?{b:1}:null);ev.push({w:'h'+i,t:'release',v:CHNS().indexOf(CARDS[id].base||id)});b2run(B,i,{...c,csh:0},id,t,ev);
+function b2release(B,i,ev){const U=B.hs[i],[id,bst,t]=U.chn;U.chn=null;if(!CARDS[id])return;U.ix=i;const c=b2eff(B,i,id,bst),st=ev.length,lg=b2logNew(B,'rel','h'+i,id,bst?{b:1}:null);ev.push({w:'h'+i,t:'release',v:CHNS().indexOf(CARDS[id].base||id)});B2REL.on=1;try{b2run(B,i,{...c,csh:0},id,t,ev)}finally{B2REL.on=0}
  if(c.en){U.en+=c.en;ev.push({w:'h'+i,t:'en',v:c.en})}if(c.draw)b2take(U,c.draw,b2rnd(B));b2dead(B,ev);b2lost(B,ev);b2logFill(B,lg,ev.slice(st))}
 // после каждой сыгранной карты
 function b2after(B,i,c,id,ev){const U=B.hs[i],w='h'+i,k=b2fk(B),foe=B.d?B.es[0]:null;U.tg=[...new Set([...(U.tg||[]),c.el,...b2fams(b2card(id))])].filter(Boolean).slice(0,14);if(c.weak||c.vuln)U.ctl=1;

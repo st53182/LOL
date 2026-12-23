@@ -1,6 +1,6 @@
 // Картинки листами: одна картинка нейросети — сетка из нескольких, потом нарезаем. В 9–16 раз дешевле, чем по одной.
 // Запуск: node scripts/gen-sheets.js <items|cards|cards2|spells|foes|scenes|bosses> [--only=0,1] [--force] [--max=5] [--slice]
-// --only — номера листов, --slice — только нарезать уже полученные листы, --max — остановиться, потратив столько долларов.
+// --pre=t_ — только карты с таким началом, своими листами; --only — номера листов, --slice — только нарезать уже полученные листы, --max — остановиться, потратив столько долларов.
 // Описания берутся из самой игры (public/js/pack.js и public/js/dun-data.js). Ключ — из .env, как в gen-art.js. Готовое не перерисовывается.
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),sharp=require('sharp'),{execFile}=require('child_process');
 const ROOT=path.join(__dirname,'..');
@@ -22,7 +22,7 @@ const K={items:{c:4,r:4,asp:'1:1',w:256,q:80,inset:.035,head:'item icons for a g
  bosses:{c:1,r:1,asp:'4:3',w:720,q:80,inset:.03,head:''}}[kind==='cards2'||kind==='spells'?'cards':kind];
 if(!K||!ctx.X[kind]){console.error('Нет набора '+kind);process.exit(1)}
 const one=arg('one').split(',').filter(Boolean);if(one.length)Object.assign(K,{c:1,r:1});
-const L=one.length?ctx.X[kind].filter(x=>one.includes(x.id)):ctx.X[kind],per=K.c*K.r,sheets=[];for(let i=0;i<L.length;i+=per)sheets.push(L.slice(i,i+per));
+const pre=arg('pre'),L=one.length?ctx.X[kind].filter(x=>one.includes(x.id)):pre?ctx.X[kind].filter(x=>x.id.startsWith('card-'+pre)):ctx.X[kind],per=K.c*K.r,sheets=[];for(let i=0;i<L.length;i+=per)sheets.push(L.slice(i,i+per));
 const raw=path.join(ROOT,'art/raw/sheets'),out=path.join(ROOT,'public/art/world');fs.mkdirSync(raw,{recursive:true});
 const prompt=S=>one.length&&kind!=='bosses'?`${kind==='items'?'Item icon for a game inventory, one object centered on a plain softly lit warm cream background, slight drop shadow':'Illustration for an adventure card game, dynamic, readable at small size'}: ${S[0].p}. ${kind==='items'?'':WORLD+' '}${STYLE} ${NO} No speech bubbles, no question marks. No border, no frame, image fills the canvas edge to edge.`:per===1?`Illustration of a boss creature for an adventure board game: ${S[0].p}. Imposing, centered, facing the viewer, dramatic light. ${WORLD} ${STYLE} ${NO} No border, no frame, image fills the canvas edge to edge.`:
  `A single image that is a strict grid of ${K.c} columns by ${K.r} rows, exactly ${per} equal cells, separated by thin straight pure white lines. It is a contact sheet of ${K.head}. No object crosses a cell border. Cells in reading order, left to right, top to bottom: ${S.map((x,i)=>(i+1)+') '+x.p).join('; ')}. ${kind==='items'?'':WORLD+' '}${STYLE} ${NO} All cells share the same style and light.`;
@@ -44,7 +44,7 @@ async function slice(f,S){const buf=fs.readFileSync(f),{width:W,height:H}=await 
   let box={left:Math.round(X[c]+iw),top:Math.round(Y[r]+ih),width:Math.round(w-2*iw),height:Math.round(h-2*ih)};if(kind!=='items')box=await trim(buf,box);
   await sharp(buf).extract(box).resize(K.w,K.asp==='1:1'?K.w:Math.round(K.w*3/4),{fit:'cover'}).webp({quality:K.q}).toFile(path.join(out,S[i].id+'.webp'))}}
 (async()=>{let spent=0,done=0,bad=[];const Q=sheets.map((S,i)=>({S,i})).filter(x=>!only.length||only.includes(x.i));console.log(kind+': листов',sheets.length,'· к работе',Q.length);
- const work=async()=>{for(let j;(j=Q.shift());){const f=path.join(raw,one.length?j.S[0].id+'.png':kind+'-'+j.i+'.png');
+ const work=async()=>{for(let j;(j=Q.shift());){const f=path.join(raw,one.length?j.S[0].id+'.png':kind+'-'+pre+j.i+'.png');
   try{if(!sliceOnly&&(force||!fs.existsSync(f))){if(spent>=MAX){bad.push(j.i+' (предел)');continue}
     let img=null;for(let a=0;a<2&&!img;a++){const r=await post({model:MODEL,modalities:['image','text'],image_config:{aspect_ratio:K.asp},messages:[{role:'user',content:prompt(j.S)}]});
      if(r.error){if(r.error.code===402)throw new Error('402: на OpenRouter кончились деньги');console.warn(j.i,String(r.error.message).slice(0,120));continue}
