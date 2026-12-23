@@ -177,6 +177,10 @@ html.tv #sheet .wd .wmid{bottom:calc(10*var(--u))}html.tv #sheet .wd>.bf::after{
 #sheet .wd .unit.hlv .ti::before{content:"";position:absolute;translate:none;width:auto;z-index:-1;left:-4%;right:-4%;bottom:calc(-6*var(--u));height:calc(17*var(--u));border-radius:50%;background:radial-gradient(closest-side,#000c 30%,#0006 65%,transparent);box-shadow:none}
 #sheet .wd .unit.hlv.act .ti::before,#sheet .wd .unit.hlv.aim .ti::before{background:radial-gradient(closest-side,#000a 50%,#f2c14ecc 80%,transparent)}
 #sheet .wd .unit.hlv.aim .ti::before{background:radial-gradient(closest-side,#7ff0d455 40%,#7ff0d4 80%,transparent)}
+/* хозяин лабиринта: свечение его «часа» за спиной */
+#sheet .wd .unit.bossl.hlv .ti::after{display:block;content:"";position:absolute;inset:-80% -75% -6%;z-index:-2;border:0;border-radius:50%;opacity:.7;background:radial-gradient(closest-side,var(--hr,#9fd8ff),transparent);filter:none;animation:none;translate:none;width:auto;height:auto}
+/* приём и ледяная стена выше поля: правые плашки уступают место на это время */
+#sheet .wd .wtop :is(.zone:nth-child(2),.btn){transition:opacity .2s}#sheet .wd .bf:has(.unit.hlup) .wtop :is(.zone:nth-child(2),.btn){opacity:.12}
 #sheet .wd .unit.hlv.strike,#sheet .wd .unit.hlv.lunge{animation:none}
 #sheet .wd .unit.hlv :is(.un,.ubar,.usts,.ublk,.uinc){z-index:1}#sheet .wd .unit.hlv .dubk{z-index:-1;top:calc(-26*var(--u))}#sheet .wd .unit.hlv .un{position:relative}
 /* фигура выше рамки: значки поля уступают ей угол */

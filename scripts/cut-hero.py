@@ -5,10 +5,10 @@ import numpy as np
 from PIL import Image,ImageFilter
 from concurrent.futures import ThreadPoolExecutor
 SRC=sys.argv[1];ROOT=os.path.join(os.path.dirname(__file__),'..');OUT=os.path.join(ROOT,'public','art','heroes');os.makedirs(OUT,exist_ok=True)
-MV=['idle','attack','cast','hit'];K=.86
+MV=['idle','attack','cast','hit','ult'];BIG={'elder':.76}  # ult — приём, есть только у хозяев; BIG — хозяева и во сколько раз уменьшать их кадры: листы держим в памяти телефона
 # откуда начинать, миг удара, где закончить (секунды ролика) и сколько кадров оставить
 CUT=json.load(open(os.path.join(ROOT,'art','hero','cut.json'),encoding='utf8'))
-def load(p,fire=0):
+def load(p,fire=0,K=.86):
     a=np.asarray(Image.open(p).convert('RGB')).astype(np.float32)/255
     r,g,b=a[...,0],a[...,1],a[...,2];m=np.maximum(r,b);al=1-np.clip((g-m-.07)/.24,0,1);al=al*al*(3-2*al)
     # снять зелёный отсвет, вернуть краю его собственный цвет
@@ -30,10 +30,12 @@ def hero(k):
     D={};base=None
     for m in MV:
         dr=os.path.join(SRC,f'{k}-{m}')
-        if not os.path.isdir(dr):return None
+        if not os.path.isdir(dr):
+            if m=='ult':continue
+            return None
         fs=sorted(os.listdir(dr))
         c=CUT.get(k,{}).get(m,CUT['*'][m])
-        with ThreadPoolExecutor(6) as ex:F=list(ex.map(lambda f:load(os.path.join(dr,f),c.get('fire')),fs))
+        with ThreadPoolExecutor(6) as ex:F=list(ex.map(lambda f:load(os.path.join(dr,f),c.get('fire'),BIG.get(k,.86)),fs))
         N=len(F)
         if m=='idle':
             x0,y0,x1,y1=F[0].getbbox();a=np.asarray(F[0].getchannel('A'));foot=a[y1-int((y1-y0)*.07):y1];xs=np.nonzero(foot.max(0)>120)[0];base=(int((xs[0]+xs[-1])/2),y1);D['H']=y1-y0
@@ -42,6 +44,10 @@ def hero(k):
             i0,ii,i1=[min(N-1,round(c[q]*24)) for q in('s0','imp','s1')];ix=pick(F,i0,i1,c['n'],ii);M={'s0':c['s0'],'imp':round(ii/24,3),'s1':round(i1/24,3)}
             # back — доиграть до s1 и вернуться теми же кадрами в стойку
             if c.get('back'):M.update(s1=round((2*i1-i0)/24,3),back=1)
+        # осколки и вспышки хозяев летят на весь кадр: оставляем место вокруг фигуры, края гасим плавно
+        if k in BIG:
+            H=D['H'];l,r,t=base[0]-.8*H,base[0]+1.12*H,base[1]-1.45*H;xs=np.arange(F[0].width);e=(np.clip((xs-l)/46,0,1)*np.clip((r-xs)/46,0,1))[None,:]*np.clip((np.arange(F[0].height)-t)/46,0,1)[:,None]
+            for i in set(ix):F[i].putalpha(Image.fromarray((np.asarray(F[i].getchannel('A'))*e).astype(np.uint8)))
         B=[F[i].getbbox() for i in ix];x0=max(0,min(b[0] for b in B)-2);y0=max(0,min(b[1] for b in B)-2);x1=max(b[2] for b in B)+2;y1=max(b[3] for b in B)+2;w,h=x1-x0,y1-y0;n=len(ix);cols=max(1,min(n,3800//w));S=Image.new('RGBA',(cols*w,-(-n//cols)*h))
         for q,i in enumerate(ix):S.paste(F[i].crop((x0,y0,x1,y1)),(q%cols*w,q//cols*h))
         f=os.path.join(OUT,f'{k}-{m}.webp');S.save(f,quality=74,alpha_quality=80,method=5)
@@ -49,7 +55,7 @@ def hero(k):
     return D
 from concurrent.futures import ProcessPoolExecutor
 def main():
-    L=['blade','ranger','seer','bard','keeper']
+    L=['blade','ranger','seer','bard','keeper','elder']
     J=os.path.join(ROOT,'public','js','hero-data.js');only=sys.argv[2].split(',') if len(sys.argv)>2 else L
     R=json.loads(re.search(r'HLD=(.*);',open(J,encoding='utf8').read()).group(1)) if only is not L else {}
     with ProcessPoolExecutor(3) as ex:R.update({k:d for k,d in zip(only,ex.map(hero,only)) if d})
