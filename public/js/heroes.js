@@ -30,8 +30,9 @@ function hlBox(a){const D=HLD[a];if(D.box)return D.box;let l=0,r=0,t=0,b=0;for(c
 function hlPlace(e,x){const ti=e.querySelector('.ti'),cv=x.cv,D=HLD[x.a],B=hlBox(x.a);if(!ti||!ti.offsetHeight)return false;const bot=ti.offsetTop+ti.offsetHeight,wt=document.querySelector('#sheet .bf .wtop'),top=wt?wdR(ti).bottom-wdR(wt).bottom:e.offsetTop+bot,H=Math.max(ti.offsetHeight*.98,Math.min(top*.97,ti.offsetHeight*1.7)),k=H/D.H,foe=e.classList.contains('foe'),cx=ti.offsetLeft+ti.offsetWidth/2,w=(B.r-B.l)*k,h=(B.b-B.t)*k;
  Object.assign(cv.style,{width:w+'px',height:h+'px',left:cx+(foe?-B.r:B.l)*k+'px',top:bot+B.t*k-H*.012+'px'});cv.classList.toggle('mir',foe);const q=Math.min(devicePixelRatio||1,2)*(UI.tv?.8:1),s=Math.min(1.15,k*q),W=Math.round((B.r-B.l)*s),R=Math.round((B.b-B.t)*s);if(cv.width!==W||cv.height!==R){cv.width=W;cv.height=R}x.s=s;x.key='';
  // значки поля начинаются правее фигуры
- if(!foe){const bf=e.closest('.bf'),r=wdR(e);if(bf&&!e.classList.contains('enter'))bf.style.setProperty('--hlx',Math.round(r.left-wdR(bf).left+r.width+4)+'px')}return true}
+ if(!foe){const bf=e.closest('.bf'),r=wdR(e);if(bf)bf.style.setProperty('--hlx',Math.round(r.left-wdR(bf).left+r.width+4)+'px')}return true}
 function hlDraw(x,now){const D=HLD[x.a],B=hlBox(x.a),im=HL.im[x.a],g=x.cv.getContext('2d');let m=D[x.mv],s=b2red()?0:hlSrc(m,x,now);if(x.mv!=='idle'&&s>=m.s1){x.mv='idle';x.t0=now;m=D.idle;s=0}
+ if(m.back){const e=m.t[m.t.length-1];if(s>e)s=2*e-s} // дошёл до крайнего кадра — возвращается теми же
  const i=hlIx(m.t,s),n=m.t.length,idle=x.mv==='idle',nx=(i+1)%n,f=idle&&!b2red()?Math.min(1,Math.max(0,(s-m.t[i])/((nx?m.t[nx]:m.len)-m.t[i]))):0,fl=x.fl?Math.max(0,1-(now-x.fl)/260):0;
  // шаг вперёд вместе с ударом
  let dx=0;if(x.mv==='attack'){const t=now-x.t0,L=x.lead,z=t<L?Math.pow(t/L,3):Math.max(0,1-(t-L-120)/420);dx=(HL.DASH[x.a]||0)*D.H*Math.min(1,z<1?z*z*(3-2*z):1)}
