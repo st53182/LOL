@@ -7,7 +7,9 @@
 // Числа DU подобраны прогонами ботов: SEC и лишняя ♦ — фора второму, EV — сумма характеристик в равном бою, STR — доля здоровья за единицу силы, SM и POW — потолок характеристики и доля усилений «до конца боя», HOT — после этого хода удары крепчают, CMB — прибавка «Серии» с третьей карты (в дуэли её нет), CAP — больше этой доли здоровья одна карта не снимет, DRY — ход, после которого душит туман (DRYV — доля здоровья за каждый ход сверх).
 // Здоровье и туман подобраны так, чтобы дуэль почти всегда длилась от 9 до 20 ходов
 const DU={HP:262,CAP:1/5,SER:.84,HPK:.35,EV:8,HC:.07,HCM:.2,SEC:1,IM:3,XP:6,XPT:5,DRY:15,HOT:4,POW:.5,SM:5,STR:.035,DRYV:.03,CMB:0,AR:{blade:.97,bard:.72,seer:1.02,ranger:1.15,keeper:1.36}};
-const DUST={wound:'в конце своего хода теряет столько здоровья, потом рана слабеет на 1',weak:'удары слабее: 1 — на треть, 3 — вдвое, 5 — на две трети; каждый ход спадает на 1',vuln:'получает в полтора раза больше урона; число — сколько ходов',stun:'пропустит следующий ход; потом три хода его не оглушить',regen:'в конце своего хода лечится на это число, потом оно падает на 1'};
+// рана в дуэли заживает на треть за ход (не меньше чем на 1): иначе она копится без предела, а щит от неё не спасает. В походе — на 1.
+const duHeal=s=>s-Math.ceil(s/3),duWdAll=s=>{let a=0;while(s>0){a+=s;s=duHeal(s)}return a};
+const DUST={wound:'в конце своего хода теряет столько здоровья, потом рана заживает на треть',weak:'удары слабее: 1 — на треть, 3 — вдвое, 5 — на две трети; каждый ход спадает на 1',vuln:'получает в полтора раза больше урона; число — сколько ходов',stun:'пропустит следующий ход; потом три хода его не оглушить',regen:'в конце своего хода лечится на это число, потом оно падает на 1'};
 // стили в дуэли: у «Серии» нет прибавки, у остальных больше инициативы
 const DUSTX={combo:'первая карта ценой 1 за ход бесплатна; заряд не копится, прибавки за третью карту в дуэли нет',even:'переносится 1 заряд, инициативы на две больше',heavy:'переносится до 3 зарядов, карты ценой 3 и больше сильнее на треть, инициативы на одну больше'};
 // базовая колода: 30 карт без самых сильных, одинаково хороша для новичка и для бывалого. К ней — по две карты призвания (B2: 4 × 2)
@@ -43,9 +45,9 @@ function duTurn(D,ev,mir){const U=D.u[D.cur];duTn(U);U.sh=b2keep({F:D.F},U);U.ho
 const duDry=U=>Math.round(Math.max(0,U.tn-DU.DRY)*DU.DRYV*U.max);
 // w — кто: h0 — ходивший, e0 — соперник; их приспешники — m0…m2 и e1…e3
 function duTick(D,U,w,ev){const s=U.st,lose=(v,x)=>{const l=Math.min(U.hp,v);if(l>0){U.hp-=l;ev.push({w,t:'dmg',v:l,b:0,...x})}};
- b2fdTick({F:D.F,L:D.L,d:1},U,ev,w);lose(s.wound,{wd:1});if(s.wound)s.wound--;if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
+ b2fdTick({F:D.F,L:D.L,d:1},U,ev,w);lose(s.wound,{wd:1});if(s.wound)s.wound=duHeal(s.wound);if(s.regen&&U.hp>0&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+s.regen);s.regen--;ev.push({w,t:'heal',v:U.hp-b})}
  if(D.mod==='storm')lose(duStorm(D),{st:1});lose(duDry(U),{fog:1});if(s.weak)s.weak--;if(s.vuln)s.vuln--;if(U.im)U.im--;
- b2petsOf(U).forEach((P,z)=>{if(P.dn)return;const q=P.st,pw=w==='h0'?'m'+z:'e'+(z+1);if(q.wound){const l=Math.min(P.hp,q.wound);P.hp-=l;q.wound--;ev.push({w:pw,t:'dmg',v:l,b:0,wd:1});if(P.hp<=0){P.dn=1;ev.push({w:pw,t:'dead'})}}if(q.weak)q.weak--;if(q.vuln)q.vuln--});
+ b2petsOf(U).forEach((P,z)=>{if(P.dn)return;const q=P.st,pw=w==='h0'?'m'+z:'e'+(z+1);if(q.wound){const l=Math.min(P.hp,q.wound);P.hp-=l;q.wound=duHeal(q.wound);ev.push({w:pw,t:'dmg',v:l,b:0,wd:1});if(P.hp<=0){P.dn=1;ev.push({w:pw,t:'dead'})}}if(q.weak)q.weak--;if(q.vuln)q.vuln--});
  b2bomb(U,ev,w);b2doom(U,ev,w);b2saved(U,ev,w,D.u.find(x=>x!==U),w==='h0'?'e0':'h0');if(U.hp<=0){U.dn=1;ev.push({w,t:'dead'})}return U.dn}
 function duPass(D){for(const x of D.u)delete x.pf;for(const x of D.u)for(const P of b2petsOf(x))if(P.dn&&!P.gone){x.lp=JSON.parse(JSON.stringify(P));P.gone=1}const c=D.cur,U=D.u[c],E=D.u[1-c],B=duView(D,c),ev=b2petsAct(B);if(B.ph==='win'){duOver(D,c,'hp');return ev}
  if(duTick(D,U,'h0',ev)){duOver(D,1-c,'hp');return ev}
