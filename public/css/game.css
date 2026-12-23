@@ -1345,3 +1345,10 @@ html.tv .tr9,html.tv .tr13{max-width:460px}html.tv .tr6 span{font-size:26px}html
 .dkb .why{color:var(--sea);line-height:1.2}.dkc .why{font-size:13px}.dkrc{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
 .dkmy{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.dkmy .btn{flex:1 1 150px}.dkwho{margin:4px 0 8px}.dkold{margin-top:4px}.dkold summary{cursor:pointer;padding:8px 0;color:var(--sea)}
 .dkgrid .card2,.dkrow .card2{opacity:1;filter:none}
+
+/* размах: переключатель удара и дуга клинка через поле врага (sweep.js) */
+.btn.b2swb{background:#1c3440;border-color:#5aa9c4;color:#d6f3ff}.btn.b2swb.on{background:#5d3a12;border-color:#ffc861;color:#ffe9b8}
+.b2swf{position:absolute;z-index:30;pointer-events:none;overflow:visible}.b2swf svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 10px #ffc861aa)}.b2swf.mir{transform:scaleX(-1)}
+.b2swf .a{opacity:0;clip-path:inset(0 100% 0 0);animation:b2swa .62s cubic-bezier(.2,.7,.2,1) forwards}.b2swf .b{stroke-dasharray:34 100;stroke-dashoffset:34;animation:b2swb .46s cubic-bezier(.3,.6,.3,1) forwards}
+@keyframes b2swa{0%{opacity:0;clip-path:inset(-10% 100% -10% 0)}25%{opacity:1}60%{opacity:.9;clip-path:inset(-10% 0 -10% 0)}100%{opacity:0;clip-path:inset(-10% 0 -10% 40%)}}
+@keyframes b2swb{0%{stroke-dashoffset:34;opacity:1}85%{opacity:1}100%{stroke-dashoffset:-100;opacity:0}}

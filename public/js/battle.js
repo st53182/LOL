@@ -40,7 +40,7 @@ const B2RULE={
 // Кошмар: босс, которого без подготовки не пройти. Завеса гасит всё, кроме слабого места; без защиты от его стихии он бьёт куда больнее;
 // правил два — своё и чужое (r2). NEED — сколько защиты нужно
 // обитатели лабиринта крепче одиночных врагов из «Пробного боя», чтобы к хозяину приходили потрёпанными
-const B2DUN={h:1.17,d:1.35};
+const B2DUN={h:1.2,d:1.41};
 const B2THR={h:[0,.82,1.06,1.35,1.42],d:[0,.84,1.03,1.17,1.17]};
 const B2NM={veil:.35,bare:1.5,NEED:.25,PHP:1.05,PDMG:.52,r2:{root:'forge',arch:'watch',salt:'root',hive:'arch',watch:'salt',ice:'hive',forge:'ice',sleep:'arch'}};
 // Боссы кампании живут по тем же правилам, но зовутся по-своему: Страж у Врат (8) и боссы поручений (18–22). s — подпись на поле, w — «сработало»
@@ -178,6 +178,8 @@ function b2new(list,k,d,sty,o){const L=Math.max(1,Math.round(list.reduce((a,h)=>
  mod:Math.random()<.6?['storm','fog','heat','night'][Math.floor(Math.random()*4)]:'',
  hs:list.map(h=>b2hero(h,sty&&sty[h.id])),es:b2foes(k,L,list.length,o),F:{},H:[]};B.sk=b2skOf(B.es,o&&o.camp);
  b2round(B);return B}
+// размах: какая доля удара достаётся каждому (правила — sweep.js)
+const B2SWG=.5;
 const b2live=a=>a.map((u,i)=>u.dn?-1:i).filter(i=>i>=0);
 function b2take(U,n,R){for(let q=0;q<n&&U.hand.length<B2.HMAX;q++){if(!U.draw.length){if(!U.disc.length)return;U.draw=shuffle(U.disc,R);U.disc=[]}U.hand.push(U.draw.pop())}}
 const b2en=r=>Math.min(B2.ENM,B2.EN0+r-1);
@@ -218,7 +220,7 @@ const b2can=(B,i,ci)=>{const U=B.hs[i],id=U&&!U.dn&&U.hand[ci],c=id&&b2eff(B,i,i
 const b2canCh=(B,i)=>{const U=B.hs[i];return!!U&&!U.dn&&B.ph==='me'&&U.ini>0&&!U.ic&&!U.lk};
 function b2charge(B,i){if(!b2canCh(B,i))return[];const U=B.hs[i];U.ini--;U.ic=1;U.en++;return[{w:'h'+i,t:'en',v:1}]}
 // сыграть карту ci героя i. t — цель: номер врага у атак, номер героя у щита и лечения
-function b2play(B,i,ci,t,bst){const ev=[];if(!b2can(B,i,ci))return ev;const U=B.hs[i],id=U.hand[ci];bst=bst&&U.ini>0;const c=b2eff(B,i,id,bst);if(bst)U.ini--;U.ix=i;U.en-=c.c;U.dis=0;const lg=b2logNew(B,'card','h'+i,B.d&&c.sec?'_sec':id,bst?{b:1}:null);U.hand.splice(ci,1);U.fz=U.fz.map(x=>x>ci?x-1:x);if(!c.x)U.disc.push(id);
+function b2play(B,i,ci,t,bst){const ev=[];if(!b2can(B,i,ci))return ev;const U=B.hs[i],id=U.hand[ci];bst=bst&&U.ini>0;let c=b2eff(B,i,id,bst);const sw=t===8&&b2swOk(B,id);if(bst)U.ini--;U.ix=i;if(sw)c={...c,aoe:1,swg:1};U.en-=c.c;U.dis=0;const lg=b2logNew(B,'card','h'+i,B.d&&c.sec?'_sec':id,{...(bst?{b:1}:{}),...(sw?{m:'размах'}:{})});if(sw)ev.push({w:'h'+i,t:'sweep'});U.hand.splice(ci,1);U.fz=U.fz.map(x=>x>ci?x-1:x);if(!c.x)U.disc.push(id);
  const foe=B.d?B.es[0]:null,ep=B.d?B.es.slice(1).filter(x=>!x.dn):[];if(foe&&b2card(id).c>=3)b2trig(B,foe,'big',U,ev,'e0','h'+i,{id});
  const R=foe&&B.rs?b2respond(B,i,id,ev):null,stop=!!(R&&R.stop)||U.hp<=0;
  if(stop);else if(c.sec){U.sec=[...(U.sec||[]),[CARDS[id].base||id,(bst?1:0)|(CARDS[id].up?2:0)]];ev.push({w:'h'+i,t:'hide'})}
@@ -232,7 +234,9 @@ function b2run(B,i,c,id,t,ev){const U=B.hs[i],foe=B.d?B.es[0]:null;if(c.fld){b2f
  const L=b2live(B.es),T=c.foe?(c.aoe?L:[L.includes(t)?t:L[0]]):[],aimW=t===9&&!c.aoe&&!!c.dmg&&!!b2wall(B,1);b2wallPre(B,i,c,ev);
  const times=U.ec&&!c.ech?2:1;if(times>1){U.ec=0;ev.push({w:'h'+i,t:'echo'})}
  for(let z=0;z<times;z++){
- for(const j of T){const E=B.es[j],w='e'+j,X=B.d?B.es[0]:E;if(E.hp<=0)continue;
+ // размах: всем достаётся доля удара, добавки карты — только первому
+ const cA=c,sp=cA.swg?U.pow-Math.round(U.pow*B2SWG):0;U.pow-=sp;
+ for(const j of T){const c=cA.swg&&j!==T[0]?b2swC(cA):cA,E=B.es[j],w='e'+j,X=B.d?B.es[0]:E;if(E.hp<=0)continue;
   if(B.d&&!j&&E.rf&&c.dmg){E.rf=0;const v=Math.min(U.hp,b2val(U,null,c.dmg));U.hp-=v;ev.push({w,t:'refl'},{w:'h'+i,t:'dmg',v,b:0,mir:1});continue}
   if(c.swp){const a=U.hp/U.max,b=E.hp/E.max,cap=Math.round(E.max*.35),eh=Math.max(1,Math.min(E.hp+cap,Math.max(E.hp-cap,Math.round(a*E.max)))),uh=Math.max(1,Math.round(b*U.max));if(eh<E.hp)ev.push({w,t:'dmg',v:E.hp-eh,b:0});else if(eh>E.hp)ev.push({w,t:'heal',v:eh-E.hp});if(uh>U.hp)ev.push({w:'h'+i,t:'heal',v:uh-U.hp});else if(uh<U.hp)ev.push({w:'h'+i,t:'dmg',v:U.hp-uh,b:0});E.hp=eh;U.hp=uh;ev.push({w,t:'swap'})}
   if(c.pick){if(X.hand){if(X.hand.length&&U.hand.length<B2.HMAX){const q=Math.floor(b2rnd(B)()*X.hand.length);U.hand.push(X.hand.splice(q,1)[0]);ev.push({w:'e0',t:'pick'})}}else if(!E.st.stun){E.st.stun=1;ev.push({w,t:'stun',v:1})}}
@@ -241,12 +245,13 @@ function b2run(B,i,c,id,t,ev){const U=B.hs[i],foe=B.d?B.es[0]:null;if(c.fld){b2f
   if(c.stl&&E.sh){const s=Math.min(c.stl,E.sh);E.sh-=s;U.sh+=s;ev.push({w,t:'stolen',v:s},{w:'h'+i,t:'sh',v:s})}
   if(c.bmb){X.bm=[...(X.bm||[]),[c.bn||1,c.bmb]].slice(-4);ev.push({w:B.d?'e0':w,t:'bomb',v:c.bn||1})}
   if(c.ice){if(X.hand){X.nfz=Math.min(3,(X.nfz||0)+c.ice);ev.push({w:'e0',t:'ice',v:c.ice})}else b2add(E,'weak',1,ev,w)}if(c.drn&&X.hand){X.nx=Math.max(-2,(X.nx||0)-c.drn);ev.push({w:'e0',t:'drn',v:c.drn})}
-  if(c.brk&&E.sh){E.sh=0;ev.push({w,t:'brk'})}if(c.dmg){let v=c.dmg;if(B.mod==='night'&&!U.nh)v+=3;if(c.ifv&&E.st.vuln)v+=c.ifv;if(c.per)v+=c.per*Object.values(E.st).filter(x=>x>0).length;if(c.vsp&&E.add)v+=c.vsp;if(c.dice){const r=1+Math.floor(b2rnd(B)()*6);v+=c.dice*r;ev.push({w:'h'+i,t:'dice',v:r})}if(c.pw)v+=Math.min(12,Math.round(c.pw*E.st.wound));if(foe&&!j)v=b2rcut(B,v,ev,i);if(foe&&!j&&!v){ev.push({w,t:'miss'});continue}if(b2wall(B,1)){v=b2wallHit(B,i,v,c,ev,aimW);if(v<=0)continue}if(foe&&!j&&!c.aoe&&b2fgd(B)){const gq=b2fgd(B),G=B.es[gq];ev.push({w:'e'+gq,t:'block'});const l=b2hit(U,G,B.d&&b2fk(B)==='fog'?Math.ceil(v/2):v,ev,'e'+gq,c.el);if(U.env&&G.hp>0)b2add(G,'wound',U.env,ev,'e'+gq);if((c.ls||c.lsp)&&l){const b=U.hp;U.hp=Math.min(U.max,U.hp+Math.ceil(l*((c.ls||0)+(c.lsp||0))));if(U.hp>b)ev.push({w:'h'+i,t:'heal',v:U.hp-b})}}
+  if(c.brk&&E.sh){E.sh=0;ev.push({w,t:'brk'})}if(c.dmg){let v=c.dmg;if(B.mod==='night'&&!U.nh)v+=3;if(c.ifv&&E.st.vuln)v+=c.ifv;if(c.per)v+=c.per*Object.values(E.st).filter(x=>x>0).length;if(c.vsp&&E.add)v+=c.vsp;if(c.dice){const r=1+Math.floor(b2rnd(B)()*6);v+=c.dice*r;ev.push({w:'h'+i,t:'dice',v:r})}if(c.pw)v+=Math.min(12,Math.round(c.pw*E.st.wound));if(c.swg)v=Math.max(1,Math.round(v*B2SWG));if(foe&&!j)v=b2rcut(B,v,ev,i);if(foe&&!j&&!v){ev.push({w,t:'miss'});continue}if(b2wall(B,1)){v=b2wallHit(B,i,v,c,ev,aimW);if(v<=0)continue}if(foe&&!j&&!c.aoe&&b2fgd(B)){const gq=b2fgd(B),G=B.es[gq];ev.push({w:'e'+gq,t:'block'});const l=b2hit(U,G,B.d&&b2fk(B)==='fog'?Math.ceil(v/2):v,ev,'e'+gq,c.el);if(U.env&&G.hp>0)b2add(G,'wound',U.env,ev,'e'+gq);if((c.ls||c.lsp)&&l){const b=U.hp;U.hp=Math.min(U.max,U.hp+Math.ceil(l*((c.ls||0)+(c.lsp||0))));if(U.hp>b)ev.push({w:'h'+i,t:'heal',v:U.hp-b})}}
   else{if(foe&&!j){const x={v:b2val(U,E,v,c.el)};b2trig(B,E,'hit',U,ev,'e0','h'+i,x);if(x.cancel)continue;}const pq=foe&&!j&&!c.aoe?B.es.findIndex((x,q)=>q&&!x.dn&&x.hp>0&&x.grd===1):-1;if(pq>0){const h=Math.floor(v/2);v-=h;b2hit(U,B.es[pq],h,ev,'e'+pq,c.el)}if(B.d&&E.add&&b2fk(B)==='fog')v=Math.ceil(v/2);const c0=E.cap;if(c.big&&c0)E.cap=Math.round(c0*c.big);const l=b2hit(U,E,v,ev,w,c.el);if(c0)E.cap=c0;const cn=(c.chl||0)+(U.ach?1:0);if(cn&&!c.aoe)b2chain(B,j,v,cn+(c.chl&&b2pet(B)?1:0)+(c.chl&&b2fk(B)==='storm'?1:0)+(c.chl&&b2seal(U,'spark')?1:0),c.el==='steel'?'bolt':c.el,ev);if(U.env&&E.hp>0)b2add(E,'wound',U.env,ev,w);if((c.ls||c.lsp)&&l){const b=U.hp;U.hp=Math.min(U.max,U.hp+Math.ceil(l*((c.ls||0)+(c.lsp||0))));if(U.hp>b)ev.push({w:'h'+i,t:'heal',v:U.hp-b})}if(B.d&&!j)b2thorn(E,U,ev,'h'+i)}}
   if(c.spr){for(const k of B2BAD)if(E.st[k])b2add(E,k,E.st[k],ev,w);for(const[q,O]of B.es.entries())if(O!==E&&!O.dn&&O.hp>0)for(const k of B2BAD)if(E.st[k])b2add(O,k,Math.ceil(E.st[k]/2),ev,'e'+q)}
   if(c.det&&E.st.wound&&E.hp>0){let v=E.st.wound*(E.st.wound+1)/2;if(E.cap)v=Math.min(v,E.cap);v=Math.min(E.hp,v);E.hp-=v;E.st.wound=0;ev.push({w,t:'dmg',v,b:0,wd:1})}
   if(E.add&&!E.dn&&E.hp>0){if(c.unb)b2unboost(E,ev,w);if(c.pst)b2add(E,'stun',1,ev,w)}if(c.dbl)b2add(E,'wound',Math.min(c.dbl,E.st.wound),ev,w);if(c.mir){for(const k of B2BAD)if(U.st[k])b2add(E,k,k==='wound'?Math.min(c.cw,U.st[k]):U.st[k],ev,w);b2clear(U,'all',c.cw,ev,'h'+i)}
   b2add(E,'wound',c.wound?Math.max(1,b2elm(E,c.wound,c.el)):0,ev,w);if(E.ht>0&&(c.weak||(c.el==='cold'&&(c.dmg||c.wound)))){const n=Math.min(2,E.ht);E.ht-=n;E.pow=Math.max(0,E.pow-n*E.hk);ev.push({w,t:'cool',v:n})}b2add(E,'weak',c.weak,ev,w);b2add(E,'vuln',c.vuln,ev,w);if(c.stun){if(E.im)ev.push({w,t:'immune'});else b2add(E,'stun',1,ev,w)}if(!z)b2react(B,i,B.d&&!j&&c.dmg&&!c.aoe&&b2fgd(B)||j,c,id,ev);if(foe&&!j&&(c.wound||c.weak||c.vuln))b2trig(B,E,'debuff',U,ev,'e0','h'+i)}
+ U.pow+=sp;
  const A=c.all?b2live(B.hs):[c.ally&&B.hs[t]&&!B.hs[t].dn?t:i];
  for(const j of A){const H=B.hs[j],w='h'+j;const back=v=>{const q=L.find(x=>B.es[x].hp>0&&!B.es[x].dn);if(q!=null&&v>0)b2raw(B.es[q],v,ev,'e'+q)};if(c.sh){H.sh+=c.sh;ev.push({w,t:'sh',v:c.sh});if(U.shb&&j===i)back(Math.ceil(c.sh*U.shb/100/(B.d?1:B.sk||1)))}if(c.heal){const b=H.hp;H.hp=Math.min(H.max,H.hp+c.heal);ev.push({w,t:'heal',v:H.hp-b});if(U.hlb)back(c.heal)}b2add(H,'regen',c.regen,ev,w);if(c.pow){H.pow+=c.pow;ev.push({w,t:'pow',v:c.pow})}if(c.hold)H.hold=1;if(c.cl)b2clear(H,c.cl,c.cw||0,ev,w);if(c.wrd){H.wrd=Math.min(3,(H.wrd||0)+c.wrd);ev.push({w,t:'ward',v:c.wrd})}if(c.thr){H.thr=(H.thr||0)+c.thr;ev.push({w,t:'thr',v:c.thr})}if(c.trp)H.trp=(H.trp||0)+c.trp;if(c.sv)H.sv=1;if(c.rf){H.rf=1;ev.push({w,t:'rfon'})}if(c.rwd){const n=H.st.wound;if(n){H.st.wound=0;ev.push({w,t:'clr',v:1})}}}
  }
@@ -363,4 +368,4 @@ function b2inc(B,j){if(B.d)return 0;let n=0;const L=b2pets(B).map(P=>({...P})),t
 function b2bot(B){const i=B.cur,U=B.hs[i];const score=X=>{if(X.ph==='win')return 1e4;if(X.ph==='lose')return-1e4;let s=0;const root=b2is(X.es[0],'root');X.es.forEach((E,j)=>{if(E.dn){s+=j?14:25;return}s-=E.hp*(j?1.15:1);if(j&&root)s-=b2root(X.es[0])*2;if(j&&X.es[0].gd)s-=6;if(!j&&E.ht)s-=E.ht*2;if(!j&&E.wall)s-=E.wall.hp*.45+4;const w=E.st.wound;s+=Math.min(E.hp,w*(w+1)/2)*.8+E.st.vuln*2+E.st.weak*3+(E.st.stun?10:0)});
   if(X.wall)s+=Math.min(40,X.wall.hp)*.3+3;X.hs.forEach((H,j)=>{if(H.dn)return;const inc=b2inc(X,j),left=H.hp-inc;s-=inc*(left<=0?9:left<H.max*.35?2.2:1.35);s+=j===X.cur?b2palive(X).reduce((a,P)=>a+Math.min(40,P.hp)*.5+P.atk*2.5+(P.gr||0)*5+(P.arm||0)*2+Math.min(20,P.sh||0)*.4,0):0;s+=H.hp*1.2+H.pow*4+Math.min(H.max-H.hp,H.st.regen*(H.st.regen+1)/2)*.8+Math.min(B2STY[H.sty].carry,H.en)*(H.sty==='heavy'?3.2:2)+H.hand.length*.5+H.ini*5+(H.nx||0)*2-(H.st.wound*(H.st.wound+1)/2+H.st.weak*3+H.st.vuln*3)+(H.wrd||0)*1.5+(H.sec||[]).length*7+(H.chn?22:0)+b2ctrV(X,H)});return s};
  const b0=score(B);let best=null;const tryX=(ci,t,b,ch)=>{const X=JSON.parse(JSON.stringify(B));if(ch)b2charge(X,i);if(!b2can(X,i,ci))return;b2play(X,i,ci,t,b);const v=score(X)-b0;if(!best||v>best.v)best={v,ci,t,b,ch}};
- U.hand.forEach((id,ci)=>{const c=b2card(id),Ts=c.foe&&!c.aoe?b2live(B.es):c.ally?b2live(B.hs):[0];if(c.dmg&&!c.aoe&&B.es[0].wall)Ts.push(9);for(const t of Ts){if(b2can(B,i,ci)){tryX(ci,t,0,0);if(U.ini>0)tryX(ci,t,1,0)}else if(b2canCh(B,i)&&c.c===U.en+1)tryX(ci,t,0,1)}});return best&&best.v>0?best:null}
+ U.hand.forEach((id,ci)=>{const c=b2card(id),Ts=c.foe&&!c.aoe?b2live(B.es):c.ally?b2live(B.hs):[0];if(c.dmg&&!c.aoe&&B.es[0].wall)Ts.push(9);if(b2swOk(B,id))Ts.push(8);for(const t of Ts){if(b2can(B,i,ci)){tryX(ci,t,0,0);if(U.ini>0)tryX(ci,t,1,0)}else if(b2canCh(B,i)&&c.c===U.en+1)tryX(ci,t,0,1)}});return best&&best.v>0?best:null}

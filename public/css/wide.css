@@ -185,3 +185,6 @@ html.tv #sheet .wd .wmid{bottom:calc(10*var(--u))}html.tv #sheet .wd>.bf::after{
 #sheet .wd .unit.hlv :is(.un,.ubar,.usts,.ublk,.uinc){z-index:1}#sheet .wd .unit.hlv .dubk{z-index:-1;top:calc(-26*var(--u))}#sheet .wd .unit.hlv .un{position:relative}
 /* фигура выше рамки: значки поля уступают ей угол */
 #sheet .wd .bf:has(.unit.big2.hlv) .ulw{left:var(--hlx,calc(100*var(--u)));max-width:calc(100% - var(--hlx,calc(100*var(--u))) - 95*var(--u))}
+
+/* кнопка размаха встаёт над «Сыграть»: подсказка уступает ей место справа */
+#sheet .wd.csel .b2say:has(.b2swb)>.b2t{right:calc(var(--pr) + 110*var(--u))}
