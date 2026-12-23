@@ -1,0 +1,110 @@
+{
+ "set": "arena",
+ "model": "google/gemini-3.1-flash-image",
+ "width": 1376,
+ "trim": 0.02,
+ "jobs": [
+  {
+   "id": "duel-0",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: an ancient round stone coliseum in ruins at golden dusk, broken tiers of seats and tall arches on both sides with torn plain cloth banners, braziers burning with teal fire, inlaid bronze compass rose worn into the sandstone floor, low mist, mountains behind."
+  },
+  {
+   "id": "duel-1",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a floating circular marble platform high above a sea of clouds at night, enormous broken statues' hands holding lanterns at the left and right, a huge pale moon and aurora in the upper centre, glowing turquoise geometric runes along the floor seam."
+  },
+  {
+   "id": "duel-2",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a sunken moonlit temple courtyard, tall columns with waterfalls pouring down behind them on both sides, shallow mirror-like water over dark mosaic floor, bioluminescent flowers, soft blue-green light shafts."
+  },
+  {
+   "id": "duel-3",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a volcanic obsidian arena, polished black basalt floor with thin glowing lava cracks forming a central seam, jagged basalt pillars and chains left and right, distant erupting volcano and ember-filled red sky."
+  },
+  {
+   "id": "valley",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a misty mountain valley clearing at early morning, trampled grass and ancient flat flagstones, mossy standing stones carved with spirals and twisted old pines left and right, ruined stone gate and foggy peaks far behind, eerie green light in the fog."
+  },
+  {
+   "id": "desert",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a wide desert plaza of cracked sandstone slabs half covered by sand at late afternoon, colossal half-buried statues and broken obelisks left and right, a giant rib skeleton and dunes behind, hot haze and drifting dust."
+  },
+  {
+   "id": "isles",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a storm-washed coastal terrace of wet dark stone slabs above a turquoise sea, wrecked wooden ship ribs and leaning coral-covered columns left and right, a distant lighthouse beam and rain clouds behind."
+  },
+  {
+   "id": "under",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a gigantic underground cavern floor of smooth worn stone, giant glowing blue mushrooms and stalagmites left and right, an underground lake with faint light and a chasm with a stone bridge behind, floating spores."
+  },
+  {
+   "id": "gate",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: the plaza before a colossal ancient stone gate standing half open in swirling fog, pale green light pouring from within, rows of silent monolith pillars left and right, geometric inlay in the floor, thunderous sky."
+  },
+  {
+   "id": "root",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a cathedral-like hall grown from immense living tree roots, a floor of packed earth and flat root-plates, woven root arches left and right with hanging lanterns of amber sap, green light from a hole far above in the centre."
+  },
+  {
+   "id": "arch",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a flooded underwater archive hall, floor of large stone tiles with thin film of water, endless tall shelves of stone books left and right, a huge round window to the deep blue sea with light rays in the upper centre."
+  },
+  {
+   "id": "salt",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a vast white-pink salt mine hall, glittering floor of polished salt with grooves, salt crystal pillars and old wooden mine supports with lamps left and right, a dark tunnel mouth in the centre behind."
+  },
+  {
+   "id": "hive",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a hall of amber glass honeycomb, translucent hexagonal floor glowing faintly from beneath, giant wax columns and honeycomb walls left and right, a bright golden core in the distance, dripping honey light."
+  },
+  {
+   "id": "towr",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: an observatory hall of an inverted tower, dark polished floor with a brass star-map ring, giant brass telescopes and orreries left and right, tall windows with strange stars and nebula in the centre."
+  },
+  {
+   "id": "ice",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a deep blue ice cavern arena, clear frozen floor with white cracks and frost patterns, huge icicles and frozen waterfalls left and right, cold sunbeam from an opening in the ice above the centre, drifting snow."
+  },
+  {
+   "id": "forge",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: an abandoned ancient giant forge hall, iron-plated floor with a glowing central channel, enormous gears, chains, bellows and furnaces with orange fire left and right, sparks and smoke, a colossal furnace mouth in the centre behind."
+  },
+  {
+   "id": "sleep",
+   "aspect": "16:9",
+   "q": 80,
+   "prompt": "Premium hand-painted battle arena background for a collectible card battle game, painterly realism with rich detail, atmospheric depth, volumetric light, cinematic colour. Wide 16:9 view. STRICT composition: a large, flat, EMPTY open fighting floor seen from a slightly raised camera fills the whole lower 60% of the picture edge to edge; the horizon and the scenery sit in the upper 40%; the scene is balanced left and right like a stage, with the most interesting tall elements framing the far left and far right and a distant focal point in the upper centre; a subtle dividing line, seam or inlaid ring in the floor marks the exact middle of the arena between two sides. The floor is calm and a little darker so that cards placed on top stay readable. Absolutely no people, no creatures, no text, no letters, no user interface, no frame, no modern vehicles. Scene: a dreamlike hall of a sleeping stone giant, a carved floor with soft violet glowing veins, gigantic closed-eyed stone faces and hands emerging from the walls left and right, floating stones and lavender mist, faint light in the centre."
+  }
+ ]
+}

@@ -18,7 +18,7 @@ function b2cirGo(B,i,k,ev){const U=B.hs[i],w='h'+i,p=Math.floor((U.b.mind||0)*(B
  else if(k==='cold'){b2raw(E,b2wlVia(B,b2elm(E,n(8),'cold'),'cold',ev),ev,'e'+j);b2add(E,'weak',B.d?1:2,ev,'e'+j);if(E.hand){E.nfz=Math.min(3,(E.nfz||0)+1);ev.push({w:'e'+j,t:'ice',v:1})}}
  else if(k==='bolt'){b2raw(E,b2wlVia(B,b2elm(E,n(9),'bolt'),'bolt',ev),ev,'e'+j);b2chain(B,j,n(9),B.d?1:3,'bolt',ev);U.nx=Math.min(6,(U.nx||0)+1);ev.push({w,t:'nx',v:1})}
  else if(k==='poison')L().forEach(z=>b2add(B.es[z],'wound',Math.round((4+p*.3)*q),ev,'e'+z));
- else{const v=n(12);U.sh+=v;ev.push({w,t:'sh',v});U.wrd=Math.min(3,(U.wrd||0)+1);ev.push({w,t:'ward',v:1});b2take(U,B.d?1:2,b2rnd(B))}}
+ else{const v=b2sk(B,n(12));U.sh+=v;ev.push({w,t:'sh',v});U.wrd=Math.min(3,(U.wrd||0)+1);ev.push({w,t:'ward',v:1});b2take(U,B.d?1:2,b2rnd(B))}}
 {const base=b2effX;b2effX=function(B,U,c,o,bst){o=base(B,U,c,o,bst);if(b2cirCard(B,c)){const r=b2cirN(U,c.el)+(c.cir>1?2:1)>=3;if(r)o.crdy=1;if(r&&c.cbd&&o.dmg)o.dmg+=c.cbd;if(r&&c.cbs&&o.sh)o.sh+=c.cbs;if(r&&c.cbw&&o.wound)o.wound+=c.cbw;if(c.cal&&o.dmg)o.dmg+=c.cal*b2cirAll(U)}return o}}
 
 /* ---------- ответы с руки ---------- */

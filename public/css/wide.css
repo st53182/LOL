@@ -11,6 +11,15 @@ html.wrot #app{position:absolute;left:0;top:0;width:var(--dh);height:var(--dw)}
 
 #sheet .wd{position:absolute;inset:0;display:block;width:auto;max-width:var(--mw,none);max-height:var(--mh,none);margin:auto;font-size:calc(12*var(--u));line-height:1.2;--pl:max(calc(6*var(--u)),var(--sl,0px));--pr:max(calc(6*var(--u)),var(--sr,0px));--pb:max(calc(4*var(--u)),var(--sb,0px));--hh:calc(112*var(--u));--sg:calc(46*var(--u))}
 #sheet .wd>.bf{position:absolute!important;inset:0;height:auto!important;border-radius:0;background-position:center 35%}
+/* арена (arena.js): туман ползёт, искры плывут, свет дышит. Сдвиги — только transform, чтобы не грузить телефон */
+#sheet .wd>.bf.ar{background-position:center 45%;animation:none}
+.arv{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.arv i{position:absolute;left:-60%;width:220%;top:30%;height:46%;opacity:.26;background:radial-gradient(38% 50% at 22% 55%,var(--af),transparent 70%),radial-gradient(30% 42% at 52% 62%,var(--af),transparent 70%),radial-gradient(34% 48% at 82% 50%,var(--af),transparent 70%);animation:arf 46s ease-in-out var(--ad) infinite alternate}
+.arv i+i{top:42%;opacity:.18;animation:arf 31s ease-in-out var(--ad) infinite alternate-reverse}@keyframes arf{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+.arv b{position:absolute;left:0;right:0;top:0;height:calc(100% + 420px);opacity:calc(var(--ao)*.75);background:radial-gradient(circle at 40px 60px,var(--am) 0 1.6px,transparent 3px),radial-gradient(circle at 210px 150px,var(--am) 0 1.1px,transparent 2.4px),radial-gradient(circle at 330px 290px,var(--am) 0 2px,transparent 3.6px),radial-gradient(circle at 120px 350px,var(--am) 0 1.3px,transparent 2.8px);background-size:420px 420px;animation:arm 38s linear var(--ad) infinite}
+.arv b+b{opacity:calc(var(--ao)*.4);background-size:300px 420px;background-position:90px 0;animation-duration:22s}@keyframes arm{from{transform:translate(0,0)}50%{transform:translate(16px,-210px)}to{transform:translate(0,-420px)}}
+.arv u{position:absolute;left:18%;right:18%;top:-12%;height:75%;background:radial-gradient(closest-side,var(--am),transparent);opacity:.12;animation:arl 7s ease-in-out var(--ad) infinite alternate}@keyframes arl{to{opacity:.24}}
+@media(prefers-reduced-motion:reduce){.arv *{animation:none!important}}
 #sheet .wd .bf-floor{bottom:calc(60*var(--u));height:calc(150*var(--u))}
 #sheet .wd>.bf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--hh) + var(--sg) + var(--pb));background:linear-gradient(180deg,transparent,rgba(8,13,16,.9) 22%,#080d10);z-index:1;pointer-events:none}
 
@@ -58,16 +67,17 @@ html.wrot #app{position:absolute;left:0;top:0;width:var(--dh);height:var(--dw)}
 #sheet .wd .cirq{letter-spacing:-.08em}
 #sheet .wd .ublk{font-size:calc(12*var(--u));padding:calc(1*var(--u)) calc(6*var(--u)) calc(1*var(--u)) calc(3*var(--u));left:calc(3*var(--u));top:calc(3*var(--u));transform:none}#sheet .wd .ublk svg{width:calc(13*var(--u));height:calc(13*var(--u))}
 #sheet .wd .uinc{font-size:calc(12*var(--u));padding:calc(1*var(--u)) calc(6*var(--u));right:calc(3*var(--u));top:calc(3*var(--u))}
-/* стена стоит рядом с хозяином на своём месте */
-#sheet .wd .unit.me:has(.bwl){margin-right:calc(69*var(--u))}#sheet .wd .unit.foe:has(.bwl){margin-left:calc(69*var(--u))}
-#sheet .wd .bwl{width:calc(42*var(--u));height:calc(88*var(--u));bottom:calc(-2*var(--u))}
-#sheet .wd .bwl{--wo:calc((var(--pw) - max(var(--pw),88*var(--u)))/2 - 61*var(--u))}#sheet .wd .unit.me .bwl{right:var(--wo)}#sheet .wd .unit.foe .bwl{left:var(--wo)}
-#sheet .wd .unit .bwh{bottom:calc(-46*var(--u));min-width:calc(56*var(--u));padding:calc(2*var(--u)) calc(4*var(--u));border-radius:calc(7*var(--u));gap:calc(1*var(--u))}
+/* стены стоят посередине и делят поле: слева наша, справа вражеская */
+#sheet .wd .wdiv{flex:none;display:flex;align-items:flex-end;gap:calc(4*var(--u));position:relative;margin-bottom:calc(2*var(--u))}
+#sheet .wd .wdiv::before{content:"";position:absolute;left:50%;top:calc(-6*var(--u));bottom:0;width:calc(150*var(--u));translate:-50% 0;background:radial-gradient(closest-side,rgba(255,255,255,.09),transparent);pointer-events:none}
+#sheet .wd .wdiv .bwl{position:relative;inset:auto;width:calc(76*var(--u));height:auto;display:flex;flex-direction:column;align-items:center;gap:calc(2*var(--u))}
+#sheet .wd .wdiv .bwb{position:relative;inset:auto;height:calc(min(100cqh - 42*var(--u),var(--ph) + 34*var(--u)));width:auto;aspect-ratio:5/9;max-width:calc(100% + 24*var(--u))}
+#sheet .wd .wdiv .bwl::before{bottom:calc(34*var(--u));left:calc(-8*var(--u));right:calc(-8*var(--u));height:calc(18*var(--u))}
+#sheet .wd .wdiv .bwh{position:relative;left:auto;bottom:auto;translate:none;width:100%;min-width:0;padding:calc(2*var(--u)) calc(3*var(--u));border-radius:calc(7*var(--u));gap:calc(1*var(--u))}
 #sheet .wd .bwh b{font-size:calc(12*var(--u))}#sheet .wd .bwh em,#sheet .wd .bwh small{font-size:calc(9*var(--u))}#sheet .wd .bwp{height:calc(4*var(--u))}
 /* товарищи, приспешники и подручные — плашки: портрет слева, подписи справа */
 #sheet .wd .wcol{flex:0 1 calc(112*var(--u));min-width:calc(92*var(--u));display:flex;flex-direction:column;justify-content:flex-end;gap:calc(3*var(--u));align-self:stretch;position:static;transform:none;rotate:none;translate:none}
 #sheet .wd .wcol .unit,#sheet .wd .unit.pet{display:grid;grid-template-columns:calc(34*var(--u)) minmax(0,1fr);grid-auto-rows:min-content;align-content:center;column-gap:calc(5*var(--u));width:100%;min-height:calc(42*var(--u));padding:calc(2*var(--u)) calc(4*var(--u)) calc(2*var(--u)) calc(3*var(--u));border:calc(1*var(--u)) solid rgba(208,96,62,.6);border-radius:calc(9*var(--u));background:rgba(8,13,16,.82);text-align:left}
-#sheet .wd .unit.pet{flex:0 1 calc(112*var(--u));min-width:calc(92*var(--u))}#sheet .wd .wcol .unit.pet{flex:none}
 #sheet .wd .wcol.mates .unit{border-color:color-mix(in srgb,var(--hc) 60%,transparent)}#sheet .wd .unit.pet{border-color:#3ad0c0}
 #sheet .wd .wcol .ti,#sheet .wd .unit.pet .ti{grid-row:1/5;grid-column:1;align-self:center;width:calc(34*var(--u));height:calc(38*var(--u));margin:0;border-width:calc(1.5*var(--u));border-radius:calc(7*var(--u));transform:none;rotate:none}
 #sheet .wd .wcol .ti img,#sheet .wd .unit.pet .ti img{border-radius:calc(5*var(--u));object-position:50% 12%}
@@ -80,7 +90,14 @@ html.wrot #app{position:absolute;left:0;top:0;width:var(--dh);height:var(--dw)}
 #sheet .wd .wcol .sti.b2s,#sheet .wd .unit.pet .sti.b2s{font-size:calc(8.5*var(--u));line-height:calc(10*var(--u));padding:0 calc(2*var(--u))}
 #sheet .wd .wcol .uinc{font-size:calc(9.5*var(--u));padding:0 calc(4*var(--u));right:calc(2*var(--u));top:calc(2*var(--u))}
 #sheet .wd .wcol .ublk,#sheet .wd .unit.pet .ublk{left:0;top:0;font-size:calc(9*var(--u));padding:0 calc(4*var(--u)) 0 calc(1*var(--u))}
+/* у приспешника удар и состояния в одной строке: втроём они помещаются и на низком экране */
+#sheet .wd .wcol.pets .unit.pet{grid-template-columns:calc(34*var(--u)) auto minmax(0,1fr)}#sheet .wd .wcol.pets :is(.un,.ubar){grid-column:2/-1}#sheet .wd .wcol.pets .ain{grid-column:2;grid-row:3;white-space:nowrap}#sheet .wd .wcol.pets .usts{grid-column:3;grid-row:3;padding-left:calc(3*var(--u))}#sheet .wd .wcol.pets .ti{grid-row:1/4}
 #sheet .wd .unit.dead{pointer-events:none}
+/* карта ждёт выбора: кого усилить (бирюзовый) или кого сменить (янтарный) */
+#sheet .wd .unit.pet.tgt{box-shadow:0 0 0 calc(1.5*var(--u)) #3ad0c088}#sheet .wd .unit.pet.tgt.aim{background:#0f4a45;box-shadow:0 0 0 calc(2*var(--u)) #7ff0d4,0 0 calc(12*var(--u)) #3ad0c0aa}
+#sheet .wd .unit.pet.pt-call.tgt{border-color:#e0a24a;box-shadow:0 0 0 calc(1.5*var(--u)) #e0a24a77}#sheet .wd .unit.pet.pt-call.aim{background:#54380f;box-shadow:0 0 0 calc(2*var(--u)) #ffc862,0 0 calc(12*var(--u)) #e0a24aaa}
+#sheet .wd .unit.pet.aim::after{content:"✓";position:absolute;right:calc(3*var(--u));top:calc(1*var(--u));font-weight:800;font-size:calc(11*var(--u));color:#7ff0d4}#sheet .wd .unit.pet.pt-call.aim::after{content:"⇄";color:#ffc862}
+#sheet .wd .b2ptw{color:#8ff0df}
 #sheet .wd .fcap{max-width:94%;top:42%}#sheet .wd .fcap.big{font-size:calc(26*var(--u))}#sheet .wd .fcap{font-size:calc(20*var(--u))}#sheet .wd .fcap small{font-size:calc(12*var(--u))}
 #sheet .wd .pop{font-size:calc(24*var(--u))}#sheet .wd .pop.blk,#sheet .wd .pop.thorns,#sheet .wd .pop.bleed{font-size:calc(17*var(--u))}#sheet .wd .pop.stt{font-size:calc(12*var(--u))}
 

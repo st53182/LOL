@@ -1,0 +1,38 @@
+{
+ "set": "walls",
+ "model": "google/gemini-3.1-flash-image",
+ "width": 700,
+ "trim": 0,
+ "jobs": [
+  {
+   "id": "wall-stone",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. An ancient ruined fortress wall of huge weathered interlocking granite blocks, a broken crenellated top, moss and hanging vines in the joints, one large block in the middle carved with ancient geometric runes glowing soft turquoise, small rubble stones at the base. Background: one perfectly flat uniform pure magenta (#FF00FF) colour filling everything around the object, no gradient, no glow or light spilling onto the background, no magenta or pink colour anywhere on the object itself."
+  },
+  {
+   "id": "wall-ice",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. A magical glacier wall: a dense cluster of thick sharp faceted ice crystals growing upward to jagged points, translucent deep blue inside and bright cyan-white on the edges, trapped air bubbles and fractures within, frost and small icicles, snow heaped at the base. Background: one perfectly flat uniform pure magenta (#FF00FF) colour filling everything around the object, no gradient, no glow or light spilling onto the background, no magenta or pink colour anywhere on the object itself."
+  },
+  {
+   "id": "wall-thorn",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. A living bramble wall: thick twisted dark brown-green thorny vines woven tightly into a tall barrier, huge sharp pale thorns pointing outward, a few glowing poisonous yellow-green pods and small dark leaves, gnarled roots at the base. Background: one perfectly flat uniform pure magenta (#FF00FF) colour filling everything around the object, no gradient, no glow or light spilling onto the background, no magenta or pink colour anywhere on the object itself."
+  },
+  {
+   "id": "wall-fire",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. A magical wall of roaring fire: a tall dense curtain of layered orange and golden flames with bright white-yellow core at the base, long licking tongues at the top, glowing embers, cracked molten lava stones along the base. Background: pure flat black (#000000) everywhere around the object, nothing else in the picture."
+  },
+  {
+   "id": "wall-bolt",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. A magical storm barrier: two tall slender ancient dark bronze pylons with glowing blue crystals, and between them a dense net of brilliant blue-white and violet lightning arcs forming a solid electric curtain, bright sparks at the nodes. Background: pure flat black (#000000) everywhere around the object, nothing else in the picture."
+  },
+  {
+   "id": "wall-mist",
+   "aspect": "9:16",
+   "prompt": "Premium hand-painted digital game art for a collectible card battle game, richly detailed, crisp silhouette, strong readable shapes, dramatic rim light, painterly realism. Exactly ONE object: a tall, narrow, freestanding section of a barrier, seen upright from the front at a slight three-quarter angle, whole object visible from base to top, centred, filling about 88% of the picture height and about 70% of its width. No ground plane, no cast shadow, no people, no text, no letters, no frame. A magical wall of dense swirling fog: a tall column-like curtain of luminous pale silver-teal mist with thick curling volutes and rolling billows, faint ghostly shapes of hooded faces hidden in the vapour, denser at the base, wispy at the top. Background: pure flat black (#000000) everywhere around the object, nothing else in the picture."
+  }
+ ]
+}

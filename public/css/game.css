@@ -1300,21 +1300,19 @@ html.tv .du .b2end{display:none}html.tv .du .dusc{font-size:28px!important}html.
 /* стены на поле боя (battle-wall.js) */
 .bwl{position:absolute;bottom:-12px;width:52px;height:126px;z-index:4;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .unit.foe .bwl{left:-46px}.unit.me .bwl{right:-46px}.unit.pm .bwl{display:none}
-.bwb{position:absolute;inset:0;display:block;transform-origin:50% 100%;filter:drop-shadow(0 6px 5px rgba(0,0,0,.55))}.bwb svg{width:100%;height:100%;display:block;overflow:visible}
+.bwb{position:absolute;inset:0;display:block;transform-origin:50% 100%;filter:drop-shadow(0 6px 5px rgba(0,0,0,.55))}.bwb img{width:100%;height:100%;display:block;object-fit:contain;object-position:50% 100%}
+.bwcv{position:absolute;left:-21.43%;top:-16.87%;width:142.86%;height:120.48%;pointer-events:none}.bwl.live .bwb{filter:none!important;animation:none!important;opacity:1!important}.bwl.live .bwb img{opacity:0}.bwl.live .bwb::after{display:none!important}.bwgh{position:absolute;z-index:6;pointer-events:none}
 .bwl::before{content:"";position:absolute;left:-14px;right:-14px;bottom:-8px;height:22px;border-radius:50%;background:radial-gradient(closest-side,var(--wg,#fff8),transparent)}
 .bwh{position:absolute;left:50%;bottom:2px;translate:-50% 0;z-index:6;width:max-content;display:grid;gap:2px;justify-items:center;min-width:66px;white-space:nowrap;padding:3px 7px 4px;border-radius:10px;background:rgba(8,14,18,.94);border:1.5px solid var(--wc,#9fb7c4);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.6);line-height:1.15}.bwh b{font-size:17px;font-weight:800}.bwh em{font-style:normal;font-size:12px;font-weight:600;opacity:.75}.bwh small{font-size:12px;font-weight:600;color:#d5e3ea}
 .unit.me .bwh{bottom:20px}.bwp{position:relative;display:block;width:100%;height:7px;border-radius:7px;background:#2a3942;overflow:hidden}.bwp i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--wc,#9fb7c4);transition:width .3s}.bwp .was{background:#ff6b4a}.bwl.low .bwh b{color:#ff9a7a}
 .bw-ice{--wg:#9fe6ff99;--wc:#9fe6ff}.bw-stone{--wg:#0009;--wc:#c3bba6}.bw-thorn{--wg:#7fae4a80;--wc:#a9cf6a}.bw-fire{--wg:#ff8a30b3;--wc:#ff9a4a}.bw-bolt{--wg:#86a8ff99;--wc:#b8caff}.bw-mist{--wg:#c9d6e880;--wc:#d5e0ee}
 .bw-fire .bwb{filter:drop-shadow(0 0 10px #ff7a26cc)}.bw-bolt .bwb{filter:drop-shadow(0 0 8px #86a8ff)}.bw-ice .bwb{filter:drop-shadow(0 0 7px #7fd4ff99) drop-shadow(0 6px 5px rgba(0,0,0,.45))}.bw-mist .bwb{filter:none}
-.wfl{transform-box:fill-box;transform-origin:50% 100%;animation:wfl .72s ease-in-out var(--d,0s) infinite alternate}@keyframes wfl{from{transform:scale(1,.9) skewX(-3deg)}to{transform:scale(.92,1.08) skewX(4deg)}}
-.wzp{animation:wzp .62s steps(2,jump-none) var(--d,0s) infinite}@keyframes wzp{0%{opacity:1}35%{opacity:.35}60%{opacity:.95}100%{opacity:.5}}
-.wms{animation:wms 5s ease-in-out var(--d,0s) infinite alternate}@keyframes wms{from{transform:translateX(-7px)}to{transform:translateX(8px)}}
 .bwl.new .bwb{animation:bwup .6s cubic-bezier(.2,1.5,.4,1) both}@keyframes bwup{from{transform:scale(1.25,0);opacity:0}}
-.bwl.gone{pointer-events:none}.bwl.gone .bwb{animation:bwdn .65s ease-in both}@keyframes bwdn{30%{transform:translateX(3px) rotate(2deg)}to{transform:translateY(26px) scale(1.3,.15) rotate(5deg);opacity:0}}.bwl.gone .bwh{opacity:0;transition:opacity .4s}
+.bwl.gone .bwb{opacity:.55;filter:saturate(.5) brightness(.9) drop-shadow(0 0 8px #ff4a2e)!important}
 .bwl.low .bwb{opacity:.78}.bwl.low .bwb::after{content:"";position:absolute;inset:14% 8% 4%;background:linear-gradient(118deg,transparent 46%,#0a0f12cc 47% 49%,transparent 50%),linear-gradient(66deg,transparent 58%,#0a0f12b3 59% 60.5%,transparent 61.5%),linear-gradient(150deg,transparent 33%,#0a0f1299 34% 35%,transparent 36%)}.bw-fire.low .bwb::after,.bw-bolt.low .bwb::after,.bw-mist.low .bwb::after{display:none}
 .bwl.hit .bwb{animation:bwhit .32s ease-out}@keyframes bwhit{25%{transform:translateX(6px) rotate(3deg)}60%{transform:translateX(-4px) rotate(-2deg)}}
 .bwl.tgt .bwh{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.bwl.aim .bwb{filter:drop-shadow(0 0 9px var(--gold)) brightness(1.15)}.bwl.aim .bwh{background:#6b4b0c}.bwl:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:12px}
-@media(prefers-reduced-motion:reduce){.wfl,.wzp,.wms,.bwl .bwb{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.bwl .bwb{animation:none!important}}
 /* испытания лабиринта (trials.js) */
 .trn{margin:6px 0;color:var(--gold)}.trtk{width:100%;margin-top:8px;display:grid;gap:2px;text-align:left;line-height:1.3}.trtk small{font-weight:400;font-size:13px;color:var(--mut)}
 .trbar{height:12px;border-radius:9px;background:#22303a;overflow:hidden;margin:6px 0}.trbar i{display:block;height:100%;background:linear-gradient(90deg,#3ad0c0,#f2c14e);transition:width .4s}

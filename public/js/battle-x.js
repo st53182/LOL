@@ -24,7 +24,7 @@ const B2SPIR={ember:['Дух огня','df-19','fire'],frost:['Дух льда',
 // цепная молния: скачет по живым врагам, каждый скачок слабее; некуда — бьёт того же вполсилы. На грозовом поле не слабеет
 function b2chain(B,from,v,n,el,ev){let c=from;for(let q=0;q<n;q++){const L=b2live(B.es).filter(j=>B.es[j].hp>0),O=L.filter(j=>j!==c);if(!L.length)return;if(O.length){c=O[q%O.length];v*=b2fk(B)==='storm'?1:.7}else{c=L[0];v*=.5}let d=Math.round(b2elm(B.es[c],v,el));if(d<1)return;d=b2wlVia(B,d,el,ev);ev.push({w:'e'+c,t:'arc'});b2raw(B.es[c],d,ev,'e'+c)}}
 // «Пульс земли»: поле бьёт сразу
-function b2pulse(B,i,ev){const k=b2fk(B),U=B.hs[i],j=B.d?0:b2live(B.es).find(q=>B.es[q].hp>0),E=B.es[j],w='e'+j,h='h'+i;ev.push({w:h,t:'pulse'});if(!E||j==null)return;if(k==='bog')b2add(E,'wound',b2fv(B,4),ev,w);else if(k==='ember')b2raw(E,b2elm(E,b2fv(B,13),'fire'),ev,w);else if(k==='frost'){b2add(E,'weak',2,ev,w);b2raw(E,b2elm(E,b2fv(B,5),'cold'),ev,w)}else if(k==='grove'){const b=U.hp;U.hp=Math.min(U.max,U.hp+b2fv(B,13));ev.push({w:h,t:'heal',v:U.hp-b})}else if(k==='storm'){b2raw(E,b2elm(E,b2fv(B,9),'bolt'),ev,w);b2chain(B,j,b2fv(B,9),1,'bolt',ev)}else if(k==='ruins'){const v=b2fv(B,13);U.sh+=v;ev.push({w:h,t:'sh',v})}else if(k==='fog'){U.wrd=Math.min(3,(U.wrd||0)+1);ev.push({w:h,t:'ward',v:1});b2raw(E,b2elm(E,b2fv(B,7),'mist'),ev,w)}else if(k==='core')b2take(U,2,b2rnd(B));else b2raw(E,5,ev,w)}
+function b2pulse(B,i,ev){const k=b2fk(B),U=B.hs[i],j=B.d?0:b2live(B.es).find(q=>B.es[q].hp>0),E=B.es[j],w='e'+j,h='h'+i;ev.push({w:h,t:'pulse'});if(!E||j==null)return;if(k==='bog')b2add(E,'wound',b2fv(B,4),ev,w);else if(k==='ember')b2raw(E,b2elm(E,b2fv(B,13),'fire'),ev,w);else if(k==='frost'){b2add(E,'weak',2,ev,w);b2raw(E,b2elm(E,b2fv(B,5),'cold'),ev,w)}else if(k==='grove'){const b=U.hp;U.hp=Math.min(U.max,U.hp+b2fv(B,13));ev.push({w:h,t:'heal',v:U.hp-b})}else if(k==='storm'){b2raw(E,b2elm(E,b2fv(B,9),'bolt'),ev,w);b2chain(B,j,b2fv(B,9),1,'bolt',ev)}else if(k==='ruins'){const v=b2sk(B,b2fv(B,13));U.sh+=v;ev.push({w:h,t:'sh',v})}else if(k==='fog'){U.wrd=Math.min(3,(U.wrd||0)+1);ev.push({w:h,t:'ward',v:1});b2raw(E,b2elm(E,b2fv(B,7),'mist'),ev,w)}else if(k==='core')b2take(U,2,b2rnd(B));else b2raw(E,5,ev,w)}
 const B2FDK=Object.keys(B2FD),b2F=B=>B.F||(B.F={}),b2fk=B=>B.F&&B.F.n>0?B.F.k:'',b2rounds=B=>Math.ceil((B.F&&B.F.n||0)/(B.d?2:1));
 function b2fdSet(B,k,ev,U,w){const F=b2F(B);F.k=k;F.x=0;F.p=Math.floor((U&&U.b&&U.b.mind||0)/2);F.n=(3+(b2seal(U,'land')?1:0))*(B.d?2:1);ev.push({w,t:'field',v:B2FDK.indexOf(k)})}
 const b2fdEnd=(B,ev,w)=>{const F=b2F(B);if(F.n>0&&!--F.n){F.k='';F.x=F.p=0;ev.push({w,t:'fdend'})}};
@@ -73,7 +73,7 @@ const b2reaK=(a,b)=>a==='mist'||b==='mist'?'mist':[a,b].sort().join('+');
 function b2react(B,i,j,c,id,ev){const E=B.es[j],U=B.hs[i],el=(b2card(id)||{}).el,w='e'+j;if(!E||E.dn||E.hp<=0)return;if(c.prm){E.em='any';ev.push({w,t:'mark'});return}if(!B2ELS.includes(el)||!(c.dmg||c.wound||c.weak||c.vuln))return;
  const a=E.em;if(!a||a===el||B.d&&(U.rxn||0)>=1){if(a!==el)ev.push({w,t:'mark'});E.em=el;return}
  const k=a==='any'?({fire:'bolt+fire',cold:'cold+fire',bolt:'bolt+cold',poison:'cold+poison',mist:'mist'})[el]:b2reaK(a,el),p=Math.floor((U.b.mind||0)*(B.d?.3:.7))+(B.d?0:Math.round((B.L||1)*.4)),q=(c.rx||1)*(b2seal(U,'elem')?B.d?1.25:1.5:1)*(B.d?.42:1),n=v=>Math.round((v+p)*q);E.em='';U.rxn=(U.rxn||0)+1;ev.push({w,t:'react',v:B2REK.indexOf(k)});
- if(k==='cold+fire'){b2raw(E,n(8),ev,w);if(E.hp>0)b2add(E,'weak',1,ev,w)}else if(k==='bolt+fire')b2raw(E,n(13),ev,w);else if(k==='fire+poison')B.es.forEach((O,z)=>{if(!O.dn&&O.hp>0)b2raw(O,n(9),ev,'e'+z)});else if(k==='bolt+cold'){b2raw(E,n(4),ev,w);b2chain(B,j,n(7),2,'bolt',ev);if(E.hp>0)b2add(E,'vuln',1,ev,w)}else if(k==='cold+poison')b2add(E,'wound',Math.round((4+p*.34)*q),ev,w);else if(k==='bolt+poison')b2raw(E,n(Math.min(12,E.st.wound)*2),ev,w);else{const v=n(6);U.sh+=v;ev.push({w:'h'+i,t:'sh',v});b2take(U,1,b2rnd(B))}}
+ if(k==='cold+fire'){b2raw(E,n(8),ev,w);if(E.hp>0)b2add(E,'weak',1,ev,w)}else if(k==='bolt+fire')b2raw(E,n(13),ev,w);else if(k==='fire+poison')B.es.forEach((O,z)=>{if(!O.dn&&O.hp>0)b2raw(O,n(9),ev,'e'+z)});else if(k==='bolt+cold'){b2raw(E,n(4),ev,w);b2chain(B,j,n(7),2,'bolt',ev);if(E.hp>0)b2add(E,'vuln',1,ev,w)}else if(k==='cold+poison')b2add(E,'wound',Math.round((4+p*.34)*q),ev,w);else if(k==='bolt+poison')b2raw(E,n(Math.min(12,E.st.wound)*2),ev,w);else{const v=b2sk(B,n(6));U.sh+=v;ev.push({w:'h'+i,t:'sh',v});b2take(U,1,b2rnd(B))}}
 
 /* ---------- секреты ---------- */
 const SECS=()=>SECS.L||(SECS.L=Object.keys(CARDS).filter(id=>!CARDS[id].up&&CARDS[id].b2&&CARDS[id].b2.sec)),CHNS=()=>CHNS.L||(CHNS.L=Object.keys(CARDS).filter(id=>!CARDS[id].up&&CARDS[id].b2&&CARDS[id].b2.chn));
@@ -88,7 +88,7 @@ function b2trig(B,H,on,S,ev,hw,sw,x){x=x||{};const L=H.sec||[];if(!L.length||(H.
   if(c.sst&&x.P&&x.P.hp>0)b2add(x.P,'stun',1,ev,x.pw||sw);if(S&&S.hp>0){b2add(S,'wound',c.sw,ev,sw);b2add(S,'weak',c.sk,ev,sw)}
   if(c.srt&&S){for(const k of B2BAD)if(H.st[k]){const v=k==='wound'?Math.min(c.cw||4,H.st[k]):H.st[k];b2add(S,k,v,ev,sw);H.st[k]-=v}ev.push({w:hw,t:'clr',v:1})}
   if(c.sz&&S&&S.hand){S.en=0;ev.push({w:sw,t:'drn',v:9})}
-  if(c.shl&&H.hp>0){const b=H.hp;H.hp=Math.min(H.max,H.hp+n(c.shl));ev.push({w:hw,t:'heal',v:H.hp-b})}if(c.ssh){H.sh+=n(c.ssh);ev.push({w:hw,t:'sh',v:n(c.ssh)})}
+  if(c.shl&&H.hp>0){const b=H.hp;H.hp=Math.min(H.max,H.hp+n(c.shl));ev.push({w:hw,t:'heal',v:H.hp-b})}if(c.ssh){const v=b2sk(B,n(c.ssh));H.sh+=v;ev.push({w:hw,t:'sh',v})}
   if(c.scp){if(x.id&&H.hand){if(H.hand.length<B2.HMAX)H.hand.push(x.id)}else H.nx=Math.min(6,(H.nx||0)+2)}if(c.sdr&&H.hand)b2take(H,c.sdr,b2rnd(B));if(x.cancel)ev.push({w:hw,t:'miss'});b2logFill(B,lg,ev.slice(st));return c}}
 // событие для всего отряда (в походе): срабатывает секрет одного из героев
 const b2trigAll=(B,on,S,ev,sw,x)=>{if(B.d)return;for(const[j,H]of B.hs.entries())if(!H.dn&&b2trig(B,H,on,S,ev,'h'+j,sw,x))return};
@@ -98,9 +98,9 @@ function b2pact(U,ev,w,S,sw){const q=(U.sec||[]).findIndex(x=>x[0]==='L_pact');i
 /* ---------- начало хода: прибавки поля и печатей, подготовленная карта ---------- */
 function b2begin(B,i,ev){const U=B.hs[i],k=b2fk(B),w='h'+i;U.rspn=U.rxn=U.env=U.shb=U.hlb=U.pk=U.dis=U.lk=U.ctl=U.ovr=U.wdr=0;U.tg=[];if(U.dn)return;
  // ловкость: щит каждый ход; «Кладка»: погибший зверь возвращается
- {const v=Math.floor((U.b.agi||0)*(B.d?1.2:.6));if(v>0){U.sh+=v;ev.push({w,t:'sh',v})}}
- {const O=B.d?U:B;if(O.egg&&!b2pet(B)){const L=b2petLost(B);if(L){O.egg=0;const Q=JSON.parse(JSON.stringify(L)),g=Q.g||{};for(const q of B2PG)if(g[q]){const v=Math.ceil(g[q]/2);if(q==='hp')Q.max-=v;else Q[q]=Math.max(q==='atk'?1:0,Q[q]-v);g[q]-=v}Object.assign(Q,{dn:0,sh:0,st:b2st0(),pow:0,hp:Math.max(1,Math.round(Q.max*.6))});if(B.d){U.pet=Q;delete U.lp}else B.pet=Q;ev.push({w:'m0',t:'call'})}}}
- if(b2seal(U,'wall')){const v=B.d?8:4;U.sh+=v;ev.push({w,t:'sh',v})}if(k==='grove'&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+b2fv(B,5));ev.push({w,t:'heal',v:U.hp-b})}if(k==='core')b2take(U,1,b2rnd(B));
+ {const v=b2sk(B,Math.floor((U.b.agi||0)*(B.d?1.2:.6)));if(v>0){U.sh+=v;ev.push({w,t:'sh',v})}}
+ {const O=b2pH(B),L=O.egg?b2petLost(B):null;if(L&&b2palive(B).length<B2PN){O.egg=0;const Q=b2petBack(B,L,{}),g=Q.g||{};for(const q of B2PG)if(g[q]){const v=Math.ceil(g[q]/2);if(q==='hp')Q.max-=v;else Q[q]=Math.max(q==='atk'?1:0,Q[q]-v);g[q]-=v}Q.hp=Math.max(1,Math.round(Q.max*.6));ev.push({w:b2pw(B,Q),t:'call'})}}
+ if(b2seal(U,'wall')){const v=B.d?8:b2sk(B,4);U.sh+=v;ev.push({w,t:'sh',v})}if(k==='grove'&&U.hp<U.max){const b=U.hp;U.hp=Math.min(U.max,U.hp+b2fv(B,5));ev.push({w,t:'heal',v:U.hp-b})}if(k==='core')b2take(U,1,b2rnd(B));
  if(U.chn)b2release(B,i,ev)}
 function b2release(B,i,ev){const U=B.hs[i],[id,bst,t]=U.chn;U.chn=null;if(!CARDS[id])return;U.ix=i;const c=b2eff(B,i,id,bst),st=ev.length,lg=b2logNew(B,'rel','h'+i,id,bst?{b:1}:null);ev.push({w:'h'+i,t:'release',v:CHNS().indexOf(CARDS[id].base||id)});b2run(B,i,{...c,csh:0},id,t,ev);
  if(c.en){U.en+=c.en;ev.push({w:'h'+i,t:'en',v:c.en})}if(c.draw)b2take(U,c.draw,b2rnd(B));b2dead(B,ev);b2lost(B,ev);b2logFill(B,lg,ev.slice(st))}
@@ -108,4 +108,4 @@ function b2release(B,i,ev){const U=B.hs[i],[id,bst,t]=U.chn;U.chn=null;if(!CARDS
 function b2after(B,i,c,id,ev){const U=B.hs[i],w='h'+i,k=b2fk(B),foe=B.d?B.es[0]:null;U.tg=[...new Set([...(U.tg||[]),c.el,...b2fams(b2card(id))])].filter(Boolean).slice(0,14);if(c.weak||c.vuln)U.ctl=1;
  if(U.pl===3){if(b2seal(U,'swift'))b2take(U,1,b2rnd(B));if(foe)b2trig(B,foe,'third',U,ev,'e0',w)}
  if(k==='storm'&&U.pl%3===0){const j=B.es.findIndex(E=>!E.dn&&E.hp>0);if(j>=0){ev.push({w:'e'+j,t:'zap'});b2raw(B.es[j],b2elm(B.es[j],b2fv(B,9),'bolt'),ev,'e'+j);if(b2live(B.es).length>1)b2chain(B,j,b2fv(B,9)*.7,1,'bolt',ev)}}
- if(k==='frost'&&U.pl===4)b2add(U,'weak',1,ev,w);if(U.pk&&!c.pk&&b2pet(B)){b2grow(b2pet(B),'atk',1);ev.push({w:'m0',t:'pow',v:1})}}
+ if(k==='frost'&&U.pl===4)b2add(U,'weak',1,ev,w);if(U.pk&&!c.pk&&b2pet(B)){{const Q=b2pets(B)[U.pk-1],P=Q&&!Q.dn?Q:b2pet(B);b2grow(P,'atk',1);ev.push({w:b2pw(B,P),t:'pow',v:1})}}}

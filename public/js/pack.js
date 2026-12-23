@@ -242,10 +242,10 @@ const PACK_NEW=`
 b_fangs|Точёные клыки|skl||c1 draw1 pb.atk3|an explorer sharpening the fangs of a big white fog wolf with a file by lantern light
 b_feed|Сытный паёк|def||c1 sh5 pb.hp16 pb.atk1|an explorer feeding a huge friendly mossy creature from a mess tin
 b_sic|Фас!|skl||c1 vuln1 pb.act1|an explorer pointing forward, a fog wolf leaping at the enemy
-b_howl|Общий вой|atk|spirit|c1 dmg5 pb.atk2|an explorer and a white wolf howling together at a pale moon
+b_howl|Общий вой|atk|spirit|c1 dmg5 pb.atk1 pb.all1|an explorer and a white wolf howling together at a pale moon
 b_venom|Ядовитая слюна|skl||c2 dmg4 pb.wound1 pb.atk1|an ice spider with glowing green venom dripping from its fangs
 b_shield|Живой заслон|def||c2 sh11 pb.hp18 pb.atk2|a massive root creature standing in front of an explorer, shielding them
-b_fire|Общий костёр|def||c2 heal7 pb.hp8 pb.heal2|a wounded explorer and a shaggy creature warming at the same small campfire
+b_fire|Общий костёр|def||c2 heal7 pb.hp6 pb.heal1 pb.all1|a wounded explorer and a shaggy creature warming at the same small campfire
 b_last|Последний приказ|atk|spirit|rare c2 dmg7 draw1 pb.sac1|a loyal spirit beast dissolving into bright light as it charges forward
 b_alpha|Вожак стаи|skl|roar|rare c3 sh6 pow1 pb.atk4 pb.hp16|an enormous armoured white wolf with an explorer's hand on its mane
 q_gauze|Тугая повязка|def||c1 heal2 cl=wound cw3|hands tightly bandaging a bleeding forearm, close view
