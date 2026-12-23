@@ -7,3 +7,5 @@ data/
 samples/
 art/music/
 art/video/
+art/hero/*
+!art/hero/cut.json

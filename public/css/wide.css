@@ -168,3 +168,16 @@ html.wrot #app{position:absolute;left:0;top:0;width:var(--dh);height:var(--dw)}
 html.tv #sheet .wd>.whand,html.tv #sheet .wd>.b2mul,html.tv #sheet .wd>.btn,html.tv #sheet .wd>.b2en,html.tv #sheet .wd.du>.b2end{display:none}html.tv #sheet .wd>.fres{zoom:1.35;width:min(960px,68%);bottom:auto;top:50%;translate:0 -50%}html.tv #sheet .wd>.fres>.dko{flex:1 1 45%}html.tv #sheet .wd>.fres .btn,html.tv #sheet .wd>.fres .tip,html.tv #sheet .wd>.fres .loot,html.tv #sheet .wd>.fres>.h3~.h3{display:none}
 html.tv #sheet .wd .wmid{bottom:calc(10*var(--u))}html.tv #sheet .wd>.bf::after{display:none}html.tv #sheet .wd .bf-floor{bottom:calc(-20*var(--u))}
 @media(prefers-reduced-motion:reduce){.wturn i{animation:none}}
+/* живые герои (js/heroes.js): фигура вместо рамки, рамка остаётся невидимой опорой для эффектов */
+#sheet .wd .unit .hlcv{position:absolute;z-index:0;pointer-events:none;max-width:none}
+#sheet .wd .unit .hlcv.mir{transform:scaleX(-1)}
+#sheet .wd .unit.hlv .ti{border-color:transparent;background:none;box-shadow:none;animation:none}
+#sheet .wd .unit.hlv .ti>img{opacity:0}
+#sheet .wd .unit.hlv .ti::after{display:none}
+#sheet .wd .unit.hlv .ti::before{content:"";position:absolute;translate:none;width:auto;z-index:-1;left:-4%;right:-4%;bottom:calc(-6*var(--u));height:calc(17*var(--u));border-radius:50%;background:radial-gradient(closest-side,#000c 30%,#0006 65%,transparent);box-shadow:none}
+#sheet .wd .unit.hlv.act .ti::before,#sheet .wd .unit.hlv.aim .ti::before{background:radial-gradient(closest-side,#000a 50%,#f2c14ecc 80%,transparent)}
+#sheet .wd .unit.hlv.aim .ti::before{background:radial-gradient(closest-side,#7ff0d455 40%,#7ff0d4 80%,transparent)}
+#sheet .wd .unit.hlv.strike,#sheet .wd .unit.hlv.lunge{animation:none}
+#sheet .wd .unit.hlv :is(.un,.ubar,.usts,.ublk,.uinc){z-index:1}#sheet .wd .unit.hlv .dubk{z-index:-1;top:calc(-26*var(--u))}#sheet .wd .unit.hlv .un{position:relative}
+/* фигура выше рамки: значки поля уступают ей угол */
+#sheet .wd .bf:has(.unit.big2.hlv) .ulw{left:var(--hlx,calc(100*var(--u)));max-width:calc(100% - var(--hlx,calc(100*var(--u))) - 95*var(--u))}
